@@ -1,0 +1,208 @@
+{
+  "repo_id": "semver",
+  "head": "dd2b995c61c39ddd668b23ac919b04d607be35ab",
+  "target_files": [
+    "version.go",
+    "constraints.go"
+  ],
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 6,
+  "prove_runs": 3,
+  "total_lived_on_targets": 24,
+  "selected_count": 6,
+  "proven_count": 6,
+  "select_duration_ms": 33630,
+  "prove_duration_ms": 102966,
+  "select_usage": {
+    "input_tokens": 40005,
+    "output_tokens": 1079
+  },
+  "prove_usage": {
+    "input_tokens": 213547,
+    "output_tokens": 1546
+  },
+  "results": [
+    {
+      "id": 1,
+      "gremlins": {
+        "index": 7,
+        "id": "constraints.go:constraintTilde:INVERT_LOGICAL#4",
+        "file": "constraints.go",
+        "function": "constraintTilde",
+        "type": "INVERT_LOGICAL",
+        "line": 503,
+        "original": "\tif c.con.Major() == 0 \u0026\u0026 c.con.Minor() == 0 \u0026\u0026 c.con.Patch() == 0 \u0026\u0026",
+        "mutated": "\tif c.con.Major() == 0 \u0026\u0026 c.con.Minor() == 0 || c.con.Patch() == 0 \u0026\u0026"
+      },
+      "severity": "high",
+      "title": "波浪号约束错误放行跨版本更新",
+      "diff": "diff --git a/constraints.go b/constraints.go\nindex e8353bc..50ca6df 100644\n--- a/constraints.go\n+++ b/constraints.go\n@@ -501,5 +501,5 @@ func constraintTilde(v *Version, c *constraint, includePre bool) (bool, error) {\n \t// ~0.0.0 is a special case where all constraints are accepted. It's\n \t// equivalent to \u003e= 0.0.0.\n-\tif c.con.Major() == 0 \u0026\u0026 c.con.Minor() == 0 \u0026\u0026 c.con.Patch() == 0 \u0026\u0026\n+\tif c.con.Major() == 0 \u0026\u0026 c.con.Minor() == 0 || c.con.Patch() == 0 \u0026\u0026\n \t\t!c.minorDirty \u0026\u0026 !c.patchDirty {\n \t\treturn true, nil\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异使补丁号为 0 的完整版本约束也能触发特殊放行逻辑，绕过主版本和次版本限制，可能接受不兼容的依赖版本。",
+        "trigger": "使用约束 ~1.2.0 检查版本 2.0.0。",
+        "missing_test": "断言 ~1.2.0 接受 1.2.9，拒绝 1.3.0 和 2.0.0，并验证 Check 与 Validate 的结果一致。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/constraints_test.go b/constraints_test.go\nindex fe2c14b..dbec976 100644\n--- a/constraints_test.go\n+++ b/constraints_test.go\n@@ -293,4 +293,7 @@ func TestConstraintsCheck(t *testing.T) {\n \t\t{\"*\", \"1.2.3\", true},\n \t\t{\"~0.0.0\", \"1.2.3\", true},\n+\t\t{\"~1.2.0\", \"1.2.9\", true},\n+\t\t{\"~1.2.0\", \"1.3.0\", false},\n+\t\t{\"~1.2.0\", \"2.0.0\", false},\n \t\t{\"0.x.x\", \"1.2.3\", false},\n \t\t{\"0.0.x\", \"1.2.3\", false},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "gremlins": {
+        "index": 6,
+        "id": "constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#1",
+        "file": "constraints.go",
+        "function": "constraintLessThanEqual",
+        "type": "CONDITIONALS_BOUNDARY",
+        "line": 468,
+        "original": "\t\teq = v.Compare(c.con) \u003c= 0",
+        "mutated": "\t\teq = v.Compare(c.con) \u003c 0"
+      },
+      "severity": "high",
+      "title": "完整版本的 \u003c= 约束错误排除上界",
+      "diff": "diff --git a/constraints.go b/constraints.go\nindex e8353bc..2cb69c4 100644\n--- a/constraints.go\n+++ b/constraints.go\n@@ -466,5 +466,5 @@ func constraintLessThanEqual(v *Version, c *constraint, includePre bool) (bool,\n \n \tif !c.dirty {\n-\t\teq = v.Compare(c.con) \u003c= 0\n+\t\teq = v.Compare(c.con) \u003c 0\n \t\tif eq {\n \t\t\treturn true, nil\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异将包含等号的比较改为严格小于，导致恰好等于上界的合法版本被拒绝，也影响使用该比较符的连字符范围。",
+        "trigger": "使用约束 \u003c=1.2.3 检查版本 1.2.3。",
+        "missing_test": "断言 \u003c=1.2.3 接受 1.2.3 和 1.2.3+build，拒绝 1.2.4。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/constraints_test.go b/constraints_test.go\nindex fe2c14b..da6d310 100644\n--- a/constraints_test.go\n+++ b/constraints_test.go\n@@ -330,4 +330,7 @@ func TestConstraintsCheck(t *testing.T) {\n \t\t{\"\u003c=1.1\", \"0.1.0\", true},\n \t\t{\"\u003c=1.1\", \"0.1.0-alpha\", false},\n+\t\t{\"\u003c=1.2.3\", \"1.2.3\", true},\n+\t\t{\"\u003c=1.2.3\", \"1.2.3+build\", true},\n+\t\t{\"\u003c=1.2.3\", \"1.2.4\", false},\n \t\t{\"\u003c=1.1-a\", \"0.1.0-alpha\", true},\n \t\t{\"\u003c=1.1\", \"1.1.0\", true},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "gremlins": {
+        "index": 11,
+        "id": "version.go:NewVersion:CONDITIONALS_NEGATION#11",
+        "file": "version.go",
+        "function": "NewVersion",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 244,
+        "original": "\t\tif err = validatePrerelease(sv.pre); err != nil {",
+        "mutated": "\t\tif err = validatePrerelease(sv.pre); err == nil {"
+      },
+      "severity": "high",
+      "title": "关闭版本转换后合法预发布版本返回空指针",
+      "diff": "diff --git a/version.go b/version.go\nindex 84544f4..fcf9928 100644\n--- a/version.go\n+++ b/version.go\n@@ -242,5 +242,5 @@ func NewVersion(v string) (*Version, error) {\n \n \tif sv.pre != \"\" {\n-\t\tif err = validatePrerelease(sv.pre); err != nil {\n+\t\tif err = validatePrerelease(sv.pre); err == nil {\n \t\t\treturn nil, err\n \t\t}\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "预发布标识校验成功时，变异会提前返回 (nil, nil)，使调用方在没有收到错误的情况下获得空版本指针。",
+        "trigger": "设置 CoerceNewVersion=false，调用 NewVersion(\"1.2.3-rc.1\")。",
+        "missing_test": "保存并恢复全局配置，断言解析无错误、版本指针非空且 Prerelease() 等于 rc.1。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/version_test.go b/version_test.go\nindex 5ebe9e0..89c7d15 100644\n--- a/version_test.go\n+++ b/version_test.go\n@@ -222,5 +222,5 @@ func TestNewVersion(t *testing.T) {\n \n \t\tfor _, tc := range tests {\n-\t\t\t_, err := NewVersion(tc.version)\n+\t\t\tv, err := NewVersion(tc.version)\n \t\t\tif tc.err \u0026\u0026 err == nil {\n \t\t\t\tt.Fatalf(\"expected error for version: %s\", tc.version)\n@@ -228,4 +228,7 @@ func TestNewVersion(t *testing.T) {\n \t\t\t\tt.Fatalf(\"error for version %s: %s\", tc.version, err)\n \t\t\t}\n+\t\t\tif !tc.err \u0026\u0026 v == nil {\n+\t\t\t\tt.Fatalf(\"NewVersion(%q) returned a nil version without an error\", tc.version)\n+\t\t\t}\n \t\t}\n \t})\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "gremlins": {
+        "index": 12,
+        "id": "version.go:NewVersion:CONDITIONALS_NEGATION#13",
+        "file": "version.go",
+        "function": "NewVersion",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 250,
+        "original": "\t\tif err = validateMetadata(sv.metadata); err != nil {",
+        "mutated": "\t\tif err = validateMetadata(sv.metadata); err == nil {"
+      },
+      "severity": "high",
+      "title": "关闭版本转换后合法构建元数据导致解析结果丢失",
+      "diff": "diff --git a/version.go b/version.go\nindex 84544f4..adeceb0 100644\n--- a/version.go\n+++ b/version.go\n@@ -248,5 +248,5 @@ func NewVersion(v string) (*Version, error) {\n \n \tif sv.metadata != \"\" {\n-\t\tif err = validateMetadata(sv.metadata); err != nil {\n+\t\tif err = validateMetadata(sv.metadata); err == nil {\n \t\t\treturn nil, err\n \t\t}\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "构建元数据校验成功时，变异会返回 (nil, nil)。即使版本完全不含预发布标识，也会独立触发该错误。",
+        "trigger": "设置 CoerceNewVersion=false，调用 NewVersion(\"1.2.3+build.001\")。",
+        "missing_test": "保存并恢复全局配置，断言解析无错误、版本指针非空、Metadata() 等于 build.001，且 String() 保留完整版本。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/version_test.go b/version_test.go\nindex 5ebe9e0..6f06b3e 100644\n--- a/version_test.go\n+++ b/version_test.go\n@@ -294,5 +294,8 @@ func TestNewVersionCheckError(t *testing.T) {\n \n \t\tfor _, tc := range tests {\n-\t\t\t_, err := NewVersion(tc.version)\n+\t\t\tv, err := NewVersion(tc.version)\n+\t\t\tif err == nil \u0026\u0026 v == nil {\n+\t\t\t\tt.Fatalf(\"NewVersion(%q) returned a nil version without an error\", tc.version)\n+\t\t\t}\n \t\t\tif err != tc.wantErr {\n \t\t\t\tt.Errorf(\"expected error %q but got %q for version %s\", tc.wantErr, err, tc.version)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 5,
+      "gremlins": {
+        "index": 5,
+        "id": "constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#5",
+        "file": "constraints.go",
+        "function": "constraintNotEqual",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 365,
+        "original": "\t\t\tif v.Prerelease() != \"\" || c.con.Prerelease() != \"\" {",
+        "mutated": "\t\t\tif v.Prerelease() == \"\" || c.con.Prerelease() != \"\" {"
+      },
+      "severity": "medium",
+      "title": "通配符不等约束错误排除预发布版本",
+      "diff": "diff --git a/constraints.go b/constraints.go\nindex e8353bc..5a1a61b 100644\n--- a/constraints.go\n+++ b/constraints.go\n@@ -363,5 +363,5 @@ func constraintNotEqual(v *Version, c *constraint, includePre bool) (bool, error\n \t\t} else if c.patchDirty {\n \t\t\t// Need to handle prereleases if present\n-\t\t\tif v.Prerelease() != \"\" || c.con.Prerelease() != \"\" {\n+\t\t\tif v.Prerelease() == \"\" || c.con.Prerelease() != \"\" {\n \t\t\t\teq := comparePrerelease(v.Prerelease(), c.con.Prerelease()) != 0\n \t\t\t\tif eq {\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "启用预发布版本后，变异会跳过候选版本与约束之间的预发布标识比较，将原本满足不等条件的预发布版本判为相等。",
+        "trigger": "创建约束 !=4.1，设置 IncludePrerelease=true，检查 4.1.1-alpha。",
+        "missing_test": "断言启用预发布版本后，!=4.1 接受 4.1.1-alpha，仍拒绝正式版本 4.1.1，并验证 Validate 返回对应结果。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/constraints_test.go b/constraints_test.go\nindex fe2c14b..0fb05de 100644\n--- a/constraints_test.go\n+++ b/constraints_test.go\n@@ -447,4 +447,6 @@ func TestConstraintsCheckIncludePrerelease(t *testing.T) {\n \t\tcheck      bool\n \t}{\n+\t\t{\"!=4.1\", \"4.1.1-alpha\", true},\n+\t\t{\"!=4.1\", \"4.1.1\", false},\n \t\t// Test for including prereleases that normally would fail\n \t\t{\"\u003e=1.1\", \"4.1.0-beta\", true},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 6,
+      "gremlins": {
+        "index": 13,
+        "id": "version.go:Version.SetPrerelease:CONDITIONALS_BOUNDARY#1",
+        "file": "version.go",
+        "function": "Version.SetPrerelease",
+        "type": "CONDITIONALS_BOUNDARY",
+        "line": 515,
+        "original": "\tif len(prerelease) \u003e 0 {",
+        "mutated": "\tif len(prerelease) \u003e= 0 {"
+      },
+      "severity": "medium",
+      "title": "无法通过空字符串清除预发布标识",
+      "diff": "diff --git a/version.go b/version.go\nindex 84544f4..fd2e089 100644\n--- a/version.go\n+++ b/version.go\n@@ -513,5 +513,5 @@ func (v Version) IncMajorE() (Version, error) {\n func (v Version) SetPrerelease(prerelease string) (Version, error) {\n \tvNext := v\n-\tif len(prerelease) \u003e 0 {\n+\tif len(prerelease) \u003e= 0 {\n \t\tif err := validatePrerelease(prerelease); err != nil {\n \t\t\treturn vNext, err\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "变异使空字符串也进入预发布格式校验，返回 ErrInvalidPrerelease，阻止调用方将预发布版本转换为保留原有构建元数据的正式版本。",
+        "trigger": "对 v1.2.3-rc.1+build 调用 SetPrerelease(\"\")。",
+        "missing_test": "断言操作无错误，返回版本的 Prerelease() 为空、Metadata() 等于 build、Original() 等于 v1.2.3+build，且原版本保持不变。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/version_test.go b/version_test.go\nindex 5ebe9e0..f9a5c1d 100644\n--- a/version_test.go\n+++ b/version_test.go\n@@ -922,4 +922,5 @@ func TestSetPrerelease(t *testing.T) {\n \t\t{\"1.2.3\", \"beta\", \"1.2.3-beta\", \"beta\", \"1.2.3-beta\", nil},\n \t\t{\"v1.2.4\", \"beta\", \"1.2.4-beta\", \"beta\", \"v1.2.4-beta\", nil},\n+\t\t{\"v1.2.3-rc.1+build\", \"\", \"1.2.3+build\", \"\", \"v1.2.3+build\", nil},\n \t}\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

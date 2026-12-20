@@ -1,0 +1,129 @@
+Starting...
+Gathering coverage... done in 2.191809583s
+        KILLED CONDITIONALS_NEGATION at number.go:154:10 [number.go:toNumberE:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at number.go:149:8 [number.go:toNumberE:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at number.go:160:8 [number.go:toNumberE:CONDITIONALS_NEGATION#3]
+   NOT COVERED CONDITIONALS_NEGATION at number.go:176:10 [number.go:toNumberE:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at number.go:165:10 [number.go:toNumberE:CONDITIONALS_NEGATION#4]
+         LIVED CONDITIONALS_BOUNDARY at number.go:203:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#1]
+          	case T:
+          		return s, true, true
+          	case int:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:203:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at number.go:209:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#2]
+          
+          		return T(s), true, true
+          	case int8:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:209:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#2]
+         LIVED CONDITIONALS_BOUNDARY at number.go:215:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#3]
+          
+          		return T(s), true, true
+          	case int16:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:215:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#3]
+         LIVED CONDITIONALS_BOUNDARY at number.go:221:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#4]
+          
+          		return T(s), true, true
+          	case int32:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:221:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#4]
+         LIVED CONDITIONALS_BOUNDARY at number.go:227:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#5]
+          
+          		return T(s), true, true
+          	case int64:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:227:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#5]
+         LIVED CONDITIONALS_BOUNDARY at number.go:243:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#6]
+          	case uint64:
+          		return T(s), true, true
+          	case float32:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:243:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#6]
+         LIVED CONDITIONALS_BOUNDARY at number.go:249:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#7]
+          
+          		return T(s), true, true
+          	case float64:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:249:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#7]
+         LIVED CONDITIONALS_BOUNDARY at number.go:263:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#8]
+          	case nil:
+          		return 0, true, true
+          	case time.Weekday:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:263:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#8]
+         LIVED CONDITIONALS_BOUNDARY at number.go:269:8 [number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#9]
+          
+          		return T(s), true, true
+          	case time.Month:
+         -		if s < 0 {
+         +		if s <= 0 {
+          			return 0, false, false
+          		}
+        KILLED CONDITIONALS_NEGATION at number.go:269:8 [number.go:toUnsignedNumber:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at number.go:293:8 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at number.go:298:10 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at number.go:304:8 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#3]
+   NOT COVERED CONDITIONALS_NEGATION at number.go:320:10 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#5]
+   NOT COVERED CONDITIONALS_BOUNDARY at number.go:324:8 [number.go:toUnsignedNumberE:CONDITIONALS_BOUNDARY#1]
+   NOT COVERED CONDITIONALS_NEGATION at number.go:324:8 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#6]
+   NOT COVERED CONDITIONALS_BOUNDARY at number.go:336:8 [number.go:toUnsignedNumberE:CONDITIONALS_BOUNDARY#2]
+   NOT COVERED CONDITIONALS_NEGATION at number.go:336:8 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at number.go:309:10 [number.go:toUnsignedNumberE:CONDITIONALS_NEGATION#4]
+        KILLED ARITHMETIC_BASE at number.go:410:69 [number.go:parseInt:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_NEGATION at number.go:411:9 [number.go:parseInt:CONDITIONALS_NEGATION#1]
+        KILLED ARITHMETIC_BASE at number.go:420:93 [number.go:parseUint:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_NEGATION at number.go:421:9 [number.go:parseUint:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at number.go:512:21 [number.go:trimZeroDecimal:CONDITIONALS_BOUNDARY#1]
+          
+          func trimZeroDecimal(s string) string {
+          	var foundZero bool
+         -	for i := len(s); i > 0; i-- {
+         +	for i := len(s); i >= 0; i-- {
+          		switch s[i-1] {
+          		case '.':
+          			if foundZero {
+        KILLED CONDITIONALS_NEGATION at number.go:512:21 [number.go:trimZeroDecimal:CONDITIONALS_NEGATION#1]
+        KILLED INCREMENT_DECREMENT at number.go:512:27 [number.go:trimZeroDecimal:INCREMENT_DECREMENT#1]
+        KILLED ARITHMETIC_BASE at number.go:513:13 [number.go:trimZeroDecimal:ARITHMETIC_BASE#1]
+        KILLED ARITHMETIC_BASE at number.go:516:16 [number.go:trimZeroDecimal:ARITHMETIC_BASE#2]
+        KILLED CONDITIONALS_NEGATION at number.go:536:13 [number.go:trimDecimal:CONDITIONALS_NEGATION#1]
+        KILLED REMOVE_SELF_ASSIGNMENTS at number.go:543:6 [number.go:trimDecimal:REMOVE_SELF_ASSIGNMENTS#1]
+        KILLED CONDITIONALS_NEGATION at time.go:40:11 [time.go:ToTimeInDefaultLocationE:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at time.go:72:10 [time.go:ToDurationE:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at time.go:80:10 [time.go:ToDurationE:CONDITIONALS_NEGATION#2]
+
+Mutation testing completed in 1 minute 645 milliseconds
+Killed: 30, Lived: 10, Not covered: 6
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 75.00% (30/40)
+Mutator coverage: 86.96% (40/46)
+
+--- STDERR ---
+18/40 · 0m30s · killed 11 · lived 7 · timed out 0 · errored 0 · slowest 0m01s/2m10s number.go:263:8
+38/40 · 1m00s · killed 28 · lived 10 · timed out 0 · errored 0 · slowest 0m02s/2m10s time.go:72:10

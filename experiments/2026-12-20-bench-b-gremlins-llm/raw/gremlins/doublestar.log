@@ -1,0 +1,193 @@
+Starting...
+Gathering coverage... done in 1.152415s
+the tests wrote into the module (testdata/-, testdata/1, testdata/] and 40 more): running one mutant at a time, so that workers cannot collide
+        KILLED INVERT_NEGATIVES at match.go:92:83 [match.go:matchWithSeparator:INVERT_NEGATIVES#1]
+         LIVED INVERT_NEGATIVES at match.go:92:87 [match.go:matchWithSeparator:INVERT_NEGATIVES#2]
+          }
+          
+          func matchWithSeparator(pattern, name string, separator rune, validate bool, caseInsensitive bool) (matched bool, err error) {
+         -	return doMatchWithSeparator(pattern, name, separator, validate, caseInsensitive, -1, -1, -1, -1, 0, 0)
+         +	return doMatchWithSeparator(pattern, name, separator, validate, caseInsensitive, -1, +1, -1, -1, 0, 0)
+          }
+          
+          func doMatchWithSeparator(pattern, name string, separator rune, validate bool, caseInsensitive bool, doublestarPatternBacktrack, doublestarNameBacktrack, starPatternBacktrack, starNameBacktrack, patIdx, nameIdx int) (matched bool, err error) {
+        KILLED INVERT_NEGATIVES at match.go:92:91 [match.go:matchWithSeparator:INVERT_NEGATIVES#3]
+         LIVED INVERT_NEGATIVES at match.go:92:95 [match.go:matchWithSeparator:INVERT_NEGATIVES#4]
+          }
+          
+          func matchWithSeparator(pattern, name string, separator rune, validate bool, caseInsensitive bool) (matched bool, err error) {
+         -	return doMatchWithSeparator(pattern, name, separator, validate, caseInsensitive, -1, -1, -1, -1, 0, 0)
+         +	return doMatchWithSeparator(pattern, name, separator, validate, caseInsensitive, -1, -1, -1, +1, 0, 0)
+          }
+          
+          func doMatchWithSeparator(pattern, name string, separator rune, validate bool, caseInsensitive bool, doublestarPatternBacktrack, doublestarNameBacktrack, starPatternBacktrack, starNameBacktrack, patIdx, nameIdx int) (matched bool, err error) {
+        KILLED INVERT_LOGICAL at match.go:98:32 [match.go:doMatchWithSeparator:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at match.go:98:27 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at match.go:98:59 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#2]
+        KILLED ARITHMETIC_BASE at match.go:98:54 [match.go:doMatchWithSeparator:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_BOUNDARY at match.go:100:14 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#1]
+ RUN TIMED OUT CONDITIONALS_NEGATION at match.go:100:14 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_BOUNDARY at match.go:101:13 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at match.go:101:13 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#4]
+        KILLED INCREMENT_DECREMENT at match.go:104:14 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#1]
+        KILLED INVERT_LOGICAL at match.go:104:34 [match.go:doMatchWithSeparator:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_BOUNDARY at match.go:104:25 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#3]
+        KILLED CONDITIONALS_NEGATION at match.go:104:25 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at match.go:104:53 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#6]
+        KILLED INCREMENT_DECREMENT at match.go:107:12 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#2]
+        KILLED CONDITIONALS_BOUNDARY at match.go:109:17 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#4]
+        KILLED CONDITIONALS_NEGATION at match.go:109:17 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at match.go:117:18 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#8]
+        KILLED INVERT_ASSIGNMENTS at match.go:118:15 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#1]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:118:15 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#1]
+        KILLED INVERT_NEGATIVES at match.go:122:31 [match.go:doMatchWithSeparator:INVERT_NEGATIVES#1]
+         LIVED INVERT_NEGATIVES at match.go:123:28 [match.go:doMatchWithSeparator:INVERT_NEGATIVES#2]
+          							doublestarPatternBacktrack = patIdx
+          							doublestarNameBacktrack = nameIdx
+          							starPatternBacktrack = -1
+         -							starNameBacktrack = -1
+         +							starNameBacktrack = +1
+          							continue
+          						}
+          					}
+        KILLED CONDITIONALS_NEGATION at match.go:137:17 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#9]
+        KILLED INCREMENT_DECREMENT at match.go:142:11 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#3]
+        KILLED INVERT_ASSIGNMENTS at match.go:143:13 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#2]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:143:13 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#2]
+        KILLED INCREMENT_DECREMENT at match.go:148:14 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#4]
+        KILLED CONDITIONALS_BOUNDARY at match.go:148:25 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#5]
+        KILLED CONDITIONALS_NEGATION at match.go:148:25 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#10]
+        KILLED INVERT_LOGICAL at match.go:155:38 [match.go:doMatchWithSeparator:INVERT_LOGICAL#3]
+        KILLED CONDITIONALS_NEGATION at match.go:155:31 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#11]
+        KILLED CONDITIONALS_NEGATION at match.go:155:57 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#12]
+        KILLED INCREMENT_DECREMENT at match.go:157:12 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#5]
+        KILLED INVERT_LOGICAL at match.go:160:24 [match.go:doMatchWithSeparator:INVERT_LOGICAL#4]
+        KILLED CONDITIONALS_BOUNDARY at match.go:160:15 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#6]
+        KILLED CONDITIONALS_NEGATION at match.go:160:15 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#13]
+        KILLED CONDITIONALS_NEGATION at match.go:160:43 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#14]
+        KILLED INCREMENT_DECREMENT at match.go:163:12 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#6]
+         LIVED CONDITIONALS_BOUNDARY at match.go:166:15 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#7]
+          					patIdx++
+          				}
+          
+         -				if patIdx >= patLen {
+         +				if patIdx > patLen {
+          					// class didn't end
+          					return false, ErrBadPattern
+          				}
+        KILLED CONDITIONALS_NEGATION at match.go:166:15 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#15]
+        KILLED INVERT_LOGICAL at match.go:173:26 [match.go:doMatchWithSeparator:INVERT_LOGICAL#5]
+        KILLED CONDITIONALS_BOUNDARY at match.go:173:17 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#8]
+        KILLED CONDITIONALS_NEGATION at match.go:173:17 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#16]
+        KILLED CONDITIONALS_NEGATION at match.go:173:45 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#17]
+        KILLED INVERT_ASSIGNMENTS at match.go:175:14 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#3]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:175:14 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#3]
+        KILLED INVERT_LOGICAL at match.go:178:67 [match.go:doMatchWithSeparator:INVERT_LOGICAL#6]
+        KILLED INVERT_LOGICAL at match.go:178:48 [match.go:doMatchWithSeparator:INVERT_LOGICAL#7]
+        KILLED INVERT_LOGICAL at match.go:178:30 [match.go:doMatchWithSeparator:INVERT_LOGICAL#8]
+        KILLED CONDITIONALS_BOUNDARY at match.go:178:15 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#9]
+        KILLED CONDITIONALS_NEGATION at match.go:178:15 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#18]
+        KILLED CONDITIONALS_NEGATION at match.go:178:41 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#19]
+         LIVED CONDITIONALS_BOUNDARY at match.go:178:58 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#10]
+          						patIdx += patRuneLen
+          
+          						// match a range
+         -						if last < utf8.MaxRune && patRune == '-' && patIdx < patLen && pattern[patIdx] != ']' {
+         +						if last < utf8.MaxRune && patRune == '-' && patIdx <= patLen && pattern[patIdx] != ']' {
+          							if separator != '\\' && pattern[patIdx] == '\\' {
+          								// next character is escaped (disabled when the
+          								// separator is backslash, as in PathMatch on Windows)
+        KILLED CONDITIONALS_NEGATION at match.go:178:58 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#20]
+        KILLED CONDITIONALS_NEGATION at match.go:178:86 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#21]
+        KILLED INVERT_LOGICAL at match.go:179:29 [match.go:doMatchWithSeparator:INVERT_LOGICAL#9]
+         LIVED CONDITIONALS_NEGATION at match.go:179:21 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#22]
+          
+          						// match a range
+          						if last < utf8.MaxRune && patRune == '-' && patIdx < patLen && pattern[patIdx] != ']' {
+         -							if separator != '\\' && pattern[patIdx] == '\\' {
+         +							if separator == '\\' && pattern[patIdx] == '\\' {
+          								// next character is escaped (disabled when the
+          								// separator is backslash, as in PathMatch on Windows)
+          								patIdx++
+        KILLED CONDITIONALS_NEGATION at match.go:179:48 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#23]
+   NOT COVERED INCREMENT_DECREMENT at match.go:182:15 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#7]
+        KILLED INVERT_ASSIGNMENTS at match.go:185:15 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#4]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:185:15 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#4]
+        KILLED INVERT_LOGICAL at match.go:198:28 [match.go:doMatchWithSeparator:INVERT_LOGICAL#10]
+        KILLED CONDITIONALS_NEGATION at match.go:198:20 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#24]
+        KILLED CONDITIONALS_NEGATION at match.go:198:39 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#25]
+        KILLED INVERT_ASSIGNMENTS at match.go:200:15 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#5]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:200:15 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#5]
+        KILLED CONDITIONALS_NEGATION at match.go:214:16 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#26]
+         LIVED CONDITIONALS_BOUNDARY at match.go:217:16 [match.go:doMatchWithSeparator:CONDITIONALS_BOUNDARY#11]
+          				if matched == negate {
+          					// failed to match - if we reached the end of the pattern, that means
+          					// we never found a closing `]`
+         -					if patIdx >= patLen {
+         +					if patIdx > patLen {
+          						return false, ErrBadPattern
+          					}
+          					break
+        KILLED CONDITIONALS_NEGATION at match.go:217:16 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#27]
+         LIVED CONDITIONALS_NEGATION at match.go:223:71 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#28]
+          					break
+          				}
+          
+         -				closingIdx := indexUnescapedByte(pattern[patIdx:], ']', separator != '\\')
+         +				closingIdx := indexUnescapedByte(pattern[patIdx:], ']', separator == '\\')
+          				if closingIdx == -1 {
+          					// no closing `]`
+          					return false, ErrBadPattern
+        KILLED CONDITIONALS_NEGATION at match.go:224:19 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#29]
+        KILLED INVERT_NEGATIVES at match.go:224:22 [match.go:doMatchWithSeparator:INVERT_NEGATIVES#3]
+        KILLED INVERT_ASSIGNMENTS at match.go:229:12 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#6]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:229:12 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#6]
+        KILLED ARITHMETIC_BASE at match.go:229:26 [match.go:doMatchWithSeparator:ARITHMETIC_BASE#2]
+        KILLED INVERT_ASSIGNMENTS at match.go:230:13 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#7]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:230:13 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#7]
+        KILLED INCREMENT_DECREMENT at match.go:236:11 [match.go:doMatchWithSeparator:INCREMENT_DECREMENT#8]
+        KILLED CONDITIONALS_NEGATION at match.go:237:70 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#30]
+        KILLED CONDITIONALS_NEGATION at match.go:238:19 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#31]
+         LIVED INVERT_NEGATIVES at match.go:238:22 [match.go:doMatchWithSeparator:INVERT_NEGATIVES#4]
+          				beforeIdx := patIdx
+          				patIdx++
+          				closingIdx := indexMatchedClosingAlt(pattern[patIdx:], separator != '\\')
+         -				if closingIdx == -1 {
+         +				if closingIdx == +1 {
+          					// no closing `}`
+          					return false, ErrBadPattern
+          				}
+        KILLED INVERT_ASSIGNMENTS at match.go:242:16 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#8]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:242:16 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#8]
+        KILLED CONDITIONALS_NEGATION at match.go:245:69 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#32]
+        KILLED CONDITIONALS_NEGATION at match.go:246:18 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#33]
+        KILLED INVERT_NEGATIVES at match.go:246:21 [match.go:doMatchWithSeparator:INVERT_NEGATIVES#5]
+        KILLED INVERT_ASSIGNMENTS at match.go:249:15 [match.go:doMatchWithSeparator:INVERT_ASSIGNMENTS#9]
+        KILLED REMOVE_SELF_ASSIGNMENTS at match.go:249:15 [match.go:doMatchWithSeparator:REMOVE_SELF_ASSIGNMENTS#9]
+        KILLED ARITHMETIC_BASE at match.go:251:105 [match.go:doMatchWithSeparator:ARITHMETIC_BASE#5]
+        KILLED INVERT_LOGICAL at match.go:252:16 [match.go:doMatchWithSeparator:INVERT_LOGICAL#11]
+        KILLED CONDITIONALS_NEGATION at match.go:252:23 [match.go:doMatchWithSeparator:CONDITIONALS_NEGATION#34]
+
+--- STDERR ---
+go: no module dependencies to download
+8/230 · 0m30s · killed 6 · lived 2 · timed out 0 · errored 0 · slowest 0m05s/2m05s match.go:100:14
+8/230 · 1m00s · killed 6 · lived 2 · timed out 0 · errored 0 · slowest 0m35s/2m05s match.go:100:14
+8/230 · 1m30s · killed 6 · lived 2 · timed out 0 · errored 0 · slowest 1m05s/2m05s match.go:100:14
+17/230 · 2m00s · killed 14 · lived 2 · timed out 1 · errored 0 · slowest 0m15s/2m05s match.go:107:12
+17/230 · 2m30s · killed 14 · lived 2 · timed out 1 · errored 0 · slowest 0m45s/2m05s match.go:107:12
+33/230 · 3m00s · killed 29 · lived 3 · timed out 1 · errored 0 · slowest 0m00s/2m05s match.go:155:31
+48/230 · 3m30s · killed 43 · lived 4 · timed out 1 · errored 0 · slowest 0m21s/2m05s match.go:175:14
+48/230 · 4m00s · killed 43 · lived 4 · timed out 1 · errored 0 · slowest 0m51s/2m05s match.go:175:14
+61/230 · 4m30s · killed 54 · lived 6 · timed out 1 · errored 0 · slowest 0m08s/2m05s match.go:185:15
+61/230 · 5m00s · killed 54 · lived 6 · timed out 1 · errored 0 · slowest 0m38s/2m05s match.go:185:15
+62/230 · 5m30s · killed 55 · lived 6 · timed out 1 · errored 0 · slowest 0m02s/2m05s match.go:185:15
+62/230 · 6m00s · killed 55 · lived 6 · timed out 1 · errored 0 · slowest 0m32s/2m05s match.go:185:15
+62/230 · 6m30s · killed 55 · lived 6 · timed out 1 · errored 0 · slowest 1m02s/2m05s match.go:185:15
+66/230 · 7m00s · killed 59 · lived 6 · timed out 1 · errored 0 · slowest 0m24s/2m05s match.go:200:15
+66/230 · 7m30s · killed 59 · lived 6 · timed out 1 · errored 0 · slowest 0m54s/2m05s match.go:200:15
+67/230 · 8m00s · killed 60 · lived 6 · timed out 1 · errored 0 · slowest 0m18s/2m05s match.go:200:15
+67/230 · 8m30s · killed 60 · lived 6 · timed out 1 · errored 0 · slowest 0m48s/2m05s match.go:200:15
+87/230 · 9m00s · killed 77 · lived 9 · timed out 1 · errored 0 · slowest 0m00s/2m05s match.go:246:21
+93/230 · 9m30s · killed 83 · lived 9 · timed out 1 · errored 0 · slowest 0m26s/2m05s match.go:256:24
+
+[TIMEOUT]

@@ -1,0 +1,41 @@
+{
+  "id": "cast",
+  "cmd": [
+    "/Users/leonevomap/go/bin/gremlins",
+    "unleash",
+    ".",
+    "--workers",
+    "2",
+    "--output-diff-statuses",
+    "l",
+    "-o",
+    "/Users/leonevomap/.gemini/antigravity/scratch/siever/experiments/2026-12-20-bench-b-gremlins-llm/raw/gremlins/cast.json",
+    "-E",
+    "^generator/",
+    "-E",
+    "^internal/",
+    "-E",
+    "(^|/)indirect\\.go$",
+    "-E",
+    "(^|/)alias\\.go$",
+    "-E",
+    "(^|/)cast\\.go$",
+    "-E",
+    "(^|/)slice\\.go$",
+    "-E",
+    "(^|/)basic\\.go$",
+    "-E",
+    "(^|/)map\\.go$",
+    "-E",
+    "(^|/)zz_generated\\.go$"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "duration_ms": 63195,
+  "status_counts": {
+    "KILLED": 30,
+    "NOT COVERED": 6,
+    "LIVED": 10
+  },
+  "lived_on_targets": 10
+}

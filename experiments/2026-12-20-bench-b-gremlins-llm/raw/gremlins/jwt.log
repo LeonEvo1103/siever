@@ -1,0 +1,135 @@
+Starting...
+Gathering coverage... done in 2.114262625s
+        KILLED CONDITIONALS_NEGATION at parser.go:60:9 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at parser.go:65:20 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at parser.go:69:9 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at parser.go:81:13 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at parser.go:87:9 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at parser.go:95:21 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at parser.go:102:66 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at parser.go:109:9 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_NEGATION at parser.go:116:18 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at parser.go:120:47 [parser.go:Parser.ParseWithClaims:CONDITIONALS_NEGATION#10]
+        KILLED CONDITIONALS_NEGATION at parser.go:148:55 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at parser.go:151:59 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at parser.go:159:9 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at parser.go:183:9 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at parser.go:189:60 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at parser.go:198:9 [parser.go:Parser.ParseUnverified:CONDITIONALS_NEGATION#6]
+        KILLED ARITHMETIC_BASE at parser.go:244:20 [parser.go:Parser.DecodeSegment:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_BOUNDARY at parser.go:244:27 [parser.go:Parser.DecodeSegment:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at parser.go:244:27 [parser.go:Parser.DecodeSegment:CONDITIONALS_NEGATION#1]
+        KILLED REMOVE_SELF_ASSIGNMENTS at parser.go:245:8 [parser.go:Parser.DecodeSegment:REMOVE_SELF_ASSIGNMENTS#1]
+        KILLED ARITHMETIC_BASE at parser.go:245:32 [parser.go:Parser.DecodeSegment:ARITHMETIC_BASE#2]
+        KILLED CONDITIONALS_NEGATION at token.go:82:9 [token.go:Token.SignedString:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at token.go:87:9 [token.go:Token.SignedString:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at token.go:101:9 [token.go:Token.SigningString:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at token.go:106:9 [token.go:Token.SigningString:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at validator.go:103:16 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:112:61 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at validator.go:119:61 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at validator.go:125:54 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_BOUNDARY at validator.go:131:24 [validator.go:Validator.Validate:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:131:24 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at validator.go:132:73 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at validator.go:138:19 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#7]
+         LIVED CONDITIONALS_NEGATION at validator.go:139:61 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#8]
+          
+          	// If we have an expected issuer, we also require the issuer claim
+          	if v.expectedIss != "" {
+         -		if err = v.verifyIssuer(claims, v.expectedIss, true); err != nil {
+         +		if err = v.verifyIssuer(claims, v.expectedIss, true); err == nil {
+          			errs = append(errs, err)
+          		}
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:145:19 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#9]
+         LIVED CONDITIONALS_NEGATION at validator.go:146:62 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#10]
+          
+          	// If we have an expected subject, we also require the subject claim
+          	if v.expectedSub != "" {
+         -		if err = v.verifySubject(claims, v.expectedSub, true); err != nil {
+         +		if err = v.verifySubject(claims, v.expectedSub, true); err == nil {
+          			errs = append(errs, err)
+          		}
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:155:33 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#11]
+        KILLED CONDITIONALS_NEGATION at validator.go:160:15 [validator.go:Validator.Validate:CONDITIONALS_NEGATION#12]
+        KILLED CONDITIONALS_NEGATION at validator.go:177:9 [validator.go:Validator.verifyExpiresAt:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:181:9 [validator.go:Validator.verifyExpiresAt:CONDITIONALS_NEGATION#2]
+         LIVED ARITHMETIC_BASE at validator.go:185:48 [validator.go:Validator.verifyExpiresAt:ARITHMETIC_BASE#1]
+          		return errorIfRequired(required, "exp")
+          	}
+          
+         -	return errorIfFalse(cmp.Before((exp.Time).Add(+v.leeway)), fmt.Errorf("%w by %s", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))
+         +	return errorIfFalse(cmp.Before((exp.Time).Add(-v.leeway)), fmt.Errorf("%w by %s", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))
+          }
+          
+          // verifyIssuedAt compares the iat claim in claims against cmp. This function
+        KILLED CONDITIONALS_NEGATION at validator.go:198:9 [validator.go:Validator.verifyIssuedAt:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:202:9 [validator.go:Validator.verifyIssuedAt:CONDITIONALS_NEGATION#2]
+         LIVED INVERT_NEGATIVES at validator.go:206:42 [validator.go:Validator.verifyIssuedAt:INVERT_NEGATIVES#1]
+          		return errorIfRequired(required, "iat")
+          	}
+          
+         -	return errorIfFalse(!cmp.Before(iat.Add(-v.leeway)), ErrTokenUsedBeforeIssued)
+         +	return errorIfFalse(!cmp.Before(iat.Add(+v.leeway)), ErrTokenUsedBeforeIssued)
+          }
+          
+          // verifyNotBefore compares the nbf claim in claims against cmp. This function
+        KILLED CONDITIONALS_NEGATION at validator.go:219:9 [validator.go:Validator.verifyNotBefore:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:223:9 [validator.go:Validator.verifyNotBefore:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_NEGATIVES at validator.go:227:42 [validator.go:Validator.verifyNotBefore:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:239:9 [validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at validator.go:245:19 [validator.go:Validator.verifyAudience:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at validator.go:245:14 [validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at validator.go:245:36 [validator.go:Validator.verifyAudience:INVERT_LOGICAL#2]
+         LIVED CONDITIONALS_NEGATION at validator.go:245:31 [validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#3]
+          
+          	// Check that aud exists and is not empty. We only require the aud claim
+          	// if we expect at least one audience to be present.
+         -	if len(aud) == 0 || len(aud) == 1 && aud[0] == "" {
+         +	if len(aud) == 0 || len(aud) != 1 && aud[0] == "" {
+          		required := len(v.expectedAud) > 0
+          		return errorIfRequired(required, "aud")
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:245:46 [validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#4]
+         LIVED CONDITIONALS_BOUNDARY at validator.go:246:34 [validator.go:Validator.verifyAudience:CONDITIONALS_BOUNDARY#1]
+          	// Check that aud exists and is not empty. We only require the aud claim
+          	// if we expect at least one audience to be present.
+          	if len(aud) == 0 || len(aud) == 1 && aud[0] == "" {
+         -		required := len(v.expectedAud) > 0
+         +		required := len(v.expectedAud) >= 0
+          		return errorIfRequired(required, "aud")
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:246:34 [validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#5]
+         LIVED CONDITIONALS_NEGATION at validator.go:281:9 [validator.go:Validator.verifyIssuer:CONDITIONALS_NEGATION#1]
+          // the wrong type, an ErrTokenUnverifiable error will be returned.
+          func (v *Validator) verifyIssuer(claims Claims, cmp string, required bool) error {
+          	iss, err := claims.GetIssuer()
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:285:9 [validator.go:Validator.verifyIssuer:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at validator.go:289:26 [validator.go:Validator.verifyIssuer:CONDITIONALS_NEGATION#3]
+         LIVED CONDITIONALS_NEGATION at validator.go:301:9 [validator.go:Validator.verifySubject:CONDITIONALS_NEGATION#1]
+          // the wrong type, an ErrTokenUnverifiable error will be returned.
+          func (v *Validator) verifySubject(claims Claims, cmp string, required bool) error {
+          	sub, err := claims.GetSubject()
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+        KILLED CONDITIONALS_NEGATION at validator.go:305:9 [validator.go:Validator.verifySubject:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at validator.go:309:26 [validator.go:Validator.verifySubject:CONDITIONALS_NEGATION#3]
+
+Mutation testing completed in 1 minute 17 seconds
+Killed: 53, Lived: 8, Not covered: 0
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 86.89% (53/61)
+Mutator coverage: 100.00% (61/61)
+
+--- STDERR ---
+go: no module dependencies to download
+18/61 · 0m30s · killed 18 · lived 0 · timed out 0 · errored 0 · slowest 0m01s/2m10s parser.go:244:27
+39/61 · 1m00s · killed 37 · lived 2 · timed out 0 · errored 0 · slowest 0m01s/2m10s validator.go:181:9

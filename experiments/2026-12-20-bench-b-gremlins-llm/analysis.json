@@ -1,0 +1,838 @@
+{
+  "unblinded_all5": {
+    "siever_run1": {
+      "n": 10,
+      "proven": 10,
+      "A": 7,
+      "B": 3,
+      "C": 0,
+      "semantic": 10,
+      "syntactic": 0
+    },
+    "gremlins_llm": {
+      "n": 13,
+      "proven": 13,
+      "A": 10,
+      "B": 3,
+      "C": 0,
+      "semantic": 0,
+      "syntactic": 13
+    }
+  },
+  "unblinded_4completed": {
+    "siever_run1": {
+      "n": 8,
+      "proven": 8,
+      "A": 6,
+      "B": 2,
+      "C": 0,
+      "semantic": 8,
+      "syntactic": 0
+    },
+    "gremlins_llm": {
+      "n": 13,
+      "proven": 13,
+      "A": 10,
+      "B": 3,
+      "C": 0,
+      "semantic": 0,
+      "syntactic": 13
+    }
+  },
+  "per_repo": {
+    "gobreaker": {
+      "siever_run1": {
+        "n": 2,
+        "proven": 2,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "semantic": 2,
+        "syntactic": 0
+      },
+      "gremlins_llm": {
+        "n": 0,
+        "proven": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "semantic": 0,
+        "syntactic": 0
+      }
+    },
+    "semver": {
+      "siever_run1": {
+        "n": 1,
+        "proven": 1,
+        "A": 0,
+        "B": 1,
+        "C": 0,
+        "semantic": 1,
+        "syntactic": 0
+      },
+      "gremlins_llm": {
+        "n": 6,
+        "proven": 6,
+        "A": 4,
+        "B": 2,
+        "C": 0,
+        "semantic": 0,
+        "syntactic": 6
+      }
+    },
+    "jwt": {
+      "siever_run1": {
+        "n": 4,
+        "proven": 4,
+        "A": 3,
+        "B": 1,
+        "C": 0,
+        "semantic": 4,
+        "syntactic": 0
+      },
+      "gremlins_llm": {
+        "n": 5,
+        "proven": 5,
+        "A": 4,
+        "B": 1,
+        "C": 0,
+        "semantic": 0,
+        "syntactic": 5
+      }
+    },
+    "doublestar": {
+      "siever_run1": {
+        "n": 2,
+        "proven": 2,
+        "A": 1,
+        "B": 1,
+        "C": 0,
+        "semantic": 2,
+        "syntactic": 0
+      },
+      "gremlins_llm": {
+        "n": 0,
+        "proven": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "semantic": 0,
+        "syntactic": 0
+      }
+    },
+    "cast": {
+      "siever_run1": {
+        "n": 1,
+        "proven": 1,
+        "A": 1,
+        "B": 0,
+        "C": 0,
+        "semantic": 1,
+        "syntactic": 0
+      },
+      "gremlins_llm": {
+        "n": 2,
+        "proven": 2,
+        "A": 2,
+        "B": 0,
+        "C": 0,
+        "semantic": 0,
+        "syntactic": 2
+      }
+    }
+  },
+  "siever_3run_overlap": {
+    "per_repo": {
+      "gobreaker": {
+        "survived": {
+          "counts": [
+            2,
+            2,
+            2
+          ],
+          "union": 2,
+          "all_3": 2,
+          "at_least_2": 2,
+          "jacc_12": 1.0,
+          "jacc_13": 1.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 1.0
+        },
+        "proven": {
+          "counts": [
+            2,
+            2,
+            2
+          ],
+          "union": 2,
+          "all_3": 2,
+          "at_least_2": 2,
+          "jacc_12": 1.0,
+          "jacc_13": 1.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 1.0
+        },
+        "all_generated": {
+          "counts": [
+            6,
+            6,
+            6
+          ],
+          "union": 6,
+          "all_3": 6,
+          "at_least_2": 6,
+          "jacc_12": 1.0,
+          "jacc_13": 1.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 1.0
+        }
+      },
+      "semver": {
+        "survived": {
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "union": 1,
+          "all_3": 0,
+          "at_least_2": 0,
+          "jacc_12": 0.0,
+          "jacc_13": 0.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 0.333
+        },
+        "proven": {
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "union": 1,
+          "all_3": 0,
+          "at_least_2": 0,
+          "jacc_12": 0.0,
+          "jacc_13": 0.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 0.333
+        },
+        "all_generated": {
+          "counts": [
+            6,
+            6,
+            6
+          ],
+          "union": 10,
+          "all_3": 2,
+          "at_least_2": 6,
+          "jacc_12": 0.333,
+          "jacc_13": 0.333,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.389
+        }
+      },
+      "jwt": {
+        "survived": {
+          "counts": [
+            4,
+            4,
+            4
+          ],
+          "union": 5,
+          "all_3": 3,
+          "at_least_2": 4,
+          "jacc_12": 0.6,
+          "jacc_13": 1.0,
+          "jacc_23": 0.6,
+          "mean_pairwise_jaccard": 0.733
+        },
+        "proven": {
+          "counts": [
+            4,
+            4,
+            4
+          ],
+          "union": 5,
+          "all_3": 3,
+          "at_least_2": 4,
+          "jacc_12": 0.6,
+          "jacc_13": 1.0,
+          "jacc_23": 0.6,
+          "mean_pairwise_jaccard": 0.733
+        },
+        "all_generated": {
+          "counts": [
+            6,
+            6,
+            6
+          ],
+          "union": 8,
+          "all_3": 4,
+          "at_least_2": 6,
+          "jacc_12": 0.5,
+          "jacc_13": 1.0,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.667
+        }
+      },
+      "doublestar": {
+        "survived": {
+          "counts": [
+            2,
+            3,
+            3
+          ],
+          "union": 5,
+          "all_3": 0,
+          "at_least_2": 3,
+          "jacc_12": 0.0,
+          "jacc_13": 0.25,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.25
+        },
+        "proven": {
+          "counts": [
+            2,
+            3,
+            3
+          ],
+          "union": 5,
+          "all_3": 0,
+          "at_least_2": 3,
+          "jacc_12": 0.0,
+          "jacc_13": 0.25,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.25
+        },
+        "all_generated": {
+          "counts": [
+            6,
+            6,
+            6
+          ],
+          "union": 9,
+          "all_3": 2,
+          "at_least_2": 7,
+          "jacc_12": 0.333,
+          "jacc_13": 0.5,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.444
+        }
+      },
+      "cast": {
+        "survived": {
+          "counts": [
+            1,
+            1,
+            2
+          ],
+          "union": 2,
+          "all_3": 1,
+          "at_least_2": 1,
+          "jacc_12": 1.0,
+          "jacc_13": 0.5,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.667
+        },
+        "proven": {
+          "counts": [
+            1,
+            1,
+            1
+          ],
+          "union": 1,
+          "all_3": 1,
+          "at_least_2": 1,
+          "jacc_12": 1.0,
+          "jacc_13": 1.0,
+          "jacc_23": 1.0,
+          "mean_pairwise_jaccard": 1.0
+        },
+        "all_generated": {
+          "counts": [
+            6,
+            6,
+            6
+          ],
+          "union": 9,
+          "all_3": 4,
+          "at_least_2": 5,
+          "jacc_12": 0.5,
+          "jacc_13": 0.714,
+          "jacc_23": 0.5,
+          "mean_pairwise_jaccard": 0.571
+        }
+      }
+    },
+    "total": {
+      "survived": {
+        "counts": [
+          10,
+          10,
+          11
+        ],
+        "union": 15,
+        "all_3": 6,
+        "at_least_2": 10,
+        "jacc_12": 0.429,
+        "jacc_13": 0.615,
+        "jacc_23": 0.615,
+        "mean_pairwise_jaccard": 0.553
+      },
+      "proven": {
+        "counts": [
+          10,
+          10,
+          10
+        ],
+        "union": 14,
+        "all_3": 6,
+        "at_least_2": 10,
+        "jacc_12": 0.429,
+        "jacc_13": 0.667,
+        "jacc_23": 0.667,
+        "mean_pairwise_jaccard": 0.587
+      },
+      "all_generated": {
+        "counts": [
+          30,
+          30,
+          30
+        ],
+        "union": 42,
+        "all_3": 18,
+        "at_least_2": 30,
+        "jacc_12": 0.5,
+        "jacc_13": 0.667,
+        "jacc_23": 0.579,
+        "mean_pairwise_jaccard": 0.582
+      }
+    }
+  },
+  "telemetry": {
+    "siever_run1": {
+      "gobreaker": {
+        "duration_ms": 139065,
+        "input_tokens": 94815,
+        "output_tokens": 3185
+      },
+      "semver": {
+        "duration_ms": 147010,
+        "input_tokens": 117540,
+        "output_tokens": 5525
+      },
+      "jwt": {
+        "duration_ms": 161921,
+        "input_tokens": 192234,
+        "output_tokens": 4273
+      },
+      "doublestar": {
+        "duration_ms": 128648,
+        "input_tokens": 114563,
+        "output_tokens": 3664
+      },
+      "cast": {
+        "duration_ms": 100497,
+        "input_tokens": 85934,
+        "output_tokens": 3183
+      }
+    },
+    "siever_all3_avg": {},
+    "armb": {
+      "gobreaker": {
+        "gremlins_ms": 58296,
+        "select_ms": 10357,
+        "prove_ms": 0,
+        "total_ms": 68653,
+        "select_tokens": {
+          "input_tokens": 22934,
+          "output_tokens": 34
+        },
+        "prove_tokens": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "total_tokens": {
+          "input_tokens": 22934,
+          "output_tokens": 34
+        }
+      },
+      "semver": {
+        "gremlins_ms": 151179,
+        "select_ms": 33630,
+        "prove_ms": 102966,
+        "total_ms": 287775,
+        "select_tokens": {
+          "input_tokens": 40005,
+          "output_tokens": 1079
+        },
+        "prove_tokens": {
+          "input_tokens": 213547,
+          "output_tokens": 1546
+        },
+        "total_tokens": {
+          "input_tokens": 253552,
+          "output_tokens": 2625
+        }
+      },
+      "jwt": {
+        "gremlins_ms": 79278,
+        "select_ms": 29026,
+        "prove_ms": 93708,
+        "total_ms": 202012,
+        "select_tokens": {
+          "input_tokens": 31834,
+          "output_tokens": 870
+        },
+        "prove_tokens": {
+          "input_tokens": 142791,
+          "output_tokens": 1305
+        },
+        "total_tokens": {
+          "input_tokens": 174625,
+          "output_tokens": 2175
+        }
+      },
+      "doublestar": {
+        "gremlins_ms": 600003,
+        "timed_out": true
+      },
+      "cast": {
+        "gremlins_ms": 63195,
+        "select_ms": 23176,
+        "prove_ms": 28860,
+        "total_ms": 115231,
+        "select_tokens": {
+          "input_tokens": 28647,
+          "output_tokens": 495
+        },
+        "prove_tokens": {
+          "input_tokens": 58662,
+          "output_tokens": 188
+        },
+        "total_tokens": {
+          "input_tokens": 87309,
+          "output_tokens": 683
+        }
+      }
+    },
+    "totals": {
+      "siever_run1": {
+        "duration_ms": 677141,
+        "input_tokens": 605086,
+        "output_tokens": 19830
+      },
+      "armb_all5": {
+        "total_ms": 1273674,
+        "discovery_plus_select_ms": 1048140,
+        "input_tokens": 538420,
+        "output_tokens": 5517
+      }
+    }
+  },
+  "items": {
+    "siever_run1": [
+      {
+        "blind_id": "B05",
+        "arm": "siever_run1",
+        "repo_id": "gobreaker",
+        "repo": "sony/gobreaker",
+        "file": "gobreaker.go",
+        "line": 316,
+        "orig_id": "A:gobreaker:run1:#5",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u534a\u5f00\u72b6\u6001\u4e0b\u5e76\u53d1\u8bf7\u6c42\u6570\u8fbe\u5230\u9608\u503c\u65f6\uff0c\u9996\u4e2a\u6210\u529f\u8bf7\u6c42\u5c31\u53ef\u80fd\u5173\u95ed\u7194\u65ad\u5668\uff0c\u65e0\u9700\u7b49\u5f85\u5176\u4f59\u8bf7\u6c42\u6210\u529f\u3002"
+      },
+      {
+        "blind_id": "B06",
+        "arm": "siever_run1",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 125,
+        "orig_id": "A:jwt:run1:#2",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u542f\u7528\u7b7e\u53d1\u65f6\u95f4\u6821\u9a8c\u540e\uff0c\u539f\u672c\u53ef\u9009\u7684 iat \u88ab\u5f3a\u5236\u8981\u6c42\u5b58\u5728\uff0c\u5bfc\u81f4\u7f3a\u5c11\u8be5\u58f0\u660e\u7684\u5408\u6cd5\u4ee4\u724c\u906d\u5230\u62d2\u7edd\u3002"
+      },
+      {
+        "blind_id": "B08",
+        "arm": "siever_run1",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "parser.go",
+        "line": 245,
+        "orig_id": "A:jwt:run1:#5",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u957f\u5ea6\u9664\u4ee5\u56db\u4f59\u4e09\u7684\u5408\u6cd5 Base64URL \u7247\u6bb5\u4f1a\u88ab\u8865\u4e09\u4e2a\u7b49\u53f7\uff0c\u5bfc\u81f4\u542f\u7528\u586b\u5145\u517c\u5bb9\u6a21\u5f0f\u65f6\u89e3\u7801\u5931\u8d25\u3002"
+      },
+      {
+        "blind_id": "B11",
+        "arm": "siever_run1",
+        "repo_id": "cast",
+        "repo": "spf13/cast",
+        "file": "number.go",
+        "line": 343,
+        "orig_id": "A:cast:run1:#2",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u89e3\u6790\u81ea\u5b9a\u4e49\u6570\u503c\u7c7b\u578b\u540e\u8f6c\u5165\u666e\u901a\u6570\u503c\u8f6c\u6362\u8def\u5f84\uff0c\u53ef\u80fd\u7ed5\u8fc7\u65e0\u7b26\u53f7\u8f6c\u6362\u7684\u8d1f\u6570\u68c0\u67e5\uff0c\u9020\u6210\u9759\u9ed8\u6574\u6570\u56de\u7ed5\u3002"
+      },
+      {
+        "blind_id": "B12",
+        "arm": "siever_run1",
+        "repo_id": "gobreaker",
+        "repo": "sony/gobreaker",
+        "file": "gobreaker.go",
+        "line": 298,
+        "orig_id": "A:gobreaker:run1:#4",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u8bf7\u6c42\u5b8c\u6210\u65f6\u8df3\u8fc7\u57fa\u4e8e\u65f6\u95f4\u7684\u72b6\u6001\u548c\u4ee3\u9645\u5237\u65b0\uff0c\u8de8\u7edf\u8ba1\u5468\u671f\u7684\u65e7\u8bf7\u6c42\u53ef\u80fd\u88ab\u9519\u8bef\u8ba1\u5165\u5e76\u89e6\u53d1\u7194\u65ad\u3002"
+      },
+      {
+        "blind_id": "B17",
+        "arm": "siever_run1",
+        "repo_id": "doublestar",
+        "repo": "bmatcuk/doublestar",
+        "file": "match.go",
+        "line": 303,
+        "orig_id": "A:doublestar:run1:#2",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u53cc\u661f\u53f7\u56de\u6eaf\u65f6\u672a\u6062\u590d\u4fdd\u5b58\u7684\u8def\u5f84\u4f4d\u7f6e\uff0c\u90e8\u5206\u5339\u914d\u5931\u8d25\u540e\u53ef\u80fd\u8df3\u8fc7\u6709\u6548\u5019\u9009\u76ee\u5f55\uff0c\u4ea7\u751f\u9519\u8bef\u7684\u4e0d\u5339\u914d\u7ed3\u679c\u3002"
+      },
+      {
+        "blind_id": "B18",
+        "arm": "siever_run1",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "token.go",
+        "line": 91,
+        "orig_id": "A:jwt:run1:#6",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "semantic",
+        "rationale": "\u91cd\u590d\u7b7e\u540d\u4f1a\u5c06\u65b0\u65e7\u7b7e\u540d\u7d2f\u79ef\u5230 Token.Signature\uff0c\u4f46\u8fd4\u56de\u7684\u4ee4\u724c\u5b57\u7b26\u4e32\u4ecd\u4f7f\u7528\u672c\u6b21\u7b7e\u540d\uff0c\u4e3b\u8981\u5f71\u54cd\u5bf9\u8c61\u590d\u7528\u53ca\u5b57\u6bb5\u8bfb\u53d6\u3002"
+      },
+      {
+        "blind_id": "B19",
+        "arm": "siever_run1",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 227,
+        "orig_id": "A:jwt:run1:#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "semantic",
+        "rationale": "\u5c06\u5305\u542b\u7b49\u53f7\u7684\u65f6\u95f4\u5224\u65ad\u6539\u4e3a\u4e25\u683c\u665a\u4e8e\uff0c\u5bfc\u81f4\u4ee4\u724c\u5728\u6070\u597d\u8fbe\u5230\u751f\u6548\u65f6\u95f4\u65f6\u4ecd\u88ab\u62d2\u7edd\uff0c\u8fdd\u53cd nbf \u7684\u8fb9\u754c\u8bed\u4e49\u3002"
+      },
+      {
+        "blind_id": "B22",
+        "arm": "siever_run1",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "version.go",
+        "line": 170,
+        "orig_id": "A:semver:run1:#1",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "semantic",
+        "rationale": "\u5ffd\u7565\u8865\u4e01\u53f7\u89e3\u6790\u9519\u8bef\u4f1a\u4f7f\u8d85\u51fa uint64 \u8303\u56f4\u7684\u6570\u5b57\u88ab\u9759\u9ed8\u63a5\u53d7\u5e76\u622a\u81f3\u6700\u5927\u503c\uff0c\u7834\u574f\u4e25\u683c\u89e3\u6790\uff0c\u4f46\u5b9e\u9645\u8f93\u5165\u8f83\u7f55\u89c1\u3002"
+      },
+      {
+        "blind_id": "B23",
+        "arm": "siever_run1",
+        "repo_id": "doublestar",
+        "repo": "bmatcuk/doublestar",
+        "file": "match.go",
+        "line": 386,
+        "orig_id": "A:doublestar:run1:#5",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "semantic",
+        "rationale": "\u5224\u65ad\u82b1\u62ec\u53f7\u5206\u652f\u80fd\u5426\u5339\u914d\u7a7a\u4e32\u65f6\u9057\u6f0f\u540e\u7eed\u6a21\u5f0f\uff0c\u53ef\u80fd\u5c06\u5e26\u6709\u5fc5\u9700\u540e\u7f00\u7684\u6a21\u5f0f\u8bef\u5224\u4e3a\u53ef\u5339\u914d\u7a7a\u4e32\uff0c\u5f71\u54cd\u7279\u5b9a\u7ec4\u5408\u6a21\u5f0f\u3002"
+      }
+    ],
+    "gremlins_llm": [
+      {
+        "blind_id": "B01",
+        "arm": "gremlins_llm",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 185,
+        "orig_id": "B:jwt:#3:validator.go:Validator.verifyExpiresAt:ARITHMETIC_BASE#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u6b63\u5411\u65f6\u949f\u5bb9\u5dee\u53d8\u6210\u63d0\u524d\u8fc7\u671f\uff0c\u5bfc\u81f4\u4ecd\u5728\u6709\u6548\u671f\u5185\u7684\u4ee4\u724c\u88ab\u62d2\u7edd\u3002"
+      },
+      {
+        "blind_id": "B02",
+        "arm": "gremlins_llm",
+        "repo_id": "cast",
+        "repo": "spf13/cast",
+        "file": "number.go",
+        "line": 203,
+        "orig_id": "B:cast:#2:number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5c06\u5408\u6cd5\u4e14\u5e38\u89c1\u7684 int \u96f6\u503c\u5224\u4e3a\u65e0\u6548\uff0c\u7834\u574f\u65e0\u7b26\u53f7\u6574\u6570\u8f6c\u6362\u7684\u57fa\u672c\u8fb9\u754c\u8bed\u4e49\u3002"
+      },
+      {
+        "blind_id": "B03",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "version.go",
+        "line": 250,
+        "orig_id": "B:semver:#4:version.go:NewVersion:CONDITIONALS_NEGATION#13",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5408\u6cd5\u6784\u5efa\u5143\u6570\u636e\u4f1a\u5bfc\u81f4 NewVersion \u8fd4\u56de (nil, nil)\uff0c\u540c\u65f6\u53ef\u80fd\u653e\u8fc7\u975e\u6cd5\u5143\u6570\u636e\uff0c\u7834\u574f\u89e3\u6790\u63a5\u53e3\u5951\u7ea6\u3002"
+      },
+      {
+        "blind_id": "B04",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "constraints.go",
+        "line": 468,
+        "orig_id": "B:semver:#2:constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5b8c\u6574\u7248\u672c\u7684 <= \u7ea6\u675f\u4e0d\u518d\u63a5\u53d7\u6070\u597d\u7b49\u4e8e\u4e0a\u9650\u7684\u7248\u672c\uff0c\u76f4\u63a5\u8fdd\u53cd\u6bd4\u8f83\u8fd0\u7b97\u8bed\u4e49\u3002"
+      },
+      {
+        "blind_id": "B07",
+        "arm": "gremlins_llm",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 139,
+        "orig_id": "B:jwt:#1:validator.go:Validator.Validate:CONDITIONALS_NEGATION#8",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u53d1\u884c\u8005\u6821\u9a8c\u5931\u8d25\u65f6\u9519\u8bef\u88ab\u4e22\u5f03\uff0c\u53ef\u80fd\u63a5\u53d7\u53d1\u884c\u8005\u4e0d\u5339\u914d\u6216\u7f3a\u5931\u7684\u4ee4\u724c\uff0c\u7834\u574f\u8eab\u4efd\u4fe1\u4efb\u8fb9\u754c\u3002"
+      },
+      {
+        "blind_id": "B09",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "version.go",
+        "line": 515,
+        "orig_id": "B:semver:#6:version.go:Version.SetPrerelease:CONDITIONALS_BOUNDARY#1",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "syntactic",
+        "rationale": "\u7a7a\u5b57\u7b26\u4e32\u4e5f\u4f1a\u8fdb\u5165\u9884\u53d1\u5e03\u6807\u8bc6\u6821\u9a8c\uff0c\u53ef\u80fd\u5bfc\u81f4\u901a\u8fc7 SetPrerelease(\"\") \u6e05\u9664\u9884\u53d1\u5e03\u6807\u8bc6\u7684\u64cd\u4f5c\u5931\u8d25\uff0c\u5f71\u54cd\u8303\u56f4\u6709\u9650\u3002"
+      },
+      {
+        "blind_id": "B10",
+        "arm": "gremlins_llm",
+        "repo_id": "cast",
+        "repo": "spf13/cast",
+        "file": "number.go",
+        "line": 512,
+        "orig_id": "B:cast:#1:number.go:trimZeroDecimal:CONDITIONALS_BOUNDARY#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5faa\u73af\u5230\u96f6\u65f6\u8bbf\u95ee s[-1]\uff0c\u7a7a\u5b57\u7b26\u4e32\u6216\u5168\u90e8\u7531\u96f6\u7ec4\u6210\u7684\u8f93\u5165\u53ef\u89e6\u53d1\u8fd0\u884c\u65f6 panic\u3002"
+      },
+      {
+        "blind_id": "B13",
+        "arm": "gremlins_llm",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 146,
+        "orig_id": "B:jwt:#2:validator.go:Validator.Validate:CONDITIONALS_NEGATION#10",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u4e3b\u4f53\u6821\u9a8c\u5931\u8d25\u65f6\u9519\u8bef\u88ab\u4e22\u5f03\uff0c\u53ef\u80fd\u63a5\u53d7\u4e3b\u4f53\u4e0d\u5339\u914d\u6216\u7f3a\u5931\u7684\u4ee4\u724c\uff0c\u7834\u574f\u9884\u671f\u7684\u8eab\u4efd\u6821\u9a8c\u3002"
+      },
+      {
+        "blind_id": "B14",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "version.go",
+        "line": 244,
+        "orig_id": "B:semver:#3:version.go:NewVersion:CONDITIONALS_NEGATION#11",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5408\u6cd5\u9884\u53d1\u5e03\u7248\u672c\u8fdb\u5165\u8be5\u5206\u652f\u540e\u8fd4\u56de (nil, nil)\uff0c\u975e\u6cd5\u9884\u53d1\u5e03\u6807\u8bc6\u4e5f\u53ef\u80fd\u9003\u8fc7\u6821\u9a8c\u3002"
+      },
+      {
+        "blind_id": "B15",
+        "arm": "gremlins_llm",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 206,
+        "orig_id": "B:jwt:#4:validator.go:Validator.verifyIssuedAt:INVERT_NEGATIVES#1",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u7b7e\u53d1\u65f6\u95f4\u5bb9\u5dee\u65b9\u5411\u98a0\u5012\uff0c\u65b0\u7b7e\u53d1\u7684\u5408\u6cd5\u4ee4\u724c\u53ef\u80fd\u5fc5\u987b\u7b49\u5f85\u6574\u4e2a\u5bb9\u5dee\u671f\u624d\u80fd\u901a\u8fc7\u6821\u9a8c\u3002"
+      },
+      {
+        "blind_id": "B16",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "constraints.go",
+        "line": 365,
+        "orig_id": "B:semver:#5:constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#5",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "syntactic",
+        "rationale": "\u8865\u4e01\u7248\u672c\u4e3a\u901a\u914d\u7b26\u4e14\u4ec5\u5019\u9009\u7248\u672c\u542b\u9884\u53d1\u5e03\u6807\u8bc6\u65f6\uff0c\u53ef\u80fd\u8df3\u8fc7\u5fc5\u8981\u7684\u9884\u53d1\u5e03\u6bd4\u8f83\uff0c\u5f71\u54cd\u7279\u5b9a\u7ec4\u5408\u4e0b\u7684\u4e0d\u7b49\u7ea6\u675f\u3002"
+      },
+      {
+        "blind_id": "B20",
+        "arm": "gremlins_llm",
+        "repo_id": "semver",
+        "repo": "Masterminds/semver",
+        "file": "constraints.go",
+        "line": 503,
+        "orig_id": "B:semver:#1:constraints.go:constraintTilde:INVERT_LOGICAL#4",
+        "proof_status": "PROVEN",
+        "grade": "A",
+        "mutation_kind": "syntactic",
+        "rationale": "\u903b\u8f91\u8fd0\u7b97\u7b26\u53ca\u5176\u4f18\u5148\u7ea7\u4f7f\u7279\u6b8a\u653e\u884c\u6761\u4ef6\u5927\u5e45\u6269\u5927\uff0c~1.2.0 \u7b49\u5e38\u89c1\u7ea6\u675f\u53ef\u80fd\u63a5\u53d7\u8d85\u51fa\u5141\u8bb8\u8303\u56f4\u7684\u7248\u672c\u3002"
+      },
+      {
+        "blind_id": "B21",
+        "arm": "gremlins_llm",
+        "repo_id": "jwt",
+        "repo": "golang-jwt/jwt",
+        "file": "validator.go",
+        "line": 245,
+        "orig_id": "B:jwt:#5:validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#3",
+        "proof_status": "PROVEN",
+        "grade": "B",
+        "mutation_kind": "syntactic",
+        "rationale": "\u5355\u4e2a\u7a7a\u53d7\u4f17\u4e0d\u518d\u6309\u7f3a\u5931\u5904\u7406\uff0c\u800c\u9996\u9879\u4e3a\u7a7a\u7684\u591a\u53d7\u4f17\u5217\u8868\u53ef\u80fd\u88ab\u6574\u4f53\u5224\u4e3a\u7f3a\u5931\uff0c\u5f71\u54cd\u5305\u542b\u7a7a\u5b57\u7b26\u4e32\u7684\u7279\u6b8a\u8f93\u5165\u3002"
+      }
+    ]
+  }
+}

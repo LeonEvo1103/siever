@@ -1,0 +1,195 @@
+{
+  "head": "fbcecfe98dc2c57aade2cf21eea0ff1e757ae201",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 222,
+  "duration_ms": 161921,
+  "usage": {
+    "input_tokens": 192234,
+    "output_tokens": 4273
+  },
+  "filtered": true,
+  "files": [
+    "parser.go",
+    "validator.go",
+    "token.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 2455,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 4,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 4,
+    "valid": 6,
+    "score": 33.333333333333336
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "validator.go",
+      "line_hint": 227,
+      "original": "\treturn errorIfFalse(!cmp.Before(nbf.Add(-v.leeway)), ErrTokenNotValidYet)",
+      "mutated": "\treturn errorIfFalse(cmp.After(nbf.Add(-v.leeway)), ErrTokenNotValidYet)",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Reject tokens at the exact activation boundary",
+      "explanation": "Replacing the inclusive comparison with a strict comparison rejects tokens when the validation time exactly equals the not-before timestamp adjusted for leeway. Applications using second-resolution clocks can experience intermittent authentication failures.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..9f65872 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -317,4 +317,14 @@ func Test_Validator_requireNotBefore(t *testing.T) {\n \t\t\twantErr: nil,\n \t\t},\n+\t\t{\n+\t\t\tname:   \"token is valid exactly at nbf\",\n+\t\t\tfields: fields{requireNbf: true},\n+\t\t\targs: args{\n+\t\t\t\tclaims:   RegisteredClaims{NotBefore: NewNumericDate(time.Unix(1700000000, 0))},\n+\t\t\t\tcmp:      time.Unix(1700000000, 0),\n+\t\t\t\trequired: true,\n+\t\t\t},\n+\t\t\twantErr: nil,\n+\t\t},\n \t\t{\n \t\t\tname:   \"token nbf time is in future\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 227,
+      "end_line": 227,
+      "outcome": "SURVIVED",
+      "duration_ms": 2504,
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..2c8768d 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -225,5 +225,5 @@ func (v *Validator) verifyNotBefore(claims Claims, cmp time.Time, required bool)\n \t}\n \n-\treturn errorIfFalse(!cmp.Before(nbf.Add(-v.leeway)), ErrTokenNotValidYet)\n+\treturn errorIfFalse(cmp.After(nbf.Add(-v.leeway)), ErrTokenNotValidYet)\n }\n \n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "The original comparison accepts equality at the effective not-before boundary. The patched comparison requires strictly later time and returns ErrTokenNotValidYet at equality.",
+        "trigger": "Set cmp and nbf to time.Unix(1700000000, 0) with zero leeway.",
+        "missing_test": "Call verifyNotBefore with RegisteredClaims{NotBefore: NewNumericDate(cmp)} and zero leeway. Assert that the returned error is nil."
+      }
+    },
+    {
+      "id": 2,
+      "file": "validator.go",
+      "line_hint": 125,
+      "original": "\t\tif err = v.verifyIssuedAt(claims, now, false); err != nil {",
+      "mutated": "\t\tif err = v.verifyIssuedAt(claims, now, true); err != nil {",
+      "category": "optional_claim_handling",
+      "severity": "high",
+      "title": "Make issued-at mandatory when validation is enabled",
+      "explanation": "Enabling issued-at verification unexpectedly requires the claim to exist. Otherwise valid tokens from issuers that omit this optional claim fail with ErrTokenRequiredClaimMissing.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..4a27291 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -41,4 +41,10 @@ func Test_Validator_Validate(t *testing.T) {\n \t\twantErr error\n \t}{\n+\t\t{\n+\t\t\tname:    \"missing iat when verification is enabled\",\n+\t\t\tfields:  fields{verifyIat: true},\n+\t\t\targs:    args{RegisteredClaims{}},\n+\t\t\twantErr: nil,\n+\t\t},\n \t\t{\n \t\t\tname:    \"expected iss mismatch\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 125,
+      "end_line": 125,
+      "outcome": "SURVIVED",
+      "duration_ms": 2637,
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..01d51c7 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -123,5 +123,5 @@ func (v *Validator) Validate(claims Claims) error {\n \t// Check issued-at if the option is enabled\n \tif v.verifyIat {\n-\t\tif err = v.verifyIssuedAt(claims, now, false); err != nil {\n+\t\tif err = v.verifyIssuedAt(claims, now, true); err != nil {\n \t\t\terrs = append(errs, err)\n \t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Enabling verifyIat originally checks the issued-at claim only when present. Passing true makes an absent iat produce ErrTokenRequiredClaimMissing.",
+        "trigger": "Call Validate on RegisteredClaims{} using a Validator with verifyIat set to true and all other options at their defaults.",
+        "missing_test": "Assert that (&Validator{verifyIat: true}).Validate(RegisteredClaims{}) returns nil."
+      }
+    },
+    {
+      "id": 5,
+      "file": "parser.go",
+      "line_hint": 245,
+      "original": "\t\t\tseg += strings.Repeat(\"=\", 4-l)",
+      "mutated": "\t\t\tseg += strings.Repeat(\"=\", l)",
+      "category": "padding_calculation",
+      "severity": "high",
+      "title": "Calculate missing Base64 padding using the remainder",
+      "explanation": "When padding support is enabled, segments whose encoded length leaves a remainder of three receive three padding characters instead of one. Valid unpadded segments in this class fail decoding, causing otherwise valid tokens to be rejected.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/parser_test.go b/parser_test.go\nindex bc5d542..84804fc 100644\n--- a/parser_test.go\n+++ b/parser_test.go\n@@ -917,2 +917,12 @@ func benchmarkSigning(b *testing.B, method jwt.SigningMethod, key any) {\n \t})\n }\n+\n+func TestDecodeSegmentWithPaddingAllowedMissingOnePaddingCharacter(t *testing.T) {\n+\tdecoded, err := jwt.NewParser(jwt.WithPaddingAllowed()).DecodeSegment(\"e30\")\n+\tif err != nil {\n+\t\tt.Fatalf(\"DecodeSegment returned an unexpected error: %v\", err)\n+\t}\n+\tif string(decoded) != \"{}\" {\n+\t\tt.Fatalf(\"DecodeSegment returned %q, want %q\", decoded, \"{}\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 245,
+      "end_line": 245,
+      "outcome": "SURVIVED",
+      "duration_ms": 1468,
+      "diff": "diff --git a/parser.go b/parser.go\nindex 35948d3..6fd1f54 100644\n--- a/parser.go\n+++ b/parser.go\n@@ -243,5 +243,5 @@ func (p *Parser) DecodeSegment(seg string) ([]byte, error) {\n \tif p.decodePaddingAllowed {\n \t\tif l := len(seg) % 4; l > 0 {\n-\t\t\tseg += strings.Repeat(\"=\", 4-l)\n+\t\t\tseg += strings.Repeat(\"=\", l)\n \t\t}\n \t\tencoding = base64.URLEncoding\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "Segments whose length modulo four is three require one padding character. The patch appends three, producing invalid padding. The formulas coincide only for remainder two among nonzero remainders.",
+        "trigger": "Call NewParser(WithPaddingAllowed()).DecodeSegment(\"e30\"). The original decodes \"e30=\" while the patch attempts to decode \"e30===\".",
+        "missing_test": "Decode \"e30\" with WithPaddingAllowed enabled. Assert that err is nil and string(decoded) == \"{}\"."
+      }
+    },
+    {
+      "id": 6,
+      "file": "token.go",
+      "line_hint": 91,
+      "original": "\tt.Signature = sig",
+      "mutated": "\tt.Signature = append(t.Signature, sig...)",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "Accumulate signature bytes when signing a token again",
+      "explanation": "Repeated signing appends the new signature to the previously stored signature. SignedString still returns the newly generated token string, but the in-memory Signature field contains concatenated signatures and becomes inconsistent with the returned token.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/token_test.go b/token_test.go\nindex 905939c..1e20234 100644\n--- a/token_test.go\n+++ b/token_test.go\n@@ -105,2 +105,23 @@ func BenchmarkToken_SigningString(b *testing.B) {\n \t})\n }\n+\n+func TestToken_SignedStringReplacesSignature(t *testing.T) {\n+\ttoken := jwt.New(jwt.SigningMethodHS256)\n+\tif _, err := token.SignedString([]byte(\"first test key\")); err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tsigned, err := token.SignedString([]byte(\"second test key\"))\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tparsed, _, err := jwt.NewParser().ParseUnverified(signed, jwt.MapClaims{})\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tif got := len(token.Signature); got != 32 {\n+\t\tt.Errorf(\"signature length = %d, want 32\", got)\n+\t}\n+\tif string(token.Signature) != string(parsed.Signature) {\n+\t\tt.Error(\"stored signature does not match the second signed token\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 91,
+      "end_line": 91,
+      "outcome": "SURVIVED",
+      "duration_ms": 1417,
+      "diff": "diff --git a/token.go b/token.go\nindex 1d35cb7..9e980e9 100644\n--- a/token.go\n+++ b/token.go\n@@ -89,5 +89,5 @@ func (t *Token) SignedString(key any) (string, error) {\n \t}\n \n-\tt.Signature = sig\n+\tt.Signature = append(t.Signature, sig...)\n \n \treturn sstr + \".\" + t.EncodeSegment(sig), nil\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "Repeated signing previously replaced the public Signature field. The patch accumulates signatures while the returned JWT still contains only the latest signature, leaving the token object inconsistent with its serialized representation.",
+        "trigger": "Create a token with jwt.New(jwt.SigningMethodHS256) and call SignedString twice on the same token using a valid byte-slice test key.",
+        "missing_test": "Require both signing calls to succeed. Decode the third segment of the second returned JWT and assert bytes.Equal(token.Signature, decodedSignature) and len(token.Signature) == 32. The patch retains 64 bytes."
+      }
+    },
+    {
+      "id": 3,
+      "file": "validator.go",
+      "line_hint": 253,
+      "original": "\t\t\tif slices.Contains(cmp, a) {\n\t\t\t\treturn nil\n\t\t\t}",
+      "mutated": "\t\t\tif slices.Contains(cmp, a) {\n\t\t\t\treturn nil\n\t\t\t}\n\t\t\treturn ErrTokenInvalidAudience",
+      "category": "premature_return",
+      "severity": "high",
+      "title": "Stop audience matching after the first mismatch",
+      "explanation": "The any-match audience check returns an error immediately when the first audience does not match. Tokens containing a permitted audience later in the list become invalid, making authentication depend on audience ordering.",
+      "line": 256,
+      "end_line": 256,
+      "outcome": "KILLED",
+      "duration_ms": 1463,
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..46c0212 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -254,4 +254,5 @@ func (v *Validator) verifyAudience(claims Claims, cmp []string, expectAllAud boo\n \t\t\t\treturn nil\n \t\t\t}\n+\t\t\treturn ErrTokenInvalidAudience\n \t\t}\n \n",
+      "detail": "exit status 1\n2026/12/20 21:41:36 Listening...\n--- FAIL: TestVerifyAud (0.00s)\n    --- FAIL: TestVerifyAud/[]interface{}_Aud_with_match_required (0.00s)\n        map_claims_test.go:77: Expected true, got false\n2026/12/20 21:41:37 Authenticate: user[test] pass[known]\nFAIL\nFAIL\tgithub.com/golang-jwt/jwt/v5\t0.419s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "parser.go",
+      "line_hint": 88,
+      "original": "\t\treturn token, newError(\"error while executing keyfunc\", ErrTokenUnverifiable, err)",
+      "mutated": "\t\treturn token, newError(\"error while executing keyfunc\", ErrTokenUnverifiable)",
+      "category": "error_propagation",
+      "severity": "medium",
+      "title": "Discard the underlying key lookup error",
+      "explanation": "The parser retains the general verification error but loses the original key lookup failure. Callers using errors.Is to distinguish temporary provider failures from permanent lookup errors can no longer select the correct recovery behavior.",
+      "line": 88,
+      "end_line": 88,
+      "outcome": "KILLED",
+      "duration_ms": 1561,
+      "diff": "diff --git a/parser.go b/parser.go\nindex 35948d3..7fdb784 100644\n--- a/parser.go\n+++ b/parser.go\n@@ -86,5 +86,5 @@ func (p *Parser) ParseWithClaims(tokenString string, claims Claims, keyFunc Keyf\n \tgot, err := keyFunc(token)\n \tif err != nil {\n-\t\treturn token, newError(\"error while executing keyfunc\", ErrTokenUnverifiable, err)\n+\t\treturn token, newError(\"error while executing keyfunc\", ErrTokenUnverifiable)\n \t}\n \n",
+      "detail": "exit status 1\n2026/12/20 21:41:37 Listening...\n--- FAIL: TestParser_Parse (0.01s)\n    --- FAIL: TestParser_Parse/basic_errorkey (0.00s)\n        parser_test.go:571: [basic errorkey] Errors don't match expectation.  token is unverifiable: error while executing keyfunc should contain all of [token is unverifiable error loading key]\n2026/12/20 21:41:37 Authenticate: user[test] pass[known]\nFAIL\nFAIL\tgithub.com/golang-jwt/jwt/v5\t0.302s\nFAIL"
+    }
+  ]
+}

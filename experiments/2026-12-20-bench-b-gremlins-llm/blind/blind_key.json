@@ -1,0 +1,232 @@
+[
+  {
+    "blind_id": "B01",
+    "arm": "gremlins_llm",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 185,
+    "orig_id": "B:jwt:#3:validator.go:Validator.verifyExpiresAt:ARITHMETIC_BASE#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B02",
+    "arm": "gremlins_llm",
+    "repo_id": "cast",
+    "repo": "spf13/cast",
+    "file": "number.go",
+    "line": 203,
+    "orig_id": "B:cast:#2:number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B03",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "version.go",
+    "line": 250,
+    "orig_id": "B:semver:#4:version.go:NewVersion:CONDITIONALS_NEGATION#13",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B04",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "constraints.go",
+    "line": 468,
+    "orig_id": "B:semver:#2:constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B05",
+    "arm": "siever_run1",
+    "repo_id": "gobreaker",
+    "repo": "sony/gobreaker",
+    "file": "gobreaker.go",
+    "line": 316,
+    "orig_id": "A:gobreaker:run1:#5",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B06",
+    "arm": "siever_run1",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 125,
+    "orig_id": "A:jwt:run1:#2",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B07",
+    "arm": "gremlins_llm",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 139,
+    "orig_id": "B:jwt:#1:validator.go:Validator.Validate:CONDITIONALS_NEGATION#8",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B08",
+    "arm": "siever_run1",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "parser.go",
+    "line": 245,
+    "orig_id": "A:jwt:run1:#5",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B09",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "version.go",
+    "line": 515,
+    "orig_id": "B:semver:#6:version.go:Version.SetPrerelease:CONDITIONALS_BOUNDARY#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B10",
+    "arm": "gremlins_llm",
+    "repo_id": "cast",
+    "repo": "spf13/cast",
+    "file": "number.go",
+    "line": 512,
+    "orig_id": "B:cast:#1:number.go:trimZeroDecimal:CONDITIONALS_BOUNDARY#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B11",
+    "arm": "siever_run1",
+    "repo_id": "cast",
+    "repo": "spf13/cast",
+    "file": "number.go",
+    "line": 343,
+    "orig_id": "A:cast:run1:#2",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B12",
+    "arm": "siever_run1",
+    "repo_id": "gobreaker",
+    "repo": "sony/gobreaker",
+    "file": "gobreaker.go",
+    "line": 298,
+    "orig_id": "A:gobreaker:run1:#4",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B13",
+    "arm": "gremlins_llm",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 146,
+    "orig_id": "B:jwt:#2:validator.go:Validator.Validate:CONDITIONALS_NEGATION#10",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B14",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "version.go",
+    "line": 244,
+    "orig_id": "B:semver:#3:version.go:NewVersion:CONDITIONALS_NEGATION#11",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B15",
+    "arm": "gremlins_llm",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 206,
+    "orig_id": "B:jwt:#4:validator.go:Validator.verifyIssuedAt:INVERT_NEGATIVES#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B16",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "constraints.go",
+    "line": 365,
+    "orig_id": "B:semver:#5:constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#5",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B17",
+    "arm": "siever_run1",
+    "repo_id": "doublestar",
+    "repo": "bmatcuk/doublestar",
+    "file": "match.go",
+    "line": 303,
+    "orig_id": "A:doublestar:run1:#2",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B18",
+    "arm": "siever_run1",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "token.go",
+    "line": 91,
+    "orig_id": "A:jwt:run1:#6",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B19",
+    "arm": "siever_run1",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 227,
+    "orig_id": "A:jwt:run1:#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B20",
+    "arm": "gremlins_llm",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "constraints.go",
+    "line": 503,
+    "orig_id": "B:semver:#1:constraints.go:constraintTilde:INVERT_LOGICAL#4",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B21",
+    "arm": "gremlins_llm",
+    "repo_id": "jwt",
+    "repo": "golang-jwt/jwt",
+    "file": "validator.go",
+    "line": 245,
+    "orig_id": "B:jwt:#5:validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#3",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B22",
+    "arm": "siever_run1",
+    "repo_id": "semver",
+    "repo": "Masterminds/semver",
+    "file": "version.go",
+    "line": 170,
+    "orig_id": "A:semver:run1:#1",
+    "proof_status": "PROVEN"
+  },
+  {
+    "blind_id": "B23",
+    "arm": "siever_run1",
+    "repo_id": "doublestar",
+    "repo": "bmatcuk/doublestar",
+    "file": "match.go",
+    "line": 386,
+    "orig_id": "A:doublestar:run1:#5",
+    "proof_status": "PROVEN"
+  }
+]

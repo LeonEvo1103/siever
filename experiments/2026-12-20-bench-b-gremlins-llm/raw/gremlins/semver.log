@@ -1,0 +1,460 @@
+Starting...
+Gathering coverage... done in 1.305769375s
+        KILLED CONDITIONALS_NEGATION at constraints.go:43:12 [constraints.go:NewConstraint:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at constraints.go:43:12 [constraints.go:NewConstraint:CONDITIONALS_BOUNDARY#1]
+          // be checked against. If there is a parse error it will be returned.
+          func NewConstraint(c string) (*Constraints, error) {
+          
+         -	if len(c) > MaxConstraintLen {
+         +	if len(c) >= MaxConstraintLen {
+          		return nil, ErrConstraintTooLong
+          	}
+         LIVED CONDITIONALS_BOUNDARY at constraints.go:51:14 [constraints.go:NewConstraint:CONDITIONALS_BOUNDARY#2]
+          	c = rewriteRange(c)
+          
+          	ors := strings.Split(c, "||")
+         -	if len(ors) > MaxConstraintGroups {
+         +	if len(ors) >= MaxConstraintGroups {
+          		return nil, ErrTooManyConstraintGroups
+          	}
+          	lenors := len(ors)
+        KILLED CONDITIONALS_NEGATION at constraints.go:51:14 [constraints.go:NewConstraint:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_NEGATIVES at constraints.go:63:46 [constraints.go:NewConstraint:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:64:9 [constraints.go:NewConstraint:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:70:11 [constraints.go:NewConstraint:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at constraints.go:77:18 [constraints.go:NewConstraint:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at constraints.go:101:52 [constraints.go:Constraints.Check:INVERT_LOGICAL#1]
+        KILLED INVERT_LOGICAL at constraints.go:129:51 [constraints.go:Constraints.Validate:INVERT_LOGICAL#1]
+        KILLED INVERT_LOGICAL at constraints.go:129:29 [constraints.go:Constraints.Validate:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:129:60 [constraints.go:Constraints.Validate:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at constraints.go:139:51 [constraints.go:Constraints.Validate:INVERT_LOGICAL#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:139:79 [constraints.go:Constraints.Validate:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at constraints.go:165:16 [constraints.go:Constraints.String:INVERT_LOGICAL#1]
+         LIVED CONDITIONALS_BOUNDARY at constraints.go:165:12 [constraints.go:Constraints.String:CONDITIONALS_BOUNDARY#1]
+          			tmp.WriteString(c.string())
+          
+          			// Space separate the AND conditions
+         -			if vlen > 1 && kk < vlen-1 {
+         +			if vlen >= 1 && kk < vlen-1 {
+          				tmp.WriteString(" ")
+          			}
+          		}
+        KILLED CONDITIONALS_NEGATION at constraints.go:165:12 [constraints.go:Constraints.String:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:165:22 [constraints.go:Constraints.String:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:165:22 [constraints.go:Constraints.String:CONDITIONALS_NEGATION#2]
+        KILLED ARITHMETIC_BASE at constraints.go:165:28 [constraints.go:Constraints.String:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:178:9 [constraints.go:Constraints.UnmarshalText:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:280:12 [constraints.go:parseConstraint:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:280:12 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:282:8 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at constraints.go:295:16 [constraints.go:parseConstraint:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:295:24 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_LOGICAL at constraints.go:298:48 [constraints.go:parseConstraint:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:298:56 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#4]
+        KILLED INVERT_LOGICAL at constraints.go:302:48 [constraints.go:parseConstraint:INVERT_LOGICAL#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:302:56 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at constraints.go:309:10 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at constraints.go:327:9 [constraints.go:parseConstraint:CONDITIONALS_NEGATION#7]
+        KILLED INVERT_LOGICAL at constraints.go:349:26 [constraints.go:constraintNotEqual:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:349:20 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:354:20 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at constraints.go:357:33 [constraints.go:constraintNotEqual:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:357:20 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_LOGICAL at constraints.go:361:40 [constraints.go:constraintNotEqual:INVERT_LOGICAL#3]
+         LIVED CONDITIONALS_NEGATION at constraints.go:361:27 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#4]
+          			return true, nil
+          		} else if c.minorDirty {
+          			return false, fmt.Errorf("%q is equal to %q", v, c.orig)
+         -		} else if c.con.Patch() != v.Patch() && !c.patchDirty {
+         +		} else if c.con.Patch() == v.Patch() && !c.patchDirty {
+          			return true, nil
+          		} else if c.patchDirty {
+          			// Need to handle prereleases if present
+        KILLED INVERT_LOGICAL at constraints.go:365:28 [constraints.go:constraintNotEqual:INVERT_LOGICAL#4]
+         LIVED CONDITIONALS_NEGATION at constraints.go:365:22 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#5]
+          			return true, nil
+          		} else if c.patchDirty {
+          			// Need to handle prereleases if present
+         -			if v.Prerelease() != "" || c.con.Prerelease() != "" {
+         +			if v.Prerelease() == "" || c.con.Prerelease() != "" {
+          				eq := comparePrerelease(v.Prerelease(), c.con.Prerelease()) != 0
+          				if eq {
+          					return true, nil
+        KILLED CONDITIONALS_NEGATION at constraints.go:365:50 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at constraints.go:366:65 [constraints.go:constraintNotEqual:CONDITIONALS_NEGATION#7]
+        KILLED INVERT_LOGICAL at constraints.go:388:26 [constraints.go:constraintGreaterThan:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:388:20 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:395:25 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:402:15 [constraints.go:constraintGreaterThan:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:402:15 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:404:22 [constraints.go:constraintGreaterThan:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:404:22 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:413:18 [constraints.go:constraintGreaterThan:CONDITIONALS_BOUNDARY#3]
+   NOT COVERED CONDITIONALS_NEGATION at constraints.go:422:24 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at constraints.go:413:18 [constraints.go:constraintGreaterThan:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at constraints.go:432:26 [constraints.go:constraintLessThan:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:432:20 [constraints.go:constraintLessThan:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:436:25 [constraints.go:constraintLessThan:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:436:25 [constraints.go:constraintLessThan:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at constraints.go:447:26 [constraints.go:constraintGreaterThanEqual:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:447:20 [constraints.go:constraintGreaterThanEqual:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:451:25 [constraints.go:constraintGreaterThanEqual:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:451:25 [constraints.go:constraintGreaterThanEqual:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at constraints.go:461:26 [constraints.go:constraintLessThanEqual:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:461:20 [constraints.go:constraintLessThanEqual:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at constraints.go:468:25 [constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#1]
+          	var eq bool
+          
+          	if !c.dirty {
+         -		eq = v.Compare(c.con) <= 0
+         +		eq = v.Compare(c.con) < 0
+          		if eq {
+          			return true, nil
+          		}
+        KILLED CONDITIONALS_NEGATION at constraints.go:468:25 [constraints.go:constraintLessThanEqual:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:475:15 [constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:475:15 [constraints.go:constraintLessThanEqual:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_LOGICAL at constraints.go:477:68 [constraints.go:constraintLessThanEqual:INVERT_LOGICAL#2]
+        KILLED INVERT_LOGICAL at constraints.go:477:39 [constraints.go:constraintLessThanEqual:INVERT_LOGICAL#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:477:22 [constraints.go:constraintLessThanEqual:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:477:52 [constraints.go:constraintLessThanEqual:CONDITIONALS_BOUNDARY#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:477:52 [constraints.go:constraintLessThanEqual:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at constraints.go:493:26 [constraints.go:constraintTilde:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:493:20 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at constraints.go:504:17 [constraints.go:constraintTilde:INVERT_LOGICAL#2]
+        KILLED INVERT_LOGICAL at constraints.go:503:68 [constraints.go:constraintTilde:INVERT_LOGICAL#3]
+         LIVED INVERT_LOGICAL at constraints.go:503:46 [constraints.go:constraintTilde:INVERT_LOGICAL#4]
+          
+          	// ~0.0.0 is a special case where all constraints are accepted. It's
+          	// equivalent to >= 0.0.0.
+         -	if c.con.Major() == 0 && c.con.Minor() == 0 && c.con.Patch() == 0 &&
+         +	if c.con.Major() == 0 && c.con.Minor() == 0 || c.con.Patch() == 0 &&
+          		!c.minorDirty && !c.patchDirty {
+          		return true, nil
+          	}
+         LIVED INVERT_LOGICAL at constraints.go:503:24 [constraints.go:constraintTilde:INVERT_LOGICAL#5]
+          
+          	// ~0.0.0 is a special case where all constraints are accepted. It's
+          	// equivalent to >= 0.0.0.
+         -	if c.con.Major() == 0 && c.con.Minor() == 0 && c.con.Patch() == 0 &&
+         +	if c.con.Major() == 0 || c.con.Minor() == 0 && c.con.Patch() == 0 &&
+          		!c.minorDirty && !c.patchDirty {
+          		return true, nil
+          	}
+        KILLED CONDITIONALS_NEGATION at constraints.go:503:19 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:503:41 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:503:63 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at constraints.go:508:15 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at constraints.go:512:32 [constraints.go:constraintTilde:INVERT_LOGICAL#6]
+        KILLED CONDITIONALS_NEGATION at constraints.go:512:15 [constraints.go:constraintTilde:CONDITIONALS_NEGATION#6]
+        KILLED INVERT_LOGICAL at constraints.go:524:26 [constraints.go:constraintTildeOrEqual:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:524:20 [constraints.go:constraintTildeOrEqual:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at constraints.go:552:26 [constraints.go:constraintCaret:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:552:20 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at constraints.go:564:23 [constraints.go:constraintCaret:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:564:19 [constraints.go:constraintCaret:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:564:19 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:569:18 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_LOGICAL at constraints.go:577:24 [constraints.go:constraintCaret:INVERT_LOGICAL#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:577:19 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:577:37 [constraints.go:constraintCaret:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at constraints.go:577:37 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at constraints.go:581:23 [constraints.go:constraintCaret:INVERT_LOGICAL#4]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:581:19 [constraints.go:constraintCaret:CONDITIONALS_BOUNDARY#3]
+        KILLED CONDITIONALS_NEGATION at constraints.go:581:19 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at constraints.go:582:18 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#7]
+        KILLED INVERT_LOGICAL at constraints.go:589:24 [constraints.go:constraintCaret:INVERT_LOGICAL#5]
+        KILLED CONDITIONALS_NEGATION at constraints.go:589:19 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_BOUNDARY at constraints.go:589:37 [constraints.go:constraintCaret:CONDITIONALS_BOUNDARY#4]
+        KILLED CONDITIONALS_NEGATION at constraints.go:589:37 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at constraints.go:595:21 [constraints.go:constraintCaret:CONDITIONALS_NEGATION#10]
+        KILLED INVERT_NEGATIVES at constraints.go:612:53 [constraints.go:rewriteRange:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at constraints.go:613:7 [constraints.go:rewriteRange:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:108:12 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at version.go:112:12 [version.go:StrictNewVersion:CONDITIONALS_BOUNDARY#1]
+          		return nil, ErrEmptyString
+          	}
+          
+         -	if len(v) > MaxVersionLen {
+         +	if len(v) >= MaxVersionLen {
+          		return nil, ErrVersionTooLong
+          	}
+        KILLED CONDITIONALS_NEGATION at version.go:112:12 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:118:16 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:131:48 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:141:45 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at version.go:153:17 [version.go:StrictNewVersion:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:153:13 [version.go:StrictNewVersion:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at version.go:153:13 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:153:25 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at version.go:161:9 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_NEGATION at version.go:166:9 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at version.go:171:9 [version.go:StrictNewVersion:CONDITIONALS_NEGATION#10]
+         LIVED CONDITIONALS_BOUNDARY at version.go:183:12 [version.go:NewVersion:CONDITIONALS_BOUNDARY#1]
+          // attempts to convert it to SemVer. If you want  to validate it was a strict
+          // semantic version at parse time see StrictNewVersion().
+          func NewVersion(v string) (*Version, error) {
+         -	if len(v) > MaxVersionLen {
+         +	if len(v) >= MaxVersionLen {
+          		return nil, ErrVersionTooLong
+          	}
+          	if CoerceNewVersion {
+        KILLED CONDITIONALS_NEGATION at version.go:183:12 [version.go:NewVersion:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:190:7 [version.go:NewVersion:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:200:8 [version.go:NewVersion:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:204:10 [version.go:NewVersion:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:218:9 [version.go:NewVersion:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at version.go:222:10 [version.go:NewVersion:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:224:10 [version.go:NewVersion:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at version.go:231:10 [version.go:NewVersion:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_NEGATION at version.go:233:10 [version.go:NewVersion:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at version.go:243:12 [version.go:NewVersion:CONDITIONALS_NEGATION#10]
+         LIVED CONDITIONALS_NEGATION at version.go:244:44 [version.go:NewVersion:CONDITIONALS_NEGATION#11]
+          	// valid.
+          
+          	if sv.pre != "" {
+         -		if err = validatePrerelease(sv.pre); err != nil {
+         +		if err = validatePrerelease(sv.pre); err == nil {
+          			return nil, err
+          		}
+          	}
+        KILLED CONDITIONALS_NEGATION at version.go:249:17 [version.go:NewVersion:CONDITIONALS_NEGATION#12]
+         LIVED CONDITIONALS_NEGATION at version.go:250:47 [version.go:NewVersion:CONDITIONALS_NEGATION#13]
+          	}
+          
+          	if sv.metadata != "" {
+         -		if err = validateMetadata(sv.metadata); err != nil {
+         +		if err = validateMetadata(sv.metadata); err == nil {
+          			return nil, err
+          		}
+          	}
+        KILLED CONDITIONALS_NEGATION at version.go:260:7 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:272:9 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:276:10 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:278:10 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:285:10 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at version.go:287:10 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:297:12 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at version.go:298:44 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_NEGATION at version.go:303:17 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at version.go:304:47 [version.go:coerceNewVersion:CONDITIONALS_NEGATION#10]
+        KILLED CONDITIONALS_NEGATION at version.go:335:9 [version.go:MustParse:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:350:11 [version.go:Version.String:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:353:16 [version.go:Version.String:CONDITIONALS_NEGATION#2]
+        KILLED INVERT_LOGICAL at version.go:393:22 [version.go:Version.originalVPrefix:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at version.go:393:16 [version.go:Version.originalVPrefix:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:393:40 [version.go:Version.originalVPrefix:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:410:9 [version.go:Version.IncPatch:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:426:11 [version.go:Version.IncPatchE:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:432:14 [version.go:Version.IncPatchE:CONDITIONALS_NEGATION#2]
+        KILLED ARITHMETIC_BASE at version.go:435:25 [version.go:Version.IncPatchE:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_NEGATION at version.go:452:9 [version.go:Version.IncMinor:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:467:13 [version.go:Version.IncMinorE:CONDITIONALS_NEGATION#1]
+        KILLED ARITHMETIC_BASE at version.go:470:24 [version.go:Version.IncMinorE:ARITHMETIC_BASE#1]
+        KILLED CONDITIONALS_NEGATION at version.go:487:9 [version.go:Version.IncMajor:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:503:13 [version.go:Version.IncMajorE:CONDITIONALS_NEGATION#1]
+        KILLED ARITHMETIC_BASE at version.go:506:24 [version.go:Version.IncMajorE:ARITHMETIC_BASE#1]
+         LIVED CONDITIONALS_BOUNDARY at version.go:515:21 [version.go:Version.SetPrerelease:CONDITIONALS_BOUNDARY#1]
+          // Value must not include the required 'hyphen' prefix.
+          func (v Version) SetPrerelease(prerelease string) (Version, error) {
+          	vNext := v
+         -	if len(prerelease) > 0 {
+         +	if len(prerelease) >= 0 {
+          		if err := validatePrerelease(prerelease); err != nil {
+          			return vNext, err
+          		}
+        KILLED CONDITIONALS_NEGATION at version.go:515:21 [version.go:Version.SetPrerelease:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:516:49 [version.go:Version.SetPrerelease:CONDITIONALS_NEGATION#2]
+         LIVED CONDITIONALS_BOUNDARY at version.go:529:19 [version.go:Version.SetMetadata:CONDITIONALS_BOUNDARY#1]
+          // Value must not include the required 'plus' prefix.
+          func (v Version) SetMetadata(metadata string) (Version, error) {
+          	vNext := v
+         -	if len(metadata) > 0 {
+         +	if len(metadata) >= 0 {
+          		if err := validateMetadata(metadata); err != nil {
+          			return vNext, err
+          		}
+        KILLED CONDITIONALS_NEGATION at version.go:529:19 [version.go:Version.SetMetadata:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:530:45 [version.go:Version.SetMetadata:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_BOUNDARY at version.go:541:22 [version.go:Version.LessThan:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:541:22 [version.go:Version.LessThan:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:546:22 [version.go:Version.LessThanEqual:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:546:22 [version.go:Version.LessThanEqual:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:551:22 [version.go:Version.GreaterThan:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:551:22 [version.go:Version.GreaterThan:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:556:22 [version.go:Version.GreaterThanEqual:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:556:22 [version.go:Version.GreaterThanEqual:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:563:7 [version.go:Version.Equal:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at version.go:566:14 [version.go:Version.Equal:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at version.go:566:7 [version.go:Version.Equal:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:566:19 [version.go:Version.Equal:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:569:22 [version.go:Version.Equal:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:582:50 [version.go:Version.Compare:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:585:50 [version.go:Version.Compare:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:588:50 [version.go:Version.Compare:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_LOGICAL at version.go:596:14 [version.go:Version.Compare:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at version.go:596:8 [version.go:Version.Compare:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:596:20 [version.go:Version.Compare:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at version.go:599:8 [version.go:Version.Compare:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:602:8 [version.go:Version.Compare:CONDITIONALS_NEGATION#7]
+        KILLED INVERT_NEGATIVES at version.go:603:10 [version.go:Version.Compare:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at version.go:612:39 [version.go:Version.UnmarshalJSON:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:616:9 [version.go:Version.UnmarshalJSON:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:636:9 [version.go:Version.UnmarshalText:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:664:9 [version.go:Version.Scan:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:682:7 [version.go:compareSegment:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:682:7 [version.go:compareSegment:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_NEGATIVES at version.go:683:10 [version.go:compareSegment:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:685:7 [version.go:compareSegment:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at version.go:685:7 [version.go:compareSegment:CONDITIONALS_NEGATION#2]
+         LIVED CONDITIONALS_BOUNDARY at version.go:704:10 [version.go:comparePrerelease:CONDITIONALS_BOUNDARY#1]
+          	olen := len(oparts)
+          
+          	l := slen
+         -	if olen > slen {
+         +	if olen >= slen {
+          		l = olen
+          	}
+        KILLED CONDITIONALS_NEGATION at version.go:704:10 [version.go:comparePrerelease:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_BOUNDARY at version.go:709:16 [version.go:comparePrerelease:CONDITIONALS_BOUNDARY#2]
+          	}
+          
+          	// Iterate over each part of the prereleases to compare the differences.
+         -	for i := 0; i < l; i++ {
+         +	for i := 0; i <= l; i++ {
+          		// Since the lentgh of the parts can be different we need to create
+          		// a placeholder. This is to avoid out of bounds issues.
+          		stemp := ""
+        KILLED CONDITIONALS_NEGATION at version.go:709:16 [version.go:comparePrerelease:CONDITIONALS_NEGATION#2]
+        KILLED INCREMENT_DECREMENT at version.go:709:22 [version.go:comparePrerelease:INCREMENT_DECREMENT#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:713:8 [version.go:comparePrerelease:CONDITIONALS_BOUNDARY#3]
+        KILLED CONDITIONALS_NEGATION at version.go:713:8 [version.go:comparePrerelease:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_BOUNDARY at version.go:718:8 [version.go:comparePrerelease:CONDITIONALS_BOUNDARY#4]
+        KILLED CONDITIONALS_NEGATION at version.go:718:8 [version.go:comparePrerelease:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:723:8 [version.go:comparePrerelease:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at version.go:736:7 [version.go:comparePrePart:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:742:7 [version.go:comparePrePart:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:743:8 [version.go:comparePrePart:CONDITIONALS_NEGATION#3]
+        KILLED INVERT_NEGATIVES at version.go:744:11 [version.go:comparePrePart:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at version.go:749:7 [version.go:comparePrePart:CONDITIONALS_NEGATION#4]
+   NOT COVERED INVERT_NEGATIVES at version.go:753:10 [version.go:comparePrePart:INVERT_NEGATIVES#2]
+        KILLED CONDITIONALS_NEGATION at version.go:750:8 [version.go:comparePrePart:CONDITIONALS_NEGATION#5]
+        KILLED INVERT_LOGICAL at version.go:767:15 [version.go:comparePrePart:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at version.go:767:8 [version.go:comparePrePart:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:767:21 [version.go:comparePrePart:CONDITIONALS_NEGATION#7]
+         LIVED CONDITIONALS_BOUNDARY at version.go:768:8 [version.go:comparePrePart:CONDITIONALS_BOUNDARY#1]
+          
+          	// The case where both are strings compare the strings
+          	if n1 != nil && n2 != nil {
+         -		if s > o {
+         +		if s >= o {
+          			return 1
+          		}
+          		return -1
+        KILLED CONDITIONALS_NEGATION at version.go:768:8 [version.go:comparePrePart:CONDITIONALS_NEGATION#8]
+        KILLED INVERT_NEGATIVES at version.go:771:10 [version.go:comparePrePart:INVERT_NEGATIVES#3]
+        KILLED CONDITIONALS_NEGATION at version.go:772:15 [version.go:comparePrePart:CONDITIONALS_NEGATION#9]
+        KILLED INVERT_NEGATIVES at version.go:774:10 [version.go:comparePrePart:INVERT_NEGATIVES#4]
+        KILLED CONDITIONALS_NEGATION at version.go:775:15 [version.go:comparePrePart:CONDITIONALS_NEGATION#10]
+         LIVED CONDITIONALS_BOUNDARY at version.go:780:8 [version.go:comparePrePart:CONDITIONALS_BOUNDARY#2]
+          		return 1
+          	}
+          	// Both are numbers
+         -	if si > oi {
+         +	if si >= oi {
+          		return 1
+          	}
+          	return -1
+        KILLED CONDITIONALS_NEGATION at version.go:780:8 [version.go:comparePrePart:CONDITIONALS_NEGATION#11]
+        KILLED INVERT_NEGATIVES at version.go:783:9 [version.go:comparePrePart:INVERT_NEGATIVES#5]
+        KILLED CONDITIONALS_NEGATION at version.go:790:5 [version.go:containsOnly:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_NEGATIVES at version.go:790:8 [version.go:containsOnly:INVERT_NEGATIVES#1]
+        KILLED CONDITIONALS_NEGATION at version.go:800:8 [version.go:validatePrerelease:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at version.go:803:18 [version.go:validatePrerelease:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_BOUNDARY at version.go:803:14 [version.go:validatePrerelease:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at version.go:803:14 [version.go:validatePrerelease:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:803:26 [version.go:validatePrerelease:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:821:8 [version.go:validateMetadata:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at version.go:834:10 [version.go:validateVersion:CONDITIONALS_NEGATION#1]
+         LIVED INVERT_LOGICAL at version.go:835:20 [version.go:validateVersion:INVERT_LOGICAL#1]
+          	var err error
+          	var v string
+          	if m[1] != "" {
+         -		if len(m[1]) > 1 && m[1][0] == '0' {
+         +		if len(m[1]) > 1 || m[1][0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(m[1], 10, 64)
+         LIVED CONDITIONALS_BOUNDARY at version.go:835:16 [version.go:validateVersion:CONDITIONALS_BOUNDARY#1]
+          	var err error
+          	var v string
+          	if m[1] != "" {
+         -		if len(m[1]) > 1 && m[1][0] == '0' {
+         +		if len(m[1]) >= 1 && m[1][0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(m[1], 10, 64)
+        KILLED CONDITIONALS_NEGATION at version.go:835:16 [version.go:validateVersion:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at version.go:835:31 [version.go:validateVersion:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at version.go:839:10 [version.go:validateVersion:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at version.go:844:10 [version.go:validateVersion:CONDITIONALS_NEGATION#5]
+         LIVED INVERT_LOGICAL at version.go:846:17 [version.go:validateVersion:INVERT_LOGICAL#2]
+          
+          	if m[2] != "" {
+          		v = strings.TrimPrefix(m[2], ".")
+         -		if len(v) > 1 && v[0] == '0' {
+         +		if len(v) > 1 || v[0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(v, 10, 64)
+         LIVED CONDITIONALS_BOUNDARY at version.go:846:13 [version.go:validateVersion:CONDITIONALS_BOUNDARY#2]
+          
+          	if m[2] != "" {
+          		v = strings.TrimPrefix(m[2], ".")
+         -		if len(v) > 1 && v[0] == '0' {
+         +		if len(v) >= 1 && v[0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(v, 10, 64)
+        KILLED CONDITIONALS_NEGATION at version.go:846:13 [version.go:validateVersion:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at version.go:846:25 [version.go:validateVersion:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at version.go:850:10 [version.go:validateVersion:CONDITIONALS_NEGATION#8]
+        KILLED CONDITIONALS_NEGATION at version.go:855:10 [version.go:validateVersion:CONDITIONALS_NEGATION#9]
+         LIVED INVERT_LOGICAL at version.go:857:17 [version.go:validateVersion:INVERT_LOGICAL#3]
+          
+          	if m[3] != "" {
+          		v = strings.TrimPrefix(m[3], ".")
+         -		if len(v) > 1 && v[0] == '0' {
+         +		if len(v) > 1 || v[0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(v, 10, 64)
+         LIVED CONDITIONALS_BOUNDARY at version.go:857:13 [version.go:validateVersion:CONDITIONALS_BOUNDARY#3]
+          
+          	if m[3] != "" {
+          		v = strings.TrimPrefix(m[3], ".")
+         -		if len(v) > 1 && v[0] == '0' {
+         +		if len(v) >= 1 && v[0] == '0' {
+          			return ErrSegmentStartsZero
+          		}
+          		_, err = strconv.ParseUint(v, 10, 64)
+        KILLED CONDITIONALS_NEGATION at version.go:857:13 [version.go:validateVersion:CONDITIONALS_NEGATION#10]
+        KILLED CONDITIONALS_NEGATION at version.go:857:25 [version.go:validateVersion:CONDITIONALS_NEGATION#11]
+        KILLED CONDITIONALS_NEGATION at version.go:861:10 [version.go:validateVersion:CONDITIONALS_NEGATION#12]
+        KILLED CONDITIONALS_NEGATION at version.go:866:10 [version.go:validateVersion:CONDITIONALS_NEGATION#13]
+   NOT COVERED CONDITIONALS_NEGATION at version.go:872:10 [version.go:validateVersion:CONDITIONALS_NEGATION#15]
+   NOT COVERED CONDITIONALS_NEGATION at version.go:873:40 [version.go:validateVersion:CONDITIONALS_NEGATION#16]
+        KILLED CONDITIONALS_NEGATION at version.go:867:42 [version.go:validateVersion:CONDITIONALS_NEGATION#14]
+
+Mutation testing completed in 2 minutes 29 seconds
+Killed: 228, Lived: 24, Not covered: 4
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 90.48% (228/252)
+Mutator coverage: 98.44% (252/256)
+
+--- STDERR ---
+go: no module dependencies to download
+18/252 · 0m30s · killed 15 · lived 3 · timed out 0 · errored 0 · slowest 0m01s/2m06s constraints.go:165:22
+39/252 · 1m00s · killed 35 · lived 4 · timed out 0 · errored 0 · slowest 0m01s/2m06s constraints.go:365:28
+95/252 · 1m30s · killed 87 · lived 8 · timed out 0 · errored 0 · slowest 0m00s/2m06s constraints.go:581:23
+169/252 · 2m00s · killed 155 · lived 14 · timed out 0 · errored 0 · slowest 0m00s/2m06s version.go:551:22

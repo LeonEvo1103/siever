@@ -1,0 +1,27 @@
+{
+  "id": "semver",
+  "cmd": [
+    "/Users/leonevomap/go/bin/gremlins",
+    "unleash",
+    ".",
+    "--workers",
+    "2",
+    "--output-diff-statuses",
+    "l",
+    "-o",
+    "/Users/leonevomap/.gemini/antigravity/scratch/siever/experiments/2026-12-20-bench-b-gremlins-llm/raw/gremlins/semver.json",
+    "-E",
+    "(^|/)collection\\.go$",
+    "-E",
+    "(^|/)doc\\.go$"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "duration_ms": 151179,
+  "status_counts": {
+    "KILLED": 228,
+    "LIVED": 24,
+    "NOT COVERED": 4
+  },
+  "lived_on_targets": 24
+}

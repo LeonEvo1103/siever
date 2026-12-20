@@ -1,0 +1,181 @@
+{
+  "head": "1c5863465fed03a9ecc2af548eadb40cea93c90e",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 30,
+  "duration_ms": 142092,
+  "usage": {
+    "input_tokens": 146017,
+    "output_tokens": 3806
+  },
+  "filtered": true,
+  "files": [
+    "match.go",
+    "validate.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 797,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 3,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "match.go",
+      "line_hint": 97,
+      "original": "\tstartOfSegment := patIdx == 0 || rune(pattern[patIdx-1]) == separator",
+      "mutated": "\tstartOfSegment := patIdx == 0",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "Lose segment boundaries when expanding brace alternatives",
+      "explanation": "Recursive matching forgets that an alternative can begin immediately after a path separator. A pattern such as `src/{**/main.go,other.go}` consequently treats the doublestar as a single star and fails to match `src/pkg/sub/main.go`.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..506d492 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -1020,2 +1020,9 @@ func TestMain(m *testing.M) {\n \tos.Exit(m.Run())\n }\n+\n+func TestMatchDoublestarInAlternative(t *testing.T) {\n+\tmatched, err := Match(\"a/{**,x}\", \"a/b/c\")\n+\tif err != nil || !matched {\n+\t\tt.Fatalf(\"Match(%q, %q) = (%t, %v), want (true, nil)\", \"a/{**,x}\", \"a/b/c\", matched, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 98,
+      "end_line": 98,
+      "outcome": "SURVIVED",
+      "duration_ms": 1878,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..024b88d 100644\n--- a/match.go\n+++ b/match.go\n@@ -96,5 +96,5 @@ func doMatchWithSeparator(pattern, name string, separator rune, validate bool, c\n \tpatLen := len(pattern)\n \tnameLen := len(name)\n-\tstartOfSegment := patIdx == 0 || rune(pattern[patIdx-1]) == separator\n+\tstartOfSegment := patIdx == 0\n MATCH:\n \tfor nameIdx < nameLen {\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Brace expansion recursively invokes doMatchWithSeparator at a nonzero patIdx immediately after a separator. The patch incorrectly treats a leading ** in that alternative as a single star, preventing it from matching across separators.",
+        "trigger": "Match(\"a/{**,x}\", \"a/b/c\")",
+        "missing_test": "Assert that Match(\"a/{**,x}\", \"a/b/c\") returns (true, nil). The patch returns (false, nil)."
+      }
+    },
+    {
+      "id": 2,
+      "file": "match.go",
+      "line_hint": 302,
+      "original": "\t\t\tnameIdx = doublestarNameBacktrack\n\t\t\tfor nameIdx < nameLen {",
+      "mutated": "\t\t\tfor nameIdx < nameLen {",
+      "category": "backtracking",
+      "severity": "high",
+      "title": "Skip valid directory candidates during doublestar backtracking",
+      "explanation": "After a partial suffix match fails, the directory search resumes at the failure position instead of the saved checkpoint. For example, `**/foo/bar` misses `foo/foo/bar` because the second `foo` is skipped as a possible starting point.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..e97bf62 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -1020,2 +1020,9 @@ func TestMain(m *testing.M) {\n \tos.Exit(m.Run())\n }\n+\n+func TestMatchDoublestarBacktrackRepeatedSegment(t *testing.T) {\n+\tmatched, err := Match(\"**/a/b\", \"a/a/b\")\n+\tif !matched || err != nil {\n+\t\tt.Fatalf(`Match(\"**/a/b\", \"a/a/b\") = (%v, %v), want (true, nil)`, matched, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 303,
+      "end_line": 303,
+      "outcome": "SURVIVED",
+      "duration_ms": 1673,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..37327c8 100644\n--- a/match.go\n+++ b/match.go\n@@ -301,5 +301,4 @@ MATCH:\n \t\tif doublestarPatternBacktrack >= 0 {\n \t\t\t// `**` backtrack, advance `name` past next separator\n-\t\t\tnameIdx = doublestarNameBacktrack\n \t\t\tfor nameIdx < nameLen {\n \t\t\t\tnameRune, nameRuneLen := utf8.DecodeRuneInString(name[nameIdx:])\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "A partially matched suffix can consume a separator before failing. Removing the reset to doublestarNameBacktrack makes backtracking skip a viable starting position for the suffix.",
+        "trigger": "Match(\"**/a/b\", \"a/a/b\")",
+        "missing_test": "Assert that Match(\"**/a/b\", \"a/a/b\") returns (true, nil). The patch skips the second a segment and returns (false, nil)."
+      }
+    },
+    {
+      "id": 5,
+      "file": "match.go",
+      "line_hint": 392,
+      "original": "\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx]+pattern[closingIdx+1:], separator, validate)",
+      "mutated": "\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx], separator, validate)",
+      "category": "alternative_expansion",
+      "severity": "high",
+      "title": "Discard the required suffix after the final empty alternative",
+      "explanation": "When the name is exhausted, the final brace alternative is evaluated without the remaining pattern. This allows `report{.draft,}.csv` to match `report` even though the `.csv` extension is mandatory.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..07a186d 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -1020,2 +1020,9 @@ func TestMain(m *testing.M) {\n \tos.Exit(m.Run())\n }\n+\n+func TestMatchEmptyNameRequiresSuffixAfterAlternatives(t *testing.T) {\n+\tmatched, err := Match(\"{a,*}b\", \"\")\n+\tif matched || err != nil {\n+\t\tt.Fatalf(`Match(\"{a,*}b\", \"\") = (%v, %v), want (false, nil)`, matched, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 393,
+      "end_line": 393,
+      "outcome": "SURVIVED",
+      "duration_ms": 1338,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..bbae19b 100644\n--- a/match.go\n+++ b/match.go\n@@ -391,5 +391,5 @@ func isZeroLengthPattern(pattern string, separator rune, validate bool) (ret boo\n \t\t\tpatIdx = commaIdx + 1\n \t\t}\n-\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx]+pattern[closingIdx+1:], separator, validate)\n+\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx], separator, validate)\n \t}\n \n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "The final alternative loses the pattern suffix during zero-length matching. An alternative that matches an empty string can therefore succeed even when the required suffix cannot.",
+        "trigger": "Match(\"{a,*}b\", \"\")",
+        "missing_test": "Assert that Match(\"{a,*}b\", \"\") returns (false, nil). The patch evaluates the final alternative as \"*\" instead of \"*b\" and returns (true, nil)."
+      }
+    },
+    {
+      "id": 3,
+      "file": "match.go",
+      "line_hint": 324,
+      "original": "\treturn isZeroLengthPattern(pattern[patIdx:], separator, validate)",
+      "mutated": "\treturn isZeroLengthPattern(pattern[patIdx:], separator, false)",
+      "category": "error_handling",
+      "severity": "medium",
+      "title": "Suppress malformed-pattern errors when the name ends early",
+      "explanation": "Validated matching skips syntax validation of the remaining pattern after consuming the entire name. Matching `report[` against `report` returns false with no error, preventing callers from distinguishing malformed input from an ordinary mismatch.",
+      "line": 325,
+      "end_line": 325,
+      "outcome": "KILLED",
+      "duration_ms": 1629,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..5e3df5b 100644\n--- a/match.go\n+++ b/match.go\n@@ -323,5 +323,5 @@ MATCH:\n \t// reached the end of `pattern`, or if the rest of `pattern` can match a\n \t// zero-length string\n-\treturn isZeroLengthPattern(pattern[patIdx:], separator, validate)\n+\treturn isZeroLengthPattern(pattern[patIdx:], separator, false)\n }\n \n",
+      "detail": "exit status 1\n--- FAIL: TestMatch (0.00s)\n    doublestar_test.go:298: #67. Match(`a[`, `a`) = false, <nil> want false, syntax error in pattern\n    doublestar_test.go:304: #67. Match(`a[`, `a`) != path.Match(...). Got false, <nil> want false, syntax error in pattern\n--- FAIL: TestMatchUnvalidated (0.00s)\n    doublestar_test.go:352: #2. Validated error of Match(`a[`, `a`) = <nil> want syntax error in pattern\n--- FAIL: TestPathMatch (0.00s)\n    doublestar_test.go:404: #67. PathMatch(`a[`, `a`) = false, <nil> want false, syntax error in pattern\n    doublestar_test.go:410: #67. PathMatch(`a[`, `a`) != filepath.Match(...). Got false, <nil> want false, syntax error in pattern\n--- FAIL: TestPathMatchFake (0.00s)\n    doublestar_test.go:447: #67. PathMatch(`a[`, `a`) = false, <nil> want false, syntax error in pattern\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.908s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "match.go",
+      "line_hint": 332,
+      "original": "\treturn lo <= r && r <= hi",
+      "mutated": "\treturn lo <= r && r < hi",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "Exclude the upper endpoint of case-sensitive character ranges",
+      "explanation": "Character ranges become half-open during case-sensitive matching. A pattern such as `invoice[0-9].pdf` excludes `invoice9.pdf`, while a negated range incorrectly admits its upper endpoint.",
+      "line": 333,
+      "end_line": 333,
+      "outcome": "KILLED",
+      "duration_ms": 1604,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..e82d3cc 100644\n--- a/match.go\n+++ b/match.go\n@@ -331,5 +331,5 @@ func matchRuneRange(lo, hi, r rune, caseInsensitive bool) bool {\n \t\treturn unicode.ToLower(lo) <= rl && rl <= unicode.ToLower(hi)\n \t}\n-\treturn lo <= r && r <= hi\n+\treturn lo <= r && r < hi\n }\n \n",
+      "detail": "exit status 1\n, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. GlobWalk(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. GlobWalk(`[a-b-x]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. GlobWalk(`[a-z0-9]`, opts: WithFailOnPatternNotExist) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n--- FAIL: TestGlobWalkWithAllOptions (0.01s)\n    doublestar_test.go:708: #73. GlobWalk(`[a-z0-9]`, opts: WithCaseInsensitive, WithFailOnIOErrors, WithFailOnPatternNotExist, WithFilesOnly, WithNoFollow, WithNoHidden) = []string{\"1\", \"c\", \"x\", \"z\"} - should have 3 results, got 4\n--- FAIL: TestFilepathGlob (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: nil) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: nil) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n    doublestar_test.go:679: #73. FilepathGlob(`[a-z0-9]`, opts: nil) != filepath.Glob(...). Got []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"}, <nil> want []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\", \"z\"}, <nil>\n--- FAIL: TestFilepathGlobWithFailOnIOErrors (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: WithFailOnIOErrors) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n--- FAIL: TestFilepathGlobWithFailOnPatternNotExist (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: WithFailOnPatternNotExist) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.692s\nFAIL"
+    },
+    {
+      "id": 6,
+      "file": "validate.go",
+      "line_hint": 77,
+      "original": "\t\t\taltDepth--",
+      "mutated": "\t\t\taltDepth = 0",
+      "category": "state_transition",
+      "severity": "medium",
+      "title": "Reset brace nesting depth when closing an inner alternative",
+      "explanation": "Closing an inner alternative clears the entire nesting depth. Validation rejects well-formed nested patterns such as `{src,{lib,test}}/*.go` and can accept malformed patterns whose outer brace remains unclosed.",
+      "line": 77,
+      "end_line": 77,
+      "outcome": "KILLED",
+      "duration_ms": 1330,
+      "diff": "diff --git a/validate.go b/validate.go\nindex bf2513c..cc94b10 100644\n--- a/validate.go\n+++ b/validate.go\n@@ -75,5 +75,5 @@ VALIDATE:\n \t\t\t\treturn false\n \t\t\t}\n-\t\t\taltDepth--\n+\t\t\taltDepth = 0\n \t\t\tcontinue\n \t\t}\n",
+      "detail": "exit status 1\nst) = []string(nil) - doesn't contain a, but should\n    doublestar_test.go:720: #107. FilepathGlob(`a{bc{},}`, opts: WithFailOnPatternNotExist) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:708: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - should have 3 results, got 0\n    doublestar_test.go:713: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - doesn't contain a/b, but should\n    doublestar_test.go:720: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:708: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - should have 3 results, got 0\n    doublestar_test.go:713: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - doesn't contain a/c, but should\n    doublestar_test.go:720: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:708: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - should have 3 results, got 0\n    doublestar_test.go:713: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - doesn't contain abc, but should\n    doublestar_test.go:720: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:708: #114. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) = []string(nil) - should have 3 results, got 0\n    doublestar_test.go:720: #114. FilepathGlob(`{a/{b,c},abc}`, opts: WithFailOnPatternNotExist) has error syntax error in pattern, but should be <nil>\n--- FAIL: TestFilepathGlobWithFilesOnly (0.01s)\n    doublestar_test.go:720: #107. FilepathGlob(`a{bc{},}`, opts: WithFilesOnly) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithFilesOnly) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithFilesOnly) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithFilesOnly) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #114. FilepathGlob(`{a/{b,c},abc}`, opts: WithFilesOnly) has error syntax error in pattern, but should be <nil>\n--- FAIL: TestFilepathGlobWithNoFollow (0.01s)\n    doublestar_test.go:720: #107. FilepathGlob(`a{bc{},}`, opts: WithNoFollow) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoFollow) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoFollow) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoFollow) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #114. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoFollow) has error syntax error in pattern, but should be <nil>\n--- FAIL: TestFilepathGlobWithNoHidden (0.01s)\n    doublestar_test.go:720: #107. FilepathGlob(`a{bc{},}`, opts: WithNoHidden) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #111. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoHidden) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #112. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoHidden) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #113. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoHidden) has error syntax error in pattern, but should be <nil>\n    doublestar_test.go:720: #114. FilepathGlob(`{a/{b,c},abc}`, opts: WithNoHidden) has error syntax error in pattern, but should be <nil>\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.380s\nFAIL"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+Starting...
+Gathering coverage... done in 3.62107775s
+        KILLED INCREMENT_DECREMENT at gobreaker.go:56:12 [gobreaker.go:Counts.onRequest:INCREMENT_DECREMENT#1]
+        KILLED INCREMENT_DECREMENT at gobreaker.go:60:18 [gobreaker.go:Counts.onSuccess:INCREMENT_DECREMENT#1]
+        KILLED INCREMENT_DECREMENT at gobreaker.go:61:24 [gobreaker.go:Counts.onSuccess:INCREMENT_DECREMENT#2]
+        KILLED INCREMENT_DECREMENT at gobreaker.go:66:17 [gobreaker.go:Counts.onFailure:INCREMENT_DECREMENT#1]
+        KILLED INCREMENT_DECREMENT at gobreaker.go:67:23 [gobreaker.go:Counts.onFailure:INCREMENT_DECREMENT#2]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:147:20 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:153:17 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_NEGATION#2]
+         LIVED CONDITIONALS_BOUNDARY at gobreaker.go:153:17 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_BOUNDARY#1]
+          		cb.maxRequests = st.MaxRequests
+          	}
+          
+         -	if st.Interval <= 0 {
+         +	if st.Interval < 0 {
+          		cb.interval = defaultInterval
+          	} else {
+          		cb.interval = st.Interval
+        KILLED CONDITIONALS_BOUNDARY at gobreaker.go:159:16 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_BOUNDARY#2]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:159:16 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:165:20 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:171:21 [gobreaker.go:NewCircuitBreaker:CONDITIONALS_NEGATION#5]
+        KILLED ARITHMETIC_BASE at gobreaker.go:190:42 [gobreaker.go:defaultTimeout:ARITHMETIC_BASE#1]
+         LIVED ARITHMETIC_BASE at gobreaker.go:189:42 [gobreaker.go:defaultInterval:ARITHMETIC_BASE#1]
+          	}
+          }
+          
+         -const defaultInterval = time.Duration(0) * time.Second
+         +const defaultInterval = time.Duration(0) / time.Second
+          const defaultTimeout = time.Duration(60) * time.Second
+          
+          func defaultReadyToTrip(counts Counts) bool {
+        KILLED CONDITIONALS_BOUNDARY at gobreaker.go:193:36 [gobreaker.go:defaultReadyToTrip:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:193:36 [gobreaker.go:defaultReadyToTrip:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:197:13 [gobreaker.go:defaultIsSuccessful:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:230:9 [gobreaker.go:CircuitBreaker.Execute:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:236:8 [gobreaker.go:CircuitBreaker.Execute:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:267:9 [gobreaker.go:TwoStepCircuitBreaker.Allow:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:283:11 [gobreaker.go:CircuitBreaker.beforeRequest:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at gobreaker.go:285:35 [gobreaker.go:CircuitBreaker.beforeRequest:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:285:18 [gobreaker.go:CircuitBreaker.beforeRequest:CONDITIONALS_NEGATION#2]
+        KILLED CONDITIONALS_BOUNDARY at gobreaker.go:285:57 [gobreaker.go:CircuitBreaker.beforeRequest:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:285:57 [gobreaker.go:CircuitBreaker.beforeRequest:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:299:16 [gobreaker.go:CircuitBreaker.afterRequest:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_BOUNDARY at gobreaker.go:316:37 [gobreaker.go:CircuitBreaker.onSuccess:CONDITIONALS_BOUNDARY#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:316:37 [gobreaker.go:CircuitBreaker.onSuccess:CONDITIONALS_NEGATION#1]
+        KILLED INVERT_LOGICAL at gobreaker.go:337:26 [gobreaker.go:CircuitBreaker.currentState:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:349:14 [gobreaker.go:CircuitBreaker.setState:CONDITIONALS_NEGATION#1]
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:358:22 [gobreaker.go:CircuitBreaker.setState:CONDITIONALS_NEGATION#2]
+         LIVED INCREMENT_DECREMENT at gobreaker.go:364:15 [gobreaker.go:CircuitBreaker.toNewGeneration:INCREMENT_DECREMENT#1]
+          }
+          
+          func (cb *CircuitBreaker) toNewGeneration(now time.Time) {
+         -	cb.generation++
+         +	cb.generation--
+          	cb.counts.clear()
+          
+          	var zero time.Time
+        KILLED CONDITIONALS_NEGATION at gobreaker.go:370:18 [gobreaker.go:CircuitBreaker.toNewGeneration:CONDITIONALS_NEGATION#1]
+
+Mutation testing completed in 53 seconds 736 milliseconds
+Killed: 30, Lived: 3, Not covered: 0
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 90.91% (30/33)
+Mutator coverage: 100.00% (33/33)
+
+--- STDERR ---
+17/33 · 0m30s · killed 15 · lived 2 · timed out 0 · errored 0 · slowest 0m02s/2m18s gobreaker.go:230:9

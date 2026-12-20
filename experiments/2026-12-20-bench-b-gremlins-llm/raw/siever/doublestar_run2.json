@@ -1,0 +1,181 @@
+{
+  "head": "1c5863465fed03a9ecc2af548eadb40cea93c90e",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 30,
+  "duration_ms": 151467,
+  "usage": {
+    "input_tokens": 146175,
+    "output_tokens": 4340
+  },
+  "filtered": true,
+  "files": [
+    "match.go",
+    "validate.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 817,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 3,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "match.go",
+      "line_hint": 98,
+      "original": "\tstartOfSegment := patIdx == 0 || rune(pattern[patIdx-1]) == separator",
+      "mutated": "\tstartOfSegment := patIdx == 0",
+      "category": "state_initialization",
+      "severity": "high",
+      "title": "Lose segment boundaries when expanding brace alternatives",
+      "explanation": "Recursive matching of brace alternatives forgets that a preceding separator starts a new segment. A pattern such as `src/{**,vendor}/main.go` consequently fails to match `src/lib/pkg/main.go` because the expanded doublestar behaves like a single star.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..ecae9ee 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -1020,2 +1020,9 @@ func TestMain(m *testing.M) {\n \tos.Exit(m.Run())\n }\n+\n+func TestMatchDoublestarInAlternative(t *testing.T) {\n+\tmatched, err := Match(\"a/{**,x}\", \"a/b/c\")\n+\tif err != nil || !matched {\n+\t\tt.Fatalf(`Match(\"a/{**,x}\", \"a/b/c\") = (%v, %v), want (true, nil)`, matched, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 98,
+      "end_line": 98,
+      "outcome": "SURVIVED",
+      "duration_ms": 1603,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..024b88d 100644\n--- a/match.go\n+++ b/match.go\n@@ -96,5 +96,5 @@ func doMatchWithSeparator(pattern, name string, separator rune, validate bool, c\n \tpatLen := len(pattern)\n \tnameLen := len(name)\n-\tstartOfSegment := patIdx == 0 || rune(pattern[patIdx-1]) == separator\n+\tstartOfSegment := patIdx == 0\n MATCH:\n \tfor nameIdx < nameLen {\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Alternative expansion recursively resumes matching at beforeIdx, which can be nonzero and immediately follow a separator. The patch incorrectly treats a leading doublestar in such an alternative as a single star, preventing it from matching across directories.",
+        "trigger": "Match(\"a/{**,x}\", \"a/b/c\")",
+        "missing_test": "Assert that Match(\"a/{**,x}\", \"a/b/c\") returns (true, nil). The patch returns (false, nil)."
+      }
+    },
+    {
+      "id": 2,
+      "file": "match.go",
+      "line_hint": 291,
+      "original": "\t\t\tnameRune, nameRuneLen := utf8.DecodeRuneInString(name[starNameBacktrack:])\n\t\t\tif nameRune != separator {\n\t\t\t\tstarNameBacktrack += nameRuneLen",
+      "mutated": "\t\t\tnameRune, _ := utf8.DecodeRuneInString(name[starNameBacktrack:])\n\t\t\tif nameRune != separator {\n\t\t\t\tstarNameBacktrack++",
+      "category": "unicode_backtracking",
+      "severity": "high",
+      "title": "Advance wildcard backtracking by bytes instead of Unicode characters",
+      "explanation": "Backtracking can resume inside a multibyte UTF-8 character, allowing subsequent wildcards to consume individual continuation bytes. For example, `*??.txt` incorrectly matches `猫.txt` even though the filename contains only one character before the extension.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..569c6a1 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -68,4 +68,5 @@ var matchTests = []MatchTest{\n \t{\"[a-ζ]*\", \"α\", true, true, false, nil, false, false, true, true, 22, 21},\n \t{\"*[a-ζ]\", \"A\", false, false, false, nil, false, false, true, true, 22, 21},\n+\t{\"*\\uFFFD\", \"é\", false, false, false, nil, false, false, true, false, 0, 0},\n \t{\"a?b\", \"a/b\", false, false, false, nil, false, false, true, true, 1, 1},\n \t{\"a*b\", \"a/b\", false, false, false, nil, false, false, true, true, 1, 1},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 291,
+      "end_line": 293,
+      "outcome": "SURVIVED",
+      "duration_ms": 1793,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..c39b3aa 100644\n--- a/match.go\n+++ b/match.go\n@@ -289,7 +289,7 @@ MATCH:\n \t\tif starPatternBacktrack >= 0 {\n \t\t\t// `*` backtrack, but only if the `name` rune isn't the separator\n-\t\t\tnameRune, nameRuneLen := utf8.DecodeRuneInString(name[starNameBacktrack:])\n+\t\t\tnameRune, _ := utf8.DecodeRuneInString(name[starNameBacktrack:])\n \t\t\tif nameRune != separator {\n-\t\t\t\tstarNameBacktrack += nameRuneLen\n+\t\t\t\tstarNameBacktrack++\n \t\t\t\tpatIdx = starPatternBacktrack\n \t\t\t\tnameIdx = starNameBacktrack\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Advancing by one byte can place the backtracking position inside a multibyte UTF-8 rune. DecodeRuneInString then interprets a continuation byte as U+FFFD, allowing a literal replacement character to match a valid character's remaining byte.",
+        "trigger": "Match(\"*�\", \"é\")",
+        "missing_test": "Assert that Match(\"*�\", \"é\") returns (false, nil). The patch returns (true, nil) by matching the continuation byte of é as U+FFFD."
+      }
+    },
+    {
+      "id": 5,
+      "file": "match.go",
+      "line_hint": 393,
+      "original": "\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx]+pattern[closingIdx+1:], separator, validate)",
+      "mutated": "\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx], separator, validate)",
+      "category": "alternative_expansion",
+      "severity": "high",
+      "title": "Discard the required suffix after the final brace alternative",
+      "explanation": "When the name is exhausted, the final alternative is evaluated without the pattern following the closing brace. A pattern such as `report{.draft,}.pdf` incorrectly accepts `report` because the empty final alternative bypasses the required `.pdf` suffix.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/doublestar_test.go b/doublestar_test.go\nindex 655e0f2..5916123 100644\n--- a/doublestar_test.go\n+++ b/doublestar_test.go\n@@ -1020,2 +1020,8 @@ func TestMain(m *testing.M) {\n \tos.Exit(m.Run())\n }\n+\n+func TestMatchRequiresSuffixAfterAlternatives(t *testing.T) {\n+\tif matched, err := Match(\"{a,*}b\", \"\"); matched || err != nil {\n+\t\tt.Fatalf(`Match(\"{a,*}b\", \"\") = (%v, %v), want (false, nil)`, matched, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 393,
+      "end_line": 393,
+      "outcome": "SURVIVED",
+      "duration_ms": 1360,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..bbae19b 100644\n--- a/match.go\n+++ b/match.go\n@@ -391,5 +391,5 @@ func isZeroLengthPattern(pattern string, separator rune, validate bool) (ret boo\n \t\t\tpatIdx = commaIdx + 1\n \t\t}\n-\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx]+pattern[closingIdx+1:], separator, validate)\n+\t\treturn isZeroLengthPattern(pattern[patIdx:closingIdx], separator, validate)\n \t}\n \n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "The final alternative loses the suffix following the closing brace. When that alternative can match an empty string but the suffix requires a character, the patch incorrectly accepts an exhausted name.",
+        "trigger": "Match(\"{a,*}b\", \"\")",
+        "missing_test": "Assert that Match(\"{a,*}b\", \"\") returns (false, nil). The patch returns (true, nil) because it evaluates the final alternative as \"*\" instead of \"*b\"."
+      }
+    },
+    {
+      "id": 3,
+      "file": "match.go",
+      "line_hint": 333,
+      "original": "\treturn lo <= r && r <= hi",
+      "mutated": "\treturn lo <= r && r < hi",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Exclude the upper endpoint of character ranges",
+      "explanation": "Case-sensitive character ranges become exclusive at their upper endpoint. The pattern `part[0-9].csv` rejects `part9.csv`, while negated ranges incorrectly admit their upper endpoint.",
+      "line": 333,
+      "end_line": 333,
+      "outcome": "KILLED",
+      "duration_ms": 1349,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..e82d3cc 100644\n--- a/match.go\n+++ b/match.go\n@@ -331,5 +331,5 @@ func matchRuneRange(lo, hi, r rune, caseInsensitive bool) bool {\n \t\treturn unicode.ToLower(lo) <= rl && rl <= unicode.ToLower(hi)\n \t}\n-\treturn lo <= r && r <= hi\n+\treturn lo <= r && r < hi\n }\n \n",
+      "detail": "exit status 1\n, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. GlobWalk(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. GlobWalk(`[a-b-x]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. GlobWalk(`[a-z0-9]`, opts: WithFailOnPatternNotExist) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n--- FAIL: TestGlobWalkWithAllOptions (0.01s)\n    doublestar_test.go:708: #73. GlobWalk(`[a-z0-9]`, opts: WithCaseInsensitive, WithFailOnIOErrors, WithFailOnPatternNotExist, WithFilesOnly, WithNoFollow, WithNoHidden) = []string{\"1\", \"c\", \"x\", \"z\"} - should have 3 results, got 4\n--- FAIL: TestFilepathGlob (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: nil) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: nil) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: nil) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n    doublestar_test.go:679: #73. FilepathGlob(`[a-z0-9]`, opts: nil) != filepath.Glob(...). Got []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"}, <nil> want []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\", \"z\"}, <nil>\n--- FAIL: TestFilepathGlobWithFailOnIOErrors (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: WithFailOnIOErrors) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: WithFailOnIOErrors) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\n--- FAIL: TestFilepathGlobWithFailOnPatternNotExist (0.01s)\n    doublestar_test.go:708: #58. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:713: #59. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - doesn't contain b, but should\n    doublestar_test.go:708: #60. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #61. FilepathGlob(`[a-b-d]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\"} - should have 3 results, got 2\n    doublestar_test.go:708: #62. FilepathGlob(`[a-b-x]`, opts: WithFailOnPatternNotExist) = []string{\"-\", \"a\", \"x\"} - should have 4 results, got 3\n    doublestar_test.go:708: #73. FilepathGlob(`[a-z0-9]`, opts: WithFailOnPatternNotExist) = []string{\"1\", \"a\", \"b\", \"c\", \"e\", \"f\", \"x\"} - should have 8 results, got 7\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.629s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "match.go",
+      "line_hint": 325,
+      "original": "\treturn isZeroLengthPattern(pattern[patIdx:], separator, validate)",
+      "mutated": "\treturn isZeroLengthPattern(pattern[patIdx:], separator, false)",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Suppress malformed-pattern errors after exhausting the name",
+      "explanation": "Validated matching skips syntax validation of the remaining pattern when the input name ends. For example, `Match(\"src/[\", \"src/\")` returns a normal mismatch with a nil error, preventing callers from distinguishing an invalid pattern from an unmatched path.",
+      "line": 325,
+      "end_line": 325,
+      "outcome": "KILLED",
+      "duration_ms": 1324,
+      "diff": "diff --git a/match.go b/match.go\nindex 58dbd73..5e3df5b 100644\n--- a/match.go\n+++ b/match.go\n@@ -323,5 +323,5 @@ MATCH:\n \t// reached the end of `pattern`, or if the rest of `pattern` can match a\n \t// zero-length string\n-\treturn isZeroLengthPattern(pattern[patIdx:], separator, validate)\n+\treturn isZeroLengthPattern(pattern[patIdx:], separator, false)\n }\n \n",
+      "detail": "exit status 1\n--- FAIL: TestMatch (0.00s)\n    doublestar_test.go:298: #67. Match(`a[`, `a`) = false, <nil> want false, syntax error in pattern\n    doublestar_test.go:304: #67. Match(`a[`, `a`) != path.Match(...). Got false, <nil> want false, syntax error in pattern\n--- FAIL: TestMatchUnvalidated (0.00s)\n    doublestar_test.go:352: #2. Validated error of Match(`a[`, `a`) = <nil> want syntax error in pattern\n--- FAIL: TestPathMatch (0.00s)\n    doublestar_test.go:404: #67. PathMatch(`a[`, `a`) = false, <nil> want false, syntax error in pattern\n    doublestar_test.go:410: #67. PathMatch(`a[`, `a`) != filepath.Match(...). Got false, <nil> want false, syntax error in pattern\n--- FAIL: TestPathMatchFake (0.00s)\n    doublestar_test.go:447: #67. PathMatch(`a[`, `a`) = false, <nil> want false, syntax error in pattern\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.435s\nFAIL"
+    },
+    {
+      "id": 6,
+      "file": "validate.go",
+      "line_hint": 33,
+      "original": "\t\t\t\tif i++; i >= l {\n\t\t\t\t\treturn false\n\t\t\t\t}",
+      "mutated": "\t\t\t\tif i++; i > l {\n\t\t\t\t\treturn false\n\t\t\t\t}",
+      "category": "validation_boundary",
+      "severity": "medium",
+      "title": "Accept dangling escape characters during pattern validation",
+      "explanation": "The validator accepts a trailing backslash when escaping is enabled because advancing past the final byte makes the index equal to the pattern length. Callers that validate patterns before storing them can subsequently encounter ErrBadPattern during matching.",
+      "line": 33,
+      "end_line": 33,
+      "outcome": "KILLED",
+      "duration_ms": 1344,
+      "diff": "diff --git a/validate.go b/validate.go\nindex bf2513c..5dc8474 100644\n--- a/validate.go\n+++ b/validate.go\n@@ -31,5 +31,5 @@ VALIDATE:\n \t\t\tif separator != '\\\\' {\n \t\t\t\t// skip the next byte - return false if there is no next byte\n-\t\t\t\tif i++; i >= l {\n+\t\t\t\tif i++; i > l {\n \t\t\t\t\treturn false\n \t\t\t\t}\n",
+      "detail": "exit status 1\nValidatePattern(`\\`) = true want false\n--- FAIL: TestGlob (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: nil) has error <nil>, but should be syntax error in pattern\n    doublestar_test.go:607: #63. Glob(`\\`) != fs.Glob(...). Got []string(nil), <nil> want []string(nil), syntax error in pattern\n--- FAIL: TestGlobWithFailOnIOErrors (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: WithFailOnIOErrors) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWithFailOnPatternNotExist (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: WithFailOnPatternNotExist) has error pattern does not exist, but should be syntax error in pattern\n--- FAIL: TestGlobWithFilesOnly (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: WithFilesOnly) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWithNoFollow (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: WithNoFollow) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWithNoHidden (0.01s)\n    doublestar_test.go:720: #63. Glob(`\\`, opts: WithNoHidden) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWithAllOptions (0.01s)\n    doublestar_test.go:697: #63. Glob(`\\`, opts: WithCaseInsensitive, WithFailOnIOErrors, WithFailOnPatternNotExist, WithFilesOnly, WithNoFollow, WithNoHidden) has error pattern does not exist, but should not\n--- FAIL: TestGlobWalk (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: nil) has error <nil>, but should be syntax error in pattern\n    doublestar_test.go:607: #63. GlobWalk(`\\`) != fs.Glob(...). Got []string(nil), <nil> want []string(nil), syntax error in pattern\n--- FAIL: TestGlobWalkWithFailOnIOErrors (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: WithFailOnIOErrors) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWalkWithFailOnPatternNotExist (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: WithFailOnPatternNotExist) has error pattern does not exist, but should be syntax error in pattern\n--- FAIL: TestGlobWalkWithFilesOnly (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: WithFilesOnly) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWalkWithNoFollow (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: WithNoFollow) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWalkWithNoHidden (0.01s)\n    doublestar_test.go:720: #63. GlobWalk(`\\`, opts: WithNoHidden) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestGlobWalkWithAllOptions (0.01s)\n    doublestar_test.go:697: #63. GlobWalk(`\\`, opts: WithCaseInsensitive, WithFailOnIOErrors, WithFailOnPatternNotExist, WithFilesOnly, WithNoFollow, WithNoHidden) has error pattern does not exist, but should not\n--- FAIL: TestFilepathGlob (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: nil) has error <nil>, but should be syntax error in pattern\n    doublestar_test.go:679: #63. FilepathGlob(`\\`, opts: nil) != filepath.Glob(...). Got []string(nil), <nil> want []string(nil), syntax error in pattern\n--- FAIL: TestFilepathGlobWithFailOnIOErrors (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: WithFailOnIOErrors) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestFilepathGlobWithFailOnPatternNotExist (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: WithFailOnPatternNotExist) has error pattern does not exist, but should be syntax error in pattern\n--- FAIL: TestFilepathGlobWithFilesOnly (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: WithFilesOnly) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestFilepathGlobWithNoFollow (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: WithNoFollow) has error <nil>, but should be syntax error in pattern\n--- FAIL: TestFilepathGlobWithNoHidden (0.01s)\n    doublestar_test.go:720: #63. FilepathGlob(`\\`, opts: WithNoHidden) has error <nil>, but should be syntax error in pattern\nFAIL\nFAIL\tgithub.com/bmatcuk/doublestar/v4\t0.394s\nFAIL"
+    }
+  ]
+}

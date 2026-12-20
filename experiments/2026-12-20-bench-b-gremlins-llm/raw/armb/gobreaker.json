@@ -1,0 +1,22 @@
+{
+  "repo_id": "gobreaker",
+  "head": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+  "target_files": [
+    "gobreaker.go"
+  ],
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 6,
+  "prove_runs": 3,
+  "total_lived_on_targets": 3,
+  "selected_count": 0,
+  "proven_count": 0,
+  "select_duration_ms": 10357,
+  "prove_duration_ms": 0,
+  "select_usage": {
+    "input_tokens": 22934,
+    "output_tokens": 34
+  },
+  "results": null
+}

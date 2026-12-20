@@ -1,0 +1,88 @@
+{
+  "repo_id": "cast",
+  "head": "71edbfe13ab10d07ac826cdaabce0822678da643",
+  "target_files": [
+    "number.go",
+    "time.go"
+  ],
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 6,
+  "prove_runs": 3,
+  "total_lived_on_targets": 10,
+  "selected_count": 2,
+  "proven_count": 2,
+  "select_duration_ms": 23176,
+  "prove_duration_ms": 28860,
+  "select_usage": {
+    "input_tokens": 28647,
+    "output_tokens": 495
+  },
+  "prove_usage": {
+    "input_tokens": 58662,
+    "output_tokens": 188
+  },
+  "results": [
+    {
+      "id": 1,
+      "gremlins": {
+        "index": 10,
+        "id": "number.go:trimZeroDecimal:CONDITIONALS_BOUNDARY#1",
+        "file": "number.go",
+        "function": "trimZeroDecimal",
+        "type": "CONDITIONALS_BOUNDARY",
+        "line": 512,
+        "original": "\tfor i := len(s); i \u003e 0; i-- {",
+        "mutated": "\tfor i := len(s); i \u003e= 0; i-- {"
+      },
+      "severity": "high",
+      "title": "JSON 零时间戳转换触发数组越界 panic",
+      "diff": "diff --git a/number.go b/number.go\nindex 76e970c..de39082 100644\n--- a/number.go\n+++ b/number.go\n@@ -510,5 +510,5 @@ func ToUint8E(i any) (uint8, error) {\n func trimZeroDecimal(s string) string {\n \tvar foundZero bool\n-\tfor i := len(s); i \u003e 0; i-- {\n+\tfor i := len(s); i \u003e= 0; i-- {\n \t\tswitch s[i-1] {\n \t\tcase '.':\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "循环条件改为 i \u003e= 0 后，全零字符串会在 i 为 0 时访问 s[-1]，导致合法的 Unix 零时间戳转换直接崩溃。",
+        "trigger": "cast.ToTimeE(json.Number(\"0\"))",
+        "missing_test": "在 TestTime 中加入 json.Number(\"0\")，断言转换不发生 panic、错误为 nil，且结果等于 time.Unix(0, 0)。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/number_internal_test.go b/number_internal_test.go\nindex 6d333d0..aec0bfd 100644\n--- a/number_internal_test.go\n+++ b/number_internal_test.go\n@@ -40,4 +40,5 @@ func TestTrimZeroDecimal(t *testing.T) {\n \tc := qt.New(t)\n \n+\tc.Assert(trimZeroDecimal(\"0\"), qt.Equals, \"0\")\n \tc.Assert(trimZeroDecimal(\"10.0\"), qt.Equals, \"10\")\n \tc.Assert(trimZeroDecimal(\"10.00\"), qt.Equals, \"10\")\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "gremlins": {
+        "index": 1,
+        "id": "number.go:toUnsignedNumber:CONDITIONALS_BOUNDARY#1",
+        "file": "number.go",
+        "function": "toUnsignedNumber",
+        "type": "CONDITIONALS_BOUNDARY",
+        "line": 203,
+        "original": "\t\tif s \u003c 0 {",
+        "mutated": "\t\tif s \u003c= 0 {"
+      },
+      "severity": "medium",
+      "title": "无符号数转换错误拒绝合法零值",
+      "diff": "diff --git a/number.go b/number.go\nindex 76e970c..bfbe528 100644\n--- a/number.go\n+++ b/number.go\n@@ -201,5 +201,5 @@ func toUnsignedNumber[T Number](i any) (T, bool, bool) {\n \t\treturn s, true, true\n \tcase int:\n-\t\tif s \u003c 0 {\n+\t\tif s \u003c= 0 {\n \t\t\treturn 0, false, false\n \t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "将负数判断改为 s \u003c= 0 会使合法零值返回 errNegativeNotAllowed。仅检查转换结果无法发现回归，因为成功和失败时的数值均为零。其余同类变异反映相同的边界测试缺口。",
+        "trigger": "cast.ToUintE(int(0))",
+        "missing_test": "增加表驱动测试，覆盖各宽度有符号整数零值、浮点零值、time.Sunday 和 time.Month(0)，逐一断言 ToUintE 返回 uint(0) 且错误为 nil，并验证对应负值仍返回错误。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/number_test.go b/number_test.go\nindex ca72085..d37f413 100644\n--- a/number_test.go\n+++ b/number_test.go\n@@ -181,4 +181,6 @@ func generateNumberTestCases(samples []any) []testCase {\n \n \ttestCases := []testCase{\n+\t\t{int(0), zero, false},\n+\n \t\t// Positive numbers\n \t\t{int(8), eight, false},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

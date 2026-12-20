@@ -1,0 +1,179 @@
+{
+  "repo_id": "jwt",
+  "head": "fbcecfe98dc2c57aade2cf21eea0ff1e757ae201",
+  "target_files": [
+    "parser.go",
+    "validator.go",
+    "token.go"
+  ],
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 6,
+  "prove_runs": 3,
+  "total_lived_on_targets": 8,
+  "selected_count": 5,
+  "proven_count": 5,
+  "select_duration_ms": 29026,
+  "prove_duration_ms": 93708,
+  "select_usage": {
+    "input_tokens": 31834,
+    "output_tokens": 870
+  },
+  "prove_usage": {
+    "input_tokens": 142791,
+    "output_tokens": 1305
+  },
+  "results": [
+    {
+      "id": 1,
+      "gremlins": {
+        "index": 1,
+        "id": "validator.go:Validator.Validate:CONDITIONALS_NEGATION#8",
+        "file": "validator.go",
+        "function": "Validator.Validate",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 139,
+        "original": "\t\tif err = v.verifyIssuer(claims, v.expectedIss, true); err != nil {",
+        "mutated": "\t\tif err = v.verifyIssuer(claims, v.expectedIss, true); err == nil {"
+      },
+      "severity": "high",
+      "title": "签发者校验失败被忽略",
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..0f57797 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -137,5 +137,5 @@ func (v *Validator) Validate(claims Claims) error {\n \t// If we have an expected issuer, we also require the issuer claim\n \tif v.expectedIss != \"\" {\n-\t\tif err = v.verifyIssuer(claims, v.expectedIss, true); err != nil {\n+\t\tif err = v.verifyIssuer(claims, v.expectedIss, true); err == nil {\n \t\t\terrs = append(errs, err)\n \t\t}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异导致 Validate 丢弃签发者校验错误，使签发者不匹配或缺失的声明通过校验。现有测试仅在实际错误非 nil 时检查错误类型，遗漏了意外成功的情况。",
+        "trigger": "配置 expectedIss 为 \"me\"，传入 Issuer 为 \"not_me\" 的 RegisteredClaims，其他声明均有效。",
+        "missing_test": "修正 Test_Validator_Validate 的断言，直接检查 errors.Is(err, tt.wantErr)，确保签发者不匹配返回 ErrTokenInvalidIssuer，缺失时返回 ErrTokenRequiredClaimMissing，匹配时返回 nil。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..a18e5c7 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -83,5 +83,5 @@ func Test_Validator_Validate(t *testing.T) {\n \t\t\t\texpectedSub:  tt.fields.expectedSub,\n \t\t\t}\n-\t\t\tif err := v.Validate(tt.args.claims); (err != nil) \u0026\u0026 !errors.Is(err, tt.wantErr) {\n+\t\t\tif err := v.Validate(tt.args.claims); !errors.Is(err, tt.wantErr) {\n \t\t\t\tt.Errorf(\"validator.Validate() error = %v, wantErr %v\", err, tt.wantErr)\n \t\t\t}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "gremlins": {
+        "index": 2,
+        "id": "validator.go:Validator.Validate:CONDITIONALS_NEGATION#10",
+        "file": "validator.go",
+        "function": "Validator.Validate",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 146,
+        "original": "\t\tif err = v.verifySubject(claims, v.expectedSub, true); err != nil {",
+        "mutated": "\t\tif err = v.verifySubject(claims, v.expectedSub, true); err == nil {"
+      },
+      "severity": "high",
+      "title": "主体校验失败被忽略",
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..f445478 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -144,5 +144,5 @@ func (v *Validator) Validate(claims Claims) error {\n \t// If we have an expected subject, we also require the subject claim\n \tif v.expectedSub != \"\" {\n-\t\tif err = v.verifySubject(claims, v.expectedSub, true); err != nil {\n+\t\tif err = v.verifySubject(claims, v.expectedSub, true); err == nil {\n \t\t\terrs = append(errs, err)\n \t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异导致 Validate 丢弃主体校验错误，使不符合预期主体要求的声明通过校验。现有断言无法发现应返回错误却返回 nil 的情况。",
+        "trigger": "配置 expectedSub 为 \"me\"，传入 Subject 为 \"not-me\" 的 RegisteredClaims，其他声明均有效。",
+        "missing_test": "对主体不匹配、缺失和匹配分别断言 ErrTokenInvalidSubject、ErrTokenRequiredClaimMissing 和 nil，确保预期失败时实际返回 nil 也会导致测试失败。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..a18e5c7 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -83,5 +83,5 @@ func Test_Validator_Validate(t *testing.T) {\n \t\t\t\texpectedSub:  tt.fields.expectedSub,\n \t\t\t}\n-\t\t\tif err := v.Validate(tt.args.claims); (err != nil) \u0026\u0026 !errors.Is(err, tt.wantErr) {\n+\t\t\tif err := v.Validate(tt.args.claims); !errors.Is(err, tt.wantErr) {\n \t\t\t\tt.Errorf(\"validator.Validate() error = %v, wantErr %v\", err, tt.wantErr)\n \t\t\t}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "gremlins": {
+        "index": 3,
+        "id": "validator.go:Validator.verifyExpiresAt:ARITHMETIC_BASE#1",
+        "file": "validator.go",
+        "function": "Validator.verifyExpiresAt",
+        "type": "ARITHMETIC_BASE",
+        "line": 185,
+        "original": "\treturn errorIfFalse(cmp.Before((exp.Time).Add(+v.leeway)), fmt.Errorf(\"%w by %s\", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))",
+        "mutated": "\treturn errorIfFalse(cmp.Before((exp.Time).Add(-v.leeway)), fmt.Errorf(\"%w by %s\", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))"
+      },
+      "severity": "medium",
+      "title": "过期时间容差方向反转",
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..0592934 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -183,5 +183,5 @@ func (v *Validator) verifyExpiresAt(claims Claims, cmp time.Time, required bool)\n \t}\n \n-\treturn errorIfFalse(cmp.Before((exp.Time).Add(+v.leeway)), fmt.Errorf(\"%w by %s\", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))\n+\treturn errorIfFalse(cmp.Before((exp.Time).Add(-v.leeway)), fmt.Errorf(\"%w by %s\", ErrTokenExpired, cmp.Sub(exp.Time).Truncate(time.Second)))\n }\n \n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异将过期时间加上容差改为减去容差，导致仍在允许时间范围内的声明被提前拒绝。现有容差成功用例未设置 cmp，实际使用零值时间，无法验证容差方向。",
+        "trigger": "固定当前时间为 T，设置 leeway 为 10 分钟，ExpiresAt 为 T 前 5 分钟。",
+        "missing_test": "使用固定时间验证过期 5 分钟时校验成功，过期恰好 10 分钟时返回 ErrTokenExpired，覆盖容差窗口及其排他边界。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..aaacb4b 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -120,7 +120,7 @@ func Test_Validator_verifyExpiresAt(t *testing.T) {\n \t\t},\n \t\t{\n-\t\t\tname:    \"when leeway is in future\",\n+\t\t\tname:    \"expired within leeway\",\n \t\t\tfields:  fields{leeway: 10 * time.Minute},\n-\t\t\targs:    args{claims: RegisteredClaims{ExpiresAt: NewNumericDate(time.Now().Add(9 * time.Minute))}},\n+\t\t\targs:    args{claims: RegisteredClaims{ExpiresAt: NewNumericDate(time.Unix(0, 0))}, cmp: time.Unix(5*60, 0)},\n \t\t\twantErr: nil,\n \t\t},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "gremlins": {
+        "index": 4,
+        "id": "validator.go:Validator.verifyIssuedAt:INVERT_NEGATIVES#1",
+        "file": "validator.go",
+        "function": "Validator.verifyIssuedAt",
+        "type": "INVERT_NEGATIVES",
+        "line": 206,
+        "original": "\treturn errorIfFalse(!cmp.Before(iat.Add(-v.leeway)), ErrTokenUsedBeforeIssued)",
+        "mutated": "\treturn errorIfFalse(!cmp.Before(iat.Add(+v.leeway)), ErrTokenUsedBeforeIssued)"
+      },
+      "severity": "medium",
+      "title": "签发时间容差方向反转",
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..98113e1 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -204,5 +204,5 @@ func (v *Validator) verifyIssuedAt(claims Claims, cmp time.Time, required bool)\n \t}\n \n-\treturn errorIfFalse(!cmp.Before(iat.Add(-v.leeway)), ErrTokenUsedBeforeIssued)\n+\treturn errorIfFalse(!cmp.Before(iat.Add(+v.leeway)), ErrTokenUsedBeforeIssued)\n }\n \n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异将允许的时钟偏差变成额外等待时间，导致启用签发时间检查后，处于容差范围内的声明被错误拒绝。",
+        "trigger": "固定当前时间为 T，启用 verifyIat，设置 leeway 为 10 分钟，IssuedAt 为 T 后 5 分钟。",
+        "missing_test": "使用固定时间验证签发时间超前 5 分钟和恰好 10 分钟时均成功，超前 10 分钟零 1 秒时返回 ErrTokenUsedBeforeIssued。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..f9cc947 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -259,4 +259,13 @@ func Test_Validator_verifyIssuedAt(t *testing.T) {\n \t\t\twantErr: nil,\n \t\t},\n+\t\t{\n+\t\t\tname:   \"iat exactly at leeway boundary\",\n+\t\t\tfields: fields{leeway: 10 * time.Minute, verifyIat: true},\n+\t\t\targs: args{\n+\t\t\t\tclaims: RegisteredClaims{IssuedAt: NewNumericDate(time.Unix(0, 0).Add(10 * time.Minute))},\n+\t\t\t\tcmp:    time.Unix(0, 0),\n+\t\t\t},\n+\t\t\twantErr: nil,\n+\t\t},\n \t\t{\n \t\t\tname:   \"good claim with iat\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 5,
+      "gremlins": {
+        "index": 5,
+        "id": "validator.go:Validator.verifyAudience:CONDITIONALS_NEGATION#3",
+        "file": "validator.go",
+        "function": "Validator.verifyAudience",
+        "type": "CONDITIONALS_NEGATION",
+        "line": 245,
+        "original": "\tif len(aud) == 0 || len(aud) == 1 \u0026\u0026 aud[0] == \"\" {",
+        "mutated": "\tif len(aud) == 0 || len(aud) != 1 \u0026\u0026 aud[0] == \"\" {"
+      },
+      "severity": "medium",
+      "title": "多受众列表首项为空时误判为缺失",
+      "diff": "diff --git a/validator.go b/validator.go\nindex 1624640..0388ae4 100644\n--- a/validator.go\n+++ b/validator.go\n@@ -243,5 +243,5 @@ func (v *Validator) verifyAudience(claims Claims, cmp []string, expectAllAud boo\n \t// Check that aud exists and is not empty. We only require the aud claim\n \t// if we expect at least one audience to be present.\n-\tif len(aud) == 0 || len(aud) == 1 \u0026\u0026 aud[0] == \"\" {\n+\tif len(aud) == 0 || len(aud) != 1 \u0026\u0026 aud[0] == \"\" {\n \t\trequired := len(v.expectedAud) \u003e 0\n \t\treturn errorIfRequired(required, \"aud\")\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "变异将单元素判断反转，使首项为空但后续包含匹配受众的列表被错误认定为缺少 aud，同时改变仅含空字符串时的错误类型。",
+        "trigger": "配置 expectedAud 为 [\"api\"]，传入 Audience 为 [\"\", \"api\"] 的 RegisteredClaims。",
+        "missing_test": "增加表驱动测试，断言 [\"\", \"api\"] 能通过受众校验，且仅含 [\"\"] 时返回 ErrTokenRequiredClaimMissing。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/validator_test.go b/validator_test.go\nindex 28a2e88..b49d982 100644\n--- a/validator_test.go\n+++ b/validator_test.go\n@@ -386,4 +386,22 @@ func Test_Validator_verifyAudience(t *testing.T) {\n \t\t\twantErr: ErrTokenRequiredClaimMissing,\n \t\t},\n+\t\t{\n+\t\t\tname:   \"matching audience after empty entry\",\n+\t\t\tfields: fields{expectedAud: []string{\"api\"}},\n+\t\t\targs: args{\n+\t\t\t\tclaims: RegisteredClaims{Audience: ClaimStrings{\"\", \"api\"}},\n+\t\t\t\tcmp:    []string{\"api\"},\n+\t\t\t},\n+\t\t\twantErr: nil,\n+\t\t},\n+\t\t{\n+\t\t\tname:   \"single empty audience is missing\",\n+\t\t\tfields: fields{expectedAud: []string{\"api\"}},\n+\t\t\targs: args{\n+\t\t\t\tclaims: RegisteredClaims{Audience: ClaimStrings{\"\"}},\n+\t\t\t\tcmp:    []string{\"api\"},\n+\t\t\t},\n+\t\t\twantErr: ErrTokenRequiredClaimMissing,\n+\t\t},\n \t\t{\n \t\t\tname:   \"good when audience matches\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}
