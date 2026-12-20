@@ -1,0 +1,966 @@
+[
+  {
+    "pair_id": "P01",
+    "repo": "gohugoio/hugo",
+    "stars": 90783,
+    "ai": {
+      "repo": "gohugoio/hugo",
+      "number": 15782,
+      "url": "https://github.com/gohugoio/hugo/pull/15782",
+      "title": "commands: Fix server deadlock on config change during full rebuild",
+      "author": "bep",
+      "merged_at": "2026-12-17T17:36:25Z",
+      "merge_commit_sha": "c053fced6e13d204442f20f368fa97ee4cb5944e",
+      "base_sha": "9d817bf16ff7d90738888d8920f2c3317406b370",
+      "head_sha": "60c31cfc72fb1c11d57e0edc2d3776cb323504fb",
+      "prod_files": [
+        "commands/hugobuilder.go",
+        "commands/server.go"
+      ],
+      "test_files": [
+        "commands/hugobuilder_test.go"
+      ],
+      "prod_lines": 56,
+      "test_lines": 45,
+      "pkgs": [
+        "./commands"
+      ],
+      "ai_marker": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic",
+      "eval_base": "9d817bf16ff7d90738888d8920f2c3317406b370",
+      "eval_head": "c053fced6e13d204442f20f368fa97ee4cb5944e",
+      "test_cmd": "go test ./commands",
+      "baseline_passed_tests": 3,
+      "baseline_ms": 14700
+    },
+    "human": {
+      "repo": "gohugoio/hugo",
+      "number": 15772,
+      "url": "https://github.com/gohugoio/hugo/pull/15772",
+      "title": "deps: Upgrade to Chroma v3.1.1",
+      "author": "bep",
+      "merged_at": "2026-12-18T17:13:36Z",
+      "merge_commit_sha": "c0a538442f4e16e3ca5b037ec40c26ac9b610736",
+      "base_sha": "2e8494f12b74cc8201807a00e6273aec00972f08",
+      "head_sha": "cb0c30d4e73af1610fb6f415ff446ebbd620b6ff",
+      "prod_files": [
+        "helpers/docshelper.go",
+        "markup/highlight/chromalexers/chromalexers.go",
+        "markup/highlight/chromastyles.go",
+        "markup/highlight/config.go",
+        "markup/highlight/highlight.go"
+      ],
+      "test_files": [
+        "markup/highlight/highlight_integration_test.go",
+        "markup/highlight/highlight_test.go",
+        "tpl/tplimpl/shortcodes_integration_test.go",
+        "tpl/transform/transform_integration_test.go"
+      ],
+      "prod_lines": 39,
+      "test_lines": 18,
+      "pkgs": [
+        "./helpers",
+        "./markup/highlight",
+        "./markup/highlight/chromalexers"
+      ],
+      "ai_marker": "",
+      "eval_base": "f7023a9687eee6e6c784037aa811152ca59616c6",
+      "eval_head": "c0a538442f4e16e3ca5b037ec40c26ac9b610736",
+      "test_cmd": "go test ./helpers ./markup/highlight ./markup/highlight/chromalexers",
+      "baseline_passed_tests": 527,
+      "baseline_ms": 11270
+    }
+  },
+  {
+    "pair_id": "P02",
+    "repo": "traefik/traefik",
+    "stars": 66049,
+    "ai": {
+      "repo": "traefik/traefik",
+      "number": 14046,
+      "url": "https://github.com/traefik/traefik/pull/14046",
+      "title": "Detect TCP connection reset on read when the error is wrapped",
+      "author": "noakky",
+      "merged_at": "2026-10-30T14:36:07Z",
+      "merge_commit_sha": "886a4294eecf25aa2fa216276554ebf64644ba97",
+      "base_sha": "193c9901ada6ca8a0132a27885c0a91718e0e221",
+      "head_sha": "cf2f10436cda34d957779e22546ca7b484099930",
+      "prod_files": [
+        "pkg/tcp/proxy.go",
+        "pkg/tcp/proxy_unix.go",
+        "pkg/tcp/proxy_windows.go"
+      ],
+      "test_files": [
+        "pkg/tcp/proxy_test.go"
+      ],
+      "prod_lines": 40,
+      "test_lines": 74,
+      "pkgs": [
+        "./pkg/tcp"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "193c9901ada6ca8a0132a27885c0a91718e0e221",
+      "eval_head": "886a4294eecf25aa2fa216276554ebf64644ba97",
+      "test_cmd": "go test ./pkg/tcp",
+      "baseline_passed_tests": 46,
+      "baseline_ms": 16335
+    },
+    "human": {
+      "repo": "traefik/traefik",
+      "number": 12534,
+      "url": "https://github.com/traefik/traefik/pull/12534",
+      "title": "Add rewrite-target nginx annotations support",
+      "author": "LBF38",
+      "merged_at": "2026-01-13T10:18:04Z",
+      "merge_commit_sha": "dc6d54532d57315e111093600c5a75ec2a594526",
+      "base_sha": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+      "head_sha": "cc19e2ffc66e1fa2445c332438bcf043c4951196",
+      "prod_files": [
+        "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+        "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+      ],
+      "test_files": [
+        "pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go"
+      ],
+      "prod_lines": 33,
+      "test_lines": 53,
+      "pkgs": [
+        "./pkg/provider/kubernetes/ingress-nginx"
+      ],
+      "ai_marker": "",
+      "eval_base": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+      "eval_head": "dc6d54532d57315e111093600c5a75ec2a594526",
+      "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+      "baseline_passed_tests": 35,
+      "baseline_ms": 24891
+    }
+  },
+  {
+    "pair_id": "P03",
+    "repo": "traefik/traefik",
+    "stars": 66049,
+    "ai": {
+      "repo": "traefik/traefik",
+      "number": 13575,
+      "url": "https://github.com/traefik/traefik/pull/13575",
+      "title": "Apply auth, custom-headers, custom errors and ssl-redirect to ingress default backend",
+      "author": "rtribotte",
+      "merged_at": "2026-08-10T16:10:07Z",
+      "merge_commit_sha": "8bd3bd277758ca6e70ce38b132039186a01812a9",
+      "base_sha": "078b8b95265fb17671ff324ddb8ade1ed7bf12ee",
+      "head_sha": "b162ccc17317555f62981560ce89a3d00e204acf",
+      "prod_files": [
+        "pkg/provider/kubernetes/ingress-nginx/build.go",
+        "pkg/provider/kubernetes/ingress-nginx/translator.go"
+      ],
+      "test_files": [
+        "pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go"
+      ],
+      "prod_lines": 117,
+      "test_lines": 1283,
+      "pkgs": [
+        "./pkg/provider/kubernetes/ingress-nginx"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "078b8b95265fb17671ff324ddb8ade1ed7bf12ee",
+      "eval_head": "8bd3bd277758ca6e70ce38b132039186a01812a9",
+      "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+      "baseline_passed_tests": 201,
+      "baseline_ms": 24054
+    },
+    "human": {
+      "repo": "traefik/traefik",
+      "number": 12996,
+      "url": "https://github.com/traefik/traefik/pull/12996",
+      "title": "Fix service unavailable on ingress-nginx",
+      "author": "LBF38",
+      "merged_at": "2026-04-17T13:40:06Z",
+      "merge_commit_sha": "4262cb5466876861182b282612f4873d5fff31ed",
+      "base_sha": "211ec53661b816d7c616d3902f707a5740b5f98a",
+      "head_sha": "7280d3de5035c9f5db1bf5199f4d865c37e34fc8",
+      "prod_files": [
+        "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+      ],
+      "test_files": [
+        "pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go"
+      ],
+      "prod_lines": 91,
+      "test_lines": 365,
+      "pkgs": [
+        "./pkg/provider/kubernetes/ingress-nginx"
+      ],
+      "ai_marker": "",
+      "eval_base": "211ec53661b816d7c616d3902f707a5740b5f98a",
+      "eval_head": "4262cb5466876861182b282612f4873d5fff31ed",
+      "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+      "baseline_passed_tests": 162,
+      "baseline_ms": 8738
+    }
+  },
+  {
+    "pair_id": "P04",
+    "repo": "cli/cli",
+    "stars": 47653,
+    "ai": {
+      "repo": "cli/cli",
+      "number": 13784,
+      "url": "https://github.com/cli/cli/pull/13784",
+      "title": "Support antigravity-cli and antigravity2.0 in gh skill",
+      "author": "Copilot",
+      "merged_at": "2026-07-02T19:24:22Z",
+      "merge_commit_sha": "326faaac8b5c3b736ddc6bfa573cc97dc6452a24",
+      "base_sha": "397876d3dc2828f1c932c651b31ab78e72506da4",
+      "head_sha": "8c6bac8c97538cc1d5ff36404d4d22a9da0807d8",
+      "prod_files": [
+        "internal/skills/registry/registry.go"
+      ],
+      "test_files": [
+        "internal/skills/registry/registry_test.go"
+      ],
+      "prod_lines": 19,
+      "test_lines": 34,
+      "pkgs": [
+        "./internal/skills/registry"
+      ],
+      "ai_marker": "Co-authored-by: Copilot App <223556219+Copilot",
+      "eval_base": "397876d3dc2828f1c932c651b31ab78e72506da4",
+      "eval_head": "326faaac8b5c3b736ddc6bfa573cc97dc6452a24",
+      "test_cmd": "go test ./internal/skills/registry",
+      "baseline_passed_tests": 42,
+      "baseline_ms": 17742
+    },
+    "human": {
+      "repo": "cli/cli",
+      "number": 15152,
+      "url": "https://github.com/cli/cli/pull/15152",
+      "title": "Clear Git helper credentials on logout",
+      "author": "BagToad",
+      "merged_at": "2026-11-24T22:39:53Z",
+      "merge_commit_sha": "d298dbd5dfd410a99707ecd958c59ad29bacfe33",
+      "base_sha": "fe9ea5c35b64183e94ba4cdfd2cb679cc42b2a19",
+      "head_sha": "a18329c936e4d7adb59d1c91720107d94f062c3e",
+      "prod_files": [
+        "pkg/cmd/auth/logout/logout.go"
+      ],
+      "test_files": [
+        "pkg/cmd/auth/logout/logout_test.go"
+      ],
+      "prod_lines": 16,
+      "test_lines": 87,
+      "pkgs": [
+        "./pkg/cmd/auth/logout"
+      ],
+      "ai_marker": "",
+      "eval_base": "480a182e9388133e1948c8f3fd75619f81a6a9a0",
+      "eval_head": "d298dbd5dfd410a99707ecd958c59ad29bacfe33",
+      "test_cmd": "go test ./pkg/cmd/auth/logout",
+      "baseline_passed_tests": 70,
+      "baseline_ms": 5847
+    }
+  },
+  {
+    "pair_id": "P05",
+    "repo": "XTLS/Xray-core",
+    "stars": 43582,
+    "ai": {
+      "repo": "XTLS/Xray-core",
+      "number": 7316,
+      "url": "https://github.com/XTLS/Xray-core/pull/7316",
+      "title": "XDRIVE transport: Retry \"local\" Get on Windows sharing violations",
+      "author": "patterniha",
+      "merged_at": "2026-11-02T22:02:23Z",
+      "merge_commit_sha": "556767e40baa142641838158d6cba743c879e5c3",
+      "base_sha": "7c8dbcb4bbec7f80d16070069e0b2f7bf3aca62c",
+      "head_sha": "5996286a89975217c805c7c85e7d59ea9c5048ea",
+      "prod_files": [
+        "transport/internet/xdrive/local.go",
+        "transport/internet/xdrive/local_other.go",
+        "transport/internet/xdrive/local_windows.go"
+      ],
+      "test_files": [
+        "transport/internet/xdrive/local_windows_test.go"
+      ],
+      "prod_lines": 44,
+      "test_lines": 57,
+      "pkgs": [
+        "./transport/internet/xdrive"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "967ade1e03f4c9458240a44e6247045da171869b",
+      "eval_head": "556767e40baa142641838158d6cba743c879e5c3",
+      "test_cmd": "go test ./transport/internet/xdrive",
+      "baseline_passed_tests": 83,
+      "baseline_ms": 22269
+    },
+    "human": {
+      "repo": "XTLS/Xray-core",
+      "number": 7596,
+      "url": "https://github.com/XTLS/Xray-core/pull/7596",
+      "title": "DefaultSystemDialer: Avoid Darwin outbound UDP port collision with TUN source port",
+      "author": "yiguodev",
+      "merged_at": "2026-12-15T23:02:57Z",
+      "merge_commit_sha": "d0a99089d135baefd4dc83d57244ca0b407e6d56",
+      "base_sha": "ea4ba94dc7e678920fbd9ead8ce0b0194ff7a4e2",
+      "head_sha": "7819fa48f752d664795e808dc96f7056d371848e",
+      "prod_files": [
+        "transport/internet/system_dialer.go"
+      ],
+      "test_files": [
+        "transport/internet/system_dialer_darwin_test.go"
+      ],
+      "prod_lines": 24,
+      "test_lines": 59,
+      "pkgs": [
+        "./transport/internet"
+      ],
+      "ai_marker": "",
+      "eval_base": "9e3b7b3054d574af3a2bb1aa4127947a1eaacce0",
+      "eval_head": "d0a99089d135baefd4dc83d57244ca0b407e6d56",
+      "test_cmd": "go test ./transport/internet",
+      "baseline_passed_tests": 5,
+      "baseline_ms": 2086
+    }
+  },
+  {
+    "pair_id": "P06",
+    "repo": "gofiber/fiber",
+    "stars": 41113,
+    "ai": {
+      "repo": "gofiber/fiber",
+      "number": 4933,
+      "url": "https://github.com/gofiber/fiber/pull/4933",
+      "title": "\ud83d\udc1b bug: keep session responses without their cookie out of the cache and document cookie-built pages",
+      "author": "gaby",
+      "merged_at": "2026-11-30T17:54:35Z",
+      "merge_commit_sha": "ef167717a1104b3f898ac8f4a0d9c99b0077a704",
+      "base_sha": "0d4d872a29e844159a59b0b9f4cd7afab6ec624a",
+      "head_sha": "2205e76960d5e540f2c0f86dcb0969e20b535f5a",
+      "prod_files": [
+        "middleware/cache/config.go",
+        "middleware/session/middleware.go",
+        "middleware/session/session.go",
+        "middleware/session/store.go"
+      ],
+      "test_files": [
+        "middleware/session/middleware_test.go"
+      ],
+      "prod_lines": 71,
+      "test_lines": 90,
+      "pkgs": [
+        "./middleware/cache",
+        "./middleware/session"
+      ],
+      "ai_marker": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic",
+      "eval_base": "8249bd442f2cde1c5d92d096d6feb67fb9979cfb",
+      "eval_head": "ef167717a1104b3f898ac8f4a0d9c99b0077a704",
+      "test_cmd": "go test ./middleware/cache ./middleware/session",
+      "baseline_passed_tests": 3057,
+      "baseline_ms": 10606
+    },
+    "human": {
+      "repo": "gofiber/fiber",
+      "number": 5071,
+      "url": "https://github.com/gofiber/fiber/pull/5071",
+      "title": "\ud83d\udc1b bug: keep oneof and dive element rules consistent in openapi schemas",
+      "author": "vjuux",
+      "merged_at": "2026-12-20T07:40:39Z",
+      "merge_commit_sha": "890a6d484e26fd28f08ff3f3fd564bc98f9a440d",
+      "base_sha": "372e7b87820d5a9f491150cc4ddd5a327cb8a191",
+      "head_sha": "6997d3ba605ac55f0995947554466debf7fa4ea3",
+      "prod_files": [
+        "middleware/openapi/schema.go"
+      ],
+      "test_files": [
+        "middleware/openapi/registry_test.go",
+        "middleware/openapi/schema_test.go"
+      ],
+      "prod_lines": 61,
+      "test_lines": 86,
+      "pkgs": [
+        "./middleware/openapi"
+      ],
+      "ai_marker": "",
+      "eval_base": "6a2f583feb5432e703382733123b32b6007c13da",
+      "eval_head": "890a6d484e26fd28f08ff3f3fd564bc98f9a440d",
+      "test_cmd": "go test ./middleware/openapi",
+      "baseline_passed_tests": 1004,
+      "baseline_ms": 4221
+    }
+  },
+  {
+    "pair_id": "P07",
+    "repo": "gofiber/fiber",
+    "stars": 41113,
+    "ai": {
+      "repo": "gofiber/fiber",
+      "number": 4893,
+      "url": "https://github.com/gofiber/fiber/pull/4893",
+      "title": "\ud83d\udc1b bug: expire the CSRF cookie when CookieSessionOnly is set",
+      "author": "ruziba3vich",
+      "merged_at": "2026-11-21T13:51:10Z",
+      "merge_commit_sha": "25baee23297308baf9cbf338ebbc438e6812eb39",
+      "base_sha": "94f522aabc86e4fb9e2918148918777905b61e5f",
+      "head_sha": "3c0d825d280280b1c8c12036464772370b06ec9c",
+      "prod_files": [
+        "middleware/csrf/csrf.go"
+      ],
+      "test_files": [
+        "middleware/csrf/csrf_test.go"
+      ],
+      "prod_lines": 17,
+      "test_lines": 38,
+      "pkgs": [
+        "./middleware/csrf"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "d93bfa25a0c4109e43866b614de62f1783165d45",
+      "eval_head": "25baee23297308baf9cbf338ebbc438e6812eb39",
+      "test_cmd": "go test ./middleware/csrf",
+      "baseline_passed_tests": 306,
+      "baseline_ms": 5523
+    },
+    "human": {
+      "repo": "gofiber/fiber",
+      "number": 4907,
+      "url": "https://github.com/gofiber/fiber/pull/4907",
+      "title": "\ud83d\udc1b bug: keep the smallest repeated max-age/s-maxage in the cache middleware",
+      "author": "abhiishek-sharma",
+      "merged_at": "2026-11-23T13:40:44Z",
+      "merge_commit_sha": "6d03df97de455dd3057775d5601a9990a739d356",
+      "base_sha": "25baee23297308baf9cbf338ebbc438e6812eb39",
+      "head_sha": "72abcc3733160d968efae3a08377c5c990fc9f52",
+      "prod_files": [
+        "middleware/cache/cachecontrol.go"
+      ],
+      "test_files": [
+        "middleware/cache/cache_test.go",
+        "middleware/cache/coverage_test.go"
+      ],
+      "prod_lines": 15,
+      "test_lines": 19,
+      "pkgs": [
+        "./middleware/cache"
+      ],
+      "ai_marker": "",
+      "eval_base": "081c925431f71268051856902487b33c89add609",
+      "eval_head": "6d03df97de455dd3057775d5601a9990a739d356",
+      "test_cmd": "go test ./middleware/cache",
+      "baseline_passed_tests": 2086,
+      "baseline_ms": 8560
+    }
+  },
+  {
+    "pair_id": "P08",
+    "repo": "gofiber/fiber",
+    "stars": 41113,
+    "ai": {
+      "repo": "gofiber/fiber",
+      "number": 4895,
+      "url": "https://github.com/gofiber/fiber/pull/4895",
+      "title": "\ud83d\udc1b bug: cap an oversized Cache-Control delta-seconds in cache",
+      "author": "ruziba3vich",
+      "merged_at": "2026-11-20T11:46:18Z",
+      "merge_commit_sha": "46036e89c0da10ab32496743b951dd2b6f04c7e9",
+      "base_sha": "a4c765fce31618404c44c4c18edb62f33b64e34d",
+      "head_sha": "7e5d073f78b4a273078684bee5c90e57e18702ea",
+      "prod_files": [
+        "middleware/cache/cache.go",
+        "middleware/cache/cachecontrol.go"
+      ],
+      "test_files": [
+        "middleware/cache/cache_test.go",
+        "middleware/cache/coverage_test.go"
+      ],
+      "prod_lines": 39,
+      "test_lines": 120,
+      "pkgs": [
+        "./middleware/cache"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "376a017ff44d8497020e1a06dc973d457fe47fa8",
+      "eval_head": "46036e89c0da10ab32496743b951dd2b6f04c7e9",
+      "test_cmd": "go test ./middleware/cache",
+      "baseline_passed_tests": 2079,
+      "baseline_ms": 7056
+    },
+    "human": {
+      "repo": "gofiber/fiber",
+      "number": 4869,
+      "url": "https://github.com/gofiber/fiber/pull/4869",
+      "title": "\u26a1 perf: cut allocations in binder error and multipart paths",
+      "author": "g4lb",
+      "merged_at": "2026-11-12T14:26:29Z",
+      "merge_commit_sha": "2696a098d623e199a81e11408cc9f7c9bef9da3c",
+      "base_sha": "fba0b80b50e71c3a15b8e73c52acc2814c31f2b0",
+      "head_sha": "8c36684583861117e61865aba7dd10d4abdb20ad",
+      "prod_files": [
+        "binder/form.go",
+        "binder/mapping.go"
+      ],
+      "test_files": [
+        "binder/form_test.go"
+      ],
+      "prod_lines": 38,
+      "test_lines": 25,
+      "pkgs": [
+        "./binder"
+      ],
+      "ai_marker": "",
+      "eval_base": "99f4873c9514213f8ecad1a69202c6ea4ff7d2d8",
+      "eval_head": "2696a098d623e199a81e11408cc9f7c9bef9da3c",
+      "test_cmd": "go test ./binder",
+      "baseline_passed_tests": 249,
+      "baseline_ms": 1120
+    }
+  },
+  {
+    "pair_id": "P09",
+    "repo": "github/github-mcp-server",
+    "stars": 35426,
+    "ai": {
+      "repo": "github/github-mcp-server",
+      "number": 3355,
+      "url": "https://github.com/github/github-mcp-server/pull/3355",
+      "title": "fix(pull_request_reviews): Update pending pull request review lookup to work when the authenticated actor is a Copilot bot",
+      "author": "Copilot",
+      "merged_at": "2026-10-02T07:44:02Z",
+      "merge_commit_sha": "38cb0c445dd90d5151001aca07bd33f68017e484",
+      "base_sha": "85b0399bf214f24f5028d9cedecdd020f646c822",
+      "head_sha": "65ded23d4e79975e7e77bb8e2c2f1c00f1656123",
+      "prod_files": [
+        "pkg/github/pullrequests.go"
+      ],
+      "test_files": [
+        "pkg/github/granular_tools_test.go",
+        "pkg/github/pullrequests_test.go"
+      ],
+      "prod_lines": 262,
+      "test_lines": 305,
+      "pkgs": [
+        "./pkg/github"
+      ],
+      "ai_marker": "copilot-swe-agent",
+      "eval_base": "85b0399bf214f24f5028d9cedecdd020f646c822",
+      "eval_head": "38cb0c445dd90d5151001aca07bd33f68017e484",
+      "test_cmd": "go test ./pkg/github",
+      "baseline_passed_tests": 2753,
+      "baseline_ms": 9806
+    },
+    "human": {
+      "repo": "github/github-mcp-server",
+      "number": 4101,
+      "url": "https://github.com/github/github-mcp-server/pull/4101",
+      "title": "fix(oauth): ignore late elicitation declines after flow completion",
+      "author": "bhusareMayur",
+      "merged_at": "2026-12-19T09:35:16Z",
+      "merge_commit_sha": "e0e4460a44825cbe122cd404af190936e15464f1",
+      "base_sha": "f93e28a5369e3519df8a5edbad0cb7e1df10a76b",
+      "head_sha": "d52b358500dfa16a02fc2e3fbecbee50451a9c6c",
+      "prod_files": [
+        "internal/ghmcp/oauth.go",
+        "internal/oauth/manager.go"
+      ],
+      "test_files": [
+        "internal/ghmcp/oauth_test.go",
+        "internal/oauth/manager_test.go"
+      ],
+      "prod_lines": 147,
+      "test_lines": 332,
+      "pkgs": [
+        "./internal/ghmcp",
+        "./internal/oauth"
+      ],
+      "ai_marker": "",
+      "eval_base": "b47711ba36380e263d7541efd7fca349695e5c80",
+      "eval_head": "e0e4460a44825cbe122cd404af190936e15464f1",
+      "test_cmd": "go test ./internal/ghmcp ./internal/oauth",
+      "baseline_passed_tests": 142,
+      "baseline_ms": 6837
+    }
+  },
+  {
+    "pair_id": "P10",
+    "repo": "github/github-mcp-server",
+    "stars": 35426,
+    "ai": {
+      "repo": "github/github-mcp-server",
+      "number": 2159,
+      "url": "https://github.com/github/github-mcp-server/pull/2159",
+      "title": "Add configurable server name and title via translation strings",
+      "author": "Copilot",
+      "merged_at": "2026-03-16T14:03:15Z",
+      "merge_commit_sha": "61a34c14547169d8f8aacf30ca70dc4377e261e9",
+      "base_sha": "f93e5260a23384a6ff59929ea3f63660ce3ce6d8",
+      "head_sha": "b37ef69b1a5863314b6a67f675b742ebb7a6f578",
+      "prod_files": [
+        "pkg/github/server.go"
+      ],
+      "test_files": [
+        "pkg/github/server_test.go"
+      ],
+      "prod_lines": 19,
+      "test_lines": 88,
+      "pkgs": [
+        "./pkg/github"
+      ],
+      "ai_marker": "Co-authored-by: Copilot <223556219+Copilot",
+      "eval_base": "74507a00ab562d261dc7feb58aa6cf57277360a3",
+      "eval_head": "61a34c14547169d8f8aacf30ca70dc4377e261e9",
+      "test_cmd": "go test ./pkg/github",
+      "baseline_passed_tests": 1087,
+      "baseline_ms": 6997
+    },
+    "human": {
+      "repo": "github/github-mcp-server",
+      "number": 4067,
+      "url": "https://github.com/github/github-mcp-server/pull/4067",
+      "title": "fix(repos): support SHA-256 object IDs in get_file_contents",
+      "author": "kolinabir",
+      "merged_at": "2026-12-20T13:49:53Z",
+      "merge_commit_sha": "df181e566bda578db905b26aeac2d43dd87a5061",
+      "base_sha": "b121f7beb5ad0c561f1f36ec58666d6e7a8a3a28",
+      "head_sha": "2c5709995f2d3905c578f946654eb2d83766eb34",
+      "prod_files": [
+        "pkg/github/repositories_helper.go"
+      ],
+      "test_files": [
+        "pkg/github/repositories_test.go"
+      ],
+      "prod_lines": 34,
+      "test_lines": 94,
+      "pkgs": [
+        "./pkg/github"
+      ],
+      "ai_marker": "",
+      "eval_base": "b121f7beb5ad0c561f1f36ec58666d6e7a8a3a28",
+      "eval_head": "df181e566bda578db905b26aeac2d43dd87a5061",
+      "test_cmd": "go test ./pkg/github",
+      "baseline_passed_tests": 8558,
+      "baseline_ms": 20041
+    }
+  },
+  {
+    "pair_id": "P11",
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "ai": {
+      "repo": "labstack/echo",
+      "number": 3238,
+      "url": "https://github.com/labstack/echo/pull/3238",
+      "title": "fix(bind): reject unsupported map value types (#3235)",
+      "author": "vishr",
+      "merged_at": "2026-11-20T15:20:13Z",
+      "merge_commit_sha": "fbd734fa3a869dcef11689271313c80d08846b41",
+      "base_sha": "f275a6b1109ee90f288b51a5e2a6fcc617491255",
+      "head_sha": "7755f85650ffc5ecad9229974954e0cf56619ca0",
+      "prod_files": [
+        "bind.go"
+      ],
+      "test_files": [
+        "bind_test.go"
+      ],
+      "prod_lines": 63,
+      "test_lines": 111,
+      "pkgs": [
+        "."
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "f275a6b1109ee90f288b51a5e2a6fcc617491255",
+      "eval_head": "fbd734fa3a869dcef11689271313c80d08846b41",
+      "test_cmd": "go test .",
+      "baseline_passed_tests": 2772,
+      "baseline_ms": 2506
+    },
+    "human": {
+      "repo": "labstack/echo",
+      "number": 3220,
+      "url": "https://github.com/labstack/echo/pull/3220",
+      "title": "fix(middleware): harden redirect URL construction",
+      "author": "vishr",
+      "merged_at": "2026-11-12T05:54:13Z",
+      "merge_commit_sha": "63e00a99305f22c00e39bfb171dcf265de4f3b65",
+      "base_sha": "7af8fac5354e53294c8d14fdd7dd4006dbaffd52",
+      "head_sha": "9b972c4e21c2e920755e442b023d4c66c8819494",
+      "prod_files": [
+        "middleware/redirect.go"
+      ],
+      "test_files": [
+        "middleware/redirect_test.go"
+      ],
+      "prod_lines": 63,
+      "test_lines": 139,
+      "pkgs": [
+        "./middleware"
+      ],
+      "ai_marker": "",
+      "eval_base": "7af8fac5354e53294c8d14fdd7dd4006dbaffd52",
+      "eval_head": "63e00a99305f22c00e39bfb171dcf265de4f3b65",
+      "test_cmd": "go test ./middleware",
+      "baseline_passed_tests": 773,
+      "baseline_ms": 2411
+    }
+  },
+  {
+    "pair_id": "P12",
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "ai": {
+      "repo": "labstack/echo",
+      "number": 3062,
+      "url": "https://github.com/labstack/echo/pull/3062",
+      "title": "feat: add RFC 9457 Problem Details HTTP error handler",
+      "author": "miqui",
+      "merged_at": "2026-07-30T21:16:48Z",
+      "merge_commit_sha": "39f61ef3ba3bb1360717b89783ce1cadade08928",
+      "base_sha": "2e1ed480a17f5839468dddc4bdf26373a67ce60a",
+      "head_sha": "a5e7ff5c6717c113e8d0bdd9a6b0fd09ab88ff99",
+      "prod_files": [
+        "echo.go",
+        "rfc9457.go"
+      ],
+      "test_files": [
+        "rfc9457_test.go"
+      ],
+      "prod_lines": 144,
+      "test_lines": 185,
+      "pkgs": [
+        "."
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "2e1ed480a17f5839468dddc4bdf26373a67ce60a",
+      "eval_head": "39f61ef3ba3bb1360717b89783ce1cadade08928",
+      "test_cmd": "go test .",
+      "baseline_passed_tests": 1613,
+      "baseline_ms": 1890
+    },
+    "human": {
+      "repo": "labstack/echo",
+      "number": 3197,
+      "url": "https://github.com/labstack/echo/pull/3197",
+      "title": "fix: secure v4 client IP defaults for proxying and rate limiting",
+      "author": "vishr",
+      "merged_at": "2026-10-30T04:24:44Z",
+      "merge_commit_sha": "ebbb855f5827b76fb206e267dd91d020000baf66",
+      "base_sha": "fa780cdfb02db0c263e3b4212ea8d6afa31e976c",
+      "head_sha": "47de2789cbca08e6a1e881804b369f4f5c491859",
+      "prod_files": [
+        "context.go",
+        "echo.go",
+        "ip.go",
+        "middleware/proxy.go",
+        "middleware/rate_limiter.go"
+      ],
+      "test_files": [
+        "client_ip_security_test.go",
+        "context_test.go",
+        "middleware/client_ip_security_test.go",
+        "middleware/logger_test.go",
+        "middleware/proxy_test.go",
+        "middleware/request_logger_test.go"
+      ],
+      "prod_lines": 85,
+      "test_lines": 302,
+      "pkgs": [
+        ".",
+        "./middleware"
+      ],
+      "ai_marker": "",
+      "eval_base": "fa780cdfb02db0c263e3b4212ea8d6afa31e976c",
+      "eval_head": "ebbb855f5827b76fb206e267dd91d020000baf66",
+      "test_cmd": "go test . ./middleware",
+      "baseline_passed_tests": 2401,
+      "baseline_ms": 3981
+    }
+  },
+  {
+    "pair_id": "P13",
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "ai": {
+      "repo": "labstack/echo",
+      "number": 3023,
+      "url": "https://github.com/labstack/echo/pull/3023",
+      "title": "perf(json): pooled-buffer JSON deserialize",
+      "author": "vishr",
+      "merged_at": "2026-06-22T16:44:54Z",
+      "merge_commit_sha": "cc07fa957464a7c288859083b3008ca970c68a6e",
+      "base_sha": "78c3d9543be665b4bb9ed5ece3ac829108e3efa5",
+      "head_sha": "270f040c3e546d5be2b2c0d4a0c03fd2ef4e71f0",
+      "prod_files": [
+        "json.go"
+      ],
+      "test_files": [
+        "bind_test.go",
+        "json_test.go",
+        "perf_bench_test.go"
+      ],
+      "prod_lines": 36,
+      "test_lines": 183,
+      "pkgs": [
+        "."
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "78c3d9543be665b4bb9ed5ece3ac829108e3efa5",
+      "eval_head": "cc07fa957464a7c288859083b3008ca970c68a6e",
+      "test_cmd": "go test .",
+      "baseline_passed_tests": 1541,
+      "baseline_ms": 4101
+    },
+    "human": {
+      "repo": "labstack/echo",
+      "number": 3113,
+      "url": "https://github.com/labstack/echo/pull/3113",
+      "title": "fix(router): keep escaped colon and parameter routes reachable",
+      "author": "wofiporia",
+      "merged_at": "2026-09-29T20:28:31Z",
+      "merge_commit_sha": "eadbef28df3b293a7e7b39977ac949c5907fa559",
+      "base_sha": "3d084be9022432c5a5257924c7d74bfc3444b456",
+      "head_sha": "6d858d48984fb0d1696a15034e589cc2e0af81b8",
+      "prod_files": [
+        "router.go"
+      ],
+      "test_files": [
+        "router_test.go"
+      ],
+      "prod_lines": 41,
+      "test_lines": 100,
+      "pkgs": [
+        "."
+      ],
+      "ai_marker": "",
+      "eval_base": "b59b347c95f78066152782c21e3c315088b49c79",
+      "eval_head": "eadbef28df3b293a7e7b39977ac949c5907fa559",
+      "test_cmd": "go test .",
+      "baseline_passed_tests": 1749,
+      "baseline_ms": 1935
+    }
+  },
+  {
+    "pair_id": "P14",
+    "repo": "d2lang/d2",
+    "stars": 26262,
+    "ai": {
+      "repo": "d2lang/d2",
+      "number": 3507,
+      "url": "https://github.com/d2lang/d2/pull/3507",
+      "title": "d2svg: show shape tooltips on tap and keyboard focus",
+      "author": "rasu1654",
+      "merged_at": "2026-12-20T15:11:22Z",
+      "merge_commit_sha": "6286a0176cf226be00556d1c887ea187ff987f29",
+      "base_sha": "aafc470e807e6fc5d97e1f2cfb93215601773cc1",
+      "head_sha": "6986dd56b7f76919b4e7c7ada08e89ec2d5478c1",
+      "prod_files": [
+        "d2renderers/d2svg/d2svg.go",
+        "d2renderers/d2svg/markdown.go"
+      ],
+      "test_files": [
+        "d2renderers/d2svg/tooltip_focus_test.go",
+        "d2renderers/d2svg/tooltip_wrap_test.go"
+      ],
+      "prod_lines": 248,
+      "test_lines": 328,
+      "pkgs": [
+        "./d2renderers/d2svg"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "aafc470e807e6fc5d97e1f2cfb93215601773cc1",
+      "eval_head": "6286a0176cf226be00556d1c887ea187ff987f29",
+      "test_cmd": "go test ./d2renderers/d2svg",
+      "baseline_passed_tests": 527,
+      "baseline_ms": 10515
+    },
+    "human": {
+      "repo": "d2lang/d2",
+      "number": 3480,
+      "url": "https://github.com/d2lang/d2/pull/3480",
+      "title": "Place parallel calls and their captions together in crowded grids",
+      "author": "alixander",
+      "merged_at": "2026-12-17T20:23:39Z",
+      "merge_commit_sha": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+      "base_sha": "8aa1d7fc1f87db39b904ffa1b0715f4ed6955014",
+      "head_sha": "0076528b528dfb76107d124a9fc5461308088406",
+      "prod_files": [
+        "internal/d2layouts/d2grid/diagonal_routes.go",
+        "internal/d2layouts/d2grid/loop_clearance.go",
+        "internal/d2layouts/d2grid/parallel_labels.go"
+      ],
+      "test_files": [
+        "d2lib/grid_approach_test.go",
+        "internal/d2layouts/d2grid/loop_clearance_test.go"
+      ],
+      "prod_lines": 256,
+      "test_lines": 109,
+      "pkgs": [
+        "./internal/d2layouts/d2grid"
+      ],
+      "ai_marker": "",
+      "eval_base": "8aa1d7fc1f87db39b904ffa1b0715f4ed6955014",
+      "eval_head": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+      "test_cmd": "go test ./internal/d2layouts/d2grid",
+      "baseline_passed_tests": 744,
+      "baseline_ms": 11734
+    }
+  },
+  {
+    "pair_id": "P15",
+    "repo": "d2lang/d2",
+    "stars": 26262,
+    "ai": {
+      "repo": "d2lang/d2",
+      "number": 3492,
+      "url": "https://github.com/d2lang/d2/pull/3492",
+      "title": "TALA: keep straight connections off the corners of shapes",
+      "author": "alixander",
+      "merged_at": "2026-12-19T17:58:20Z",
+      "merge_commit_sha": "fad28b7e58f72a41d28d083e5eb20e10772adcb9",
+      "base_sha": "bd6a54e80ec7ca7b0c90ecb2d6dd6552c09d4c80",
+      "head_sha": "b41bba97704797d245562a4f89ba205dab352b96",
+      "prod_files": [
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+        "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go"
+      ],
+      "test_files": [
+        "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+        "d2layouts/d2talalayout/nested_hierarchy_test.go"
+      ],
+      "prod_lines": 51,
+      "test_lines": 185,
+      "pkgs": [
+        "./d2layouts/d2talalayout/internal/routing"
+      ],
+      "ai_marker": "Generated with [Claude Code](https://claude.com/claude",
+      "eval_base": "bd6a54e80ec7ca7b0c90ecb2d6dd6552c09d4c80",
+      "eval_head": "fad28b7e58f72a41d28d083e5eb20e10772adcb9",
+      "test_cmd": "go test ./d2layouts/d2talalayout/internal/routing",
+      "baseline_passed_tests": 847,
+      "baseline_ms": 6533
+    },
+    "human": {
+      "repo": "d2lang/d2",
+      "number": 3084,
+      "url": "https://github.com/d2lang/d2/pull/3084",
+      "title": "d2ir: keep near keys of imported shapes pointing at the right shape",
+      "author": "Rajatendu1",
+      "merged_at": "2026-12-20T13:38:32Z",
+      "merge_commit_sha": "b78455820d949720f52a48f77e4ff2104c7f5c6a",
+      "base_sha": "ecc277887642c26edc1db0db220cb3848ca4fe7d",
+      "head_sha": "b8723fa0d59ad6e43ec9ac53da590a9f5a69bce6",
+      "prod_files": [
+        "d2ir/compile.go"
+      ],
+      "test_files": [
+        "d2compiler/compile_test.go"
+      ],
+      "prod_lines": 43,
+      "test_lines": 283,
+      "pkgs": [
+        "./d2ir"
+      ],
+      "ai_marker": "",
+      "eval_base": "7d2e85ffb6734cd85bd527b078dbe13fa9c6872c",
+      "eval_head": "b78455820d949720f52a48f77e4ff2104c7f5c6a",
+      "test_cmd": "go test ./d2ir",
+      "baseline_passed_tests": 808,
+      "baseline_ms": 2330
+    }
+  }
+]

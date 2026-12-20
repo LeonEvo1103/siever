@@ -1,0 +1,4758 @@
+[
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15734,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_slow(37923ms)",
+    "prod_lines": 28
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15782,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 56
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15781,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 86
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15766,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15765,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 65
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15787,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15747,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15737,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15788,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14275,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14274,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14276,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14279,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(24)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15785,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 39
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15776,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15773,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15745,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15771,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15772,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 39
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14264,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14265,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14252,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14268,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14246,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14272,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14267,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15748,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14234,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=19"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14263,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15770,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=10"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15774,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14260,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14251,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=23"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15751,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15740,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15741,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14253,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15736,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14247,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14248,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15733,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15732,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=7"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15729,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15715,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=56"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15680,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=14"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15723,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=14"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15718,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15717,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14242,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=7"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14241,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14236,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14233,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15711,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14239,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14238,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15708,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15703,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15697,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15688,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15687,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15695,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14232,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14235,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 15691,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14229,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14230,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "number": 14228,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4980,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4976,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4972,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4971,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=24"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4861,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4713,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4571,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4583,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4582,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4581,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4580,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gin-gonic/gin",
+    "number": 4579,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "junegunn/fzf",
+    "number": 4948,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "junegunn/fzf",
+    "number": 4812,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14564,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14545,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14278,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=32"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14286,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=18"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14317,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14305,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14304,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14139,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14046,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 40
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14119,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14099,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13947,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13945,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=12"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13942,
+    "group": "ai",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/server/service', './pkg/udp']' timed out after 45 seconds",
+    "prod_lines": 61
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13863,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 21
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13575,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 117
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14589,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14215,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14586,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14587,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14281,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14590,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12831,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 202
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12996,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 91
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12992,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/middlewares/ingressnginx/rewritetarget', './pkg/provider/kubernetes/",
+    "prod_lines": 87
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12905,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12986,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12667,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_pkgs=5"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12630,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/config/dynamic', './pkg/provider/kubernetes/ingress-nginx', './pkg/s",
+    "prod_lines": 73
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12534,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 33
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14489,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14481,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=5"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14431,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/server', './pkg/server/router/tcp', './pkg/tcp']' timed out after 45",
+    "prod_lines": 87
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14583,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=21"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14582,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14539,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(35823ms)",
+    "prod_lines": 165
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14581,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14580,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14532,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 83
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14579,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14578,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14574,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=12"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14565,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14572,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/server', './pkg/server/router/tcp', './pkg/tcp']' timed out after 45",
+    "prod_lines": 87
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14367,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14414,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 74
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14560,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14559,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14514,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 11998,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=12"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14102,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 13586,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14549,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 12714,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14492,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14537,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14518,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14533,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 160
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14519,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14510,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14511,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=14"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14509,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14508,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=13"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14507,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14504,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=9"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14506,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14505,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14502,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14497,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=8"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14496,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14468,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14495,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14464,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './pkg/observability/metrics']' timed out after 45 seconds",
+    "prod_lines": 45
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14480,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "traefik/traefik",
+    "number": 14198,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10285,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=14"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10244,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10211,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10163,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 27
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10014,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 10115,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 9632,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=10"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 9660,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 9621,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 9298,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "rclone/rclone",
+    "number": 8930,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15009,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 14616,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 14363,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 13786,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 13784,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 19
+  },
+  {
+    "repo": "cli/cli",
+    "number": 12581,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 13367,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 12836,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 12706,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 11989,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 11991,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 11536,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15389,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15377,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15372,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15339,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15365,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15108,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_pkgs=4"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15371,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15367,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15337,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15356,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15362,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15360,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15335,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15363,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15340,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15338,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15336,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15235,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=8"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15310,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=9"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15288,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15302,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15306,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15294,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15296,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15281,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15276,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15279,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15239,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15238,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(127)"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15232,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15223,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=28"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15213,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15205,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15193,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15194,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15203,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15206,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15178,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15196,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 13470,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 14455,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15175,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15173,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15172,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15159,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=340"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15157,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15152,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 16
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15100,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15149,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15071,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=744"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15145,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15141,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15144,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15143,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15142,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15140,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15117,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15094,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 9000,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_old"
+  },
+  {
+    "repo": "cli/cli",
+    "number": 15095,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "charmbracelet/bubbletea",
+    "number": 1767,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "charmbracelet/bubbletea",
+    "number": 1543,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7432,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7343,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7341,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7340,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=535"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7316,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 44
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7315,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=690"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7295,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5837,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5554,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5803,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5689,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5658,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=12"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5522,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5509,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 5507,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7649,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7609,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7637,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7582,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7596,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 24
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7593,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=9"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7623,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 36
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7639,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7459,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7636,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7650,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7641,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7612,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7627,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7281,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=8"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7548,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 4231,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7356,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7594,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(115)"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7591,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=7"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7579,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7488,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=8"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7489,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7519,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7545,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=27"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7583,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7564,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=15"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7599,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7535,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7544,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7511,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7492,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7539,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7588,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 78,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_old"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7456,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=16"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7498,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7364,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=22"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7429,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "number": 7507,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1381,
+    "group": "ai",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './src/croc']' timed out after 45 seconds",
+    "prod_lines": 24
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1150,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1125,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1110,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1015,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 1008,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "schollz/croc",
+    "number": 993,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5066,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5073,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5050,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5062,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5059,
+    "group": "ai",
+    "accepted": false,
+    "reason": "too_many_pkgs=4"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5042,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=9"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 3702,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=28"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4944,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4940,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4934,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4958,
+    "group": "ai",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './client']' timed out after 45 seconds",
+    "prod_lines": 246
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4952,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=13"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4941,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4933,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 71
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4947,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4945,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4925,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4937,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4936,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4928,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4927,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4815,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=12"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4893,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 17
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4895,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 39
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5078,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 51
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5077,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(36655ms)",
+    "prod_lines": 39
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5069,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=826"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5076,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 37
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5071,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 61
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5072,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=3"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5074,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5054,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 35
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5068,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5064,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 39
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5048,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 45
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5057,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5061,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 131
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5055,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5058,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5056,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5049,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=9"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5052,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5051,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5045,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5036,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 128
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5046,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5039,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5044,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5037,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(33991ms)",
+    "prod_lines": 54
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 5038,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4859,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4861,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(35336ms)",
+    "prod_lines": 22
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4864,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4867,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4865,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4869,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 38
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4871,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4870,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4872,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4878,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4881,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4877,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4873,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4876,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(32796ms)",
+    "prod_lines": 49
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4879,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4884,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4883,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4882,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=14"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4886,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4890,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4897,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './client']' timed out after 45 seconds",
+    "prod_lines": 16
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4900,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4899,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4903,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4902,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=3"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4907,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 15
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4909,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4911,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4912,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4914,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_pkgs=4"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4913,
+    "group": "human",
+    "accepted": false,
+    "reason": "verify_err:Command '['go', 'test', '-json', '-count=1', './client', './middleware/proxy']' timed out after 45 seconds",
+    "prod_lines": 15
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4887,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4916,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4917,
+    "group": "human",
+    "accepted": false,
+    "reason": "too_many_pkgs=4"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4860,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 25
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4919,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=18"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4918,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4920,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=9"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4922,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=15"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4921,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=16"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4924,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4923,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=23"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4930,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4932,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4939,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_slow(33804ms)",
+    "prod_lines": 61
+  },
+  {
+    "repo": "gofiber/fiber",
+    "number": 4943,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2321,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2253,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2248,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2218,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2215,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2177,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 2158,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "binwiederhier/ntfy",
+    "number": 1980,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3937,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3355,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 262
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2935,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2339,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2264,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2159,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 19
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2163,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2012,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2005,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1996,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1995,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1994,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1958,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2553"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1979,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1949,
+    "group": "ai",
+    "accepted": false,
+    "reason": "too_many_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1799,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=416"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1824,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1822,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1806,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1819,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1816,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1779,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1780,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1766,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1750,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1737,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1679,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=20"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1709,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 873,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1675,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1674,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1665,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 1475,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=896"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 118,
+    "group": "ai",
+    "accepted": false,
+    "reason": "too_old"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4067,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 34
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4163,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4167,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4143,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4131,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 38
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4150,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4101,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 147
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4148,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4118,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4126,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4120,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4112,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4013,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4072,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4074,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4073,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3910,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3859,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=612"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3958,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3986,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4021,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3961,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4017,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 2797,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=333"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3887,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3998,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 4000,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3999,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3997,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3969,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3970,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3971,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3996,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3727,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3972,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3564,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3505,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3511,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3512,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3544,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3616,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3618,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3825,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3829,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3860,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=7"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3903,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3901,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3902,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3904,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3867,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3830,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3897,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3898,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3900,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3840,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3894,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3889,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3888,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3843,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=458"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3598,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3719,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=1005"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3462,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3838,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3419,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=3"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3685,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=18"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3665,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=11"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3772,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3407,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3554,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=330"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3629,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3650,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 19
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "number": 3508,
+    "group": "human",
+    "accepted": false,
+    "reason": "bot_author"
+  },
+  {
+    "repo": "derailed/k9s",
+    "number": 4464,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "derailed/k9s",
+    "number": 4307,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 41
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5938,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 30
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5917,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=10"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5872,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5221,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5215,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5212,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5199,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5176,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "zeromicro/go-zero",
+    "number": 5178,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3181,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3274,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3243,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 85
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3239,
+    "group": "ai",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 148
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3238,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 63
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3145,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3062,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 144
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3027,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3024,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3023,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 36
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3228,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3254,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3269,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3279,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3266,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3273,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3281,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3275,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=10"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3283,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3262,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3276,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=5"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3250,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=12"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3184,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3215,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3256,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3261,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3210,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=5"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3260,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3213,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3209,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3271,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3270,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3252,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3251,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=9"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3249,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3247,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3246,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=8"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3245,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3244,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3231,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3211,
+    "group": "human",
+    "accepted": false,
+    "reason": "contains_ai_marker"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3201,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3200,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 27
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3197,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 85
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3198,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3196,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3190,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3185,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3199,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3191,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3189,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=3"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3188,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3186,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3229,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3230,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3227,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(16)"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3226,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=14"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3225,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 21
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3224,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 59
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3223,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(16)"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3222,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=14"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3221,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 21
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3220,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 63
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3205,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3204,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3203,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3202,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3194,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3193,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3192,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3135,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=3"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3149,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=4"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3138,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3152,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 26
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3165,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3164,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3163,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3161,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3117,
+    "group": "human",
+    "accepted": false,
+    "reason": "baseline_fail(rc=1)",
+    "prod_lines": 189
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3119,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3131,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 68
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3160,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=2"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3158,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(16)"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3157,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=13"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3156,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 27
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3155,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3141,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3139,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3140,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3133,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=396"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3132,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(297)"
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3087,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 84
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3113,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 41
+  },
+  {
+    "repo": "labstack/echo",
+    "number": 3130,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 29
+  },
+  {
+    "repo": "helm/helm",
+    "number": 33020,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 33019,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32807,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32521,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32463,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=9"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32439,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32056,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 32081,
+    "group": "ai",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 31952,
+    "group": "ai",
+    "accepted": false,
+    "reason": "missing_ai_marker"
+  },
+  {
+    "repo": "helm/helm",
+    "number": 31009,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5598,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=355"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5528,
+    "group": "ai",
+    "accepted": false,
+    "reason": "too_many_pkgs=4"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5474,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5456,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=491"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5473,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5472,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "trufflesecurity/trufflehog",
+    "number": 5354,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_lines=6"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3507,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 248
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3506,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3287,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3414,
+    "group": "ai",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3492,
+    "group": "ai",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 51
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3340,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3084,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 43
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3418,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=6"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3417,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 61
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3394,
+    "group": "human",
+    "accepted": false,
+    "reason": "no_test_files"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3503,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 78
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3501,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3500,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3499,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3498,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3420,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=0"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3497,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=307"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3496,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 227
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3495,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3494,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=16"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3491,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 134
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3490,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3487,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=11"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3486,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(18)"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3485,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 281
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3484,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3483,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=10"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3482,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_lines=310"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3481,
+    "group": "human",
+    "accepted": false,
+    "reason": "size_out_of_pair_range(112)"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3480,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 256
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3479,
+    "group": "human",
+    "accepted": false,
+    "reason": "prod_file_count=7"
+  },
+  {
+    "repo": "d2lang/d2",
+    "number": 3478,
+    "group": "human",
+    "accepted": true,
+    "reason": "ok",
+    "prod_lines": 166
+  }
+]
