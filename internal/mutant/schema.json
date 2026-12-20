@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutants"],
+  "properties": {
+    "mutants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "line_hint", "original", "mutated", "category", "severity", "title", "explanation"],
+        "properties": {
+          "file": {"type": "string"},
+          "line_hint": {"type": "integer"},
+          "original": {"type": "string"},
+          "mutated": {"type": "string"},
+          "category": {"type": "string"},
+          "severity": {"type": "string", "enum": ["medium", "high", "critical"]},
+          "title": {"type": "string"},
+          "explanation": {"type": "string"}
+        }
+      }
+    }
+  }
+}

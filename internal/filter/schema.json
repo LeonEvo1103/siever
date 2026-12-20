@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reviews"],
+  "properties": {
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "equivalent", "reason", "trigger", "missing_test"],
+        "properties": {
+          "id": {"type": "integer"},
+          "equivalent": {"type": "boolean"},
+          "reason": {"type": "string"},
+          "trigger": {"type": "string"},
+          "missing_test": {"type": "string"}
+        }
+      }
+    }
+  }
+}
