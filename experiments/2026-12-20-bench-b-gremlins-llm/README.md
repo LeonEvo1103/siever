@@ -4,36 +4,40 @@ Pre-registered in [`PREREGISTRATION.md`](PREREGISTRATION.md) (`4902b00`) before 
 
 - **Model & Reasoning**: `codex` / `gpt-6.3-astra` / `high` for every LLM call in both arms
 - **Red-Green Proof Gate**: Identical `internal/proof` (`edit`/`append`/`create`, `ProveRuns = 3`: 3/3 Green on clean HEAD + 3/3 Red on mutant)
+- **Errata / Standalone Survivor Correction**: Independent audit caught that `semver-B1` (`constraints.go:503:46`, `B20`, marked `LIVED` by `gremlins` without `-i`) is actually killed by `Masterminds/semver`'s existing test suite when run standalone (`go test .`). It has been **removed** from the valid Arm B counts below (4 completed repos: **8 vs 12**, Grade A **6 vs 9**, total **22**), and `tools/armb/prove.go` has been updated to enforce a mandatory standalone-survivor gate (`HEAD + mutant` must pass `go test -count=1` cleanly) before entering `--prove`.
 - **Worktree Bugfix Note**: `bmatcuk/doublestar` tests create a `0000` `testdata/nopermission` directory that initially failed `siever`'s worktree cleanup; fixed transparently in `983a1ef` (`makeWritable` before `git worktree remove --force`), then all 3 `doublestar` runs completed cleanly without altering the preregistered target.
 
 ## 1. Head-to-Head Summary (Arm A `siever` Run 1 vs Arm B `gremlins + LLM Top-K`)
 
-Every reported finding below was deduplicated (0 intra-arm duplicates after selection; 0 cross-arm overlap) and passed **3/3 Green + 3/3 Red** anti-flaky verification (`PROVEN`).
+Every reported finding below was deduplicated (0 intra-arm duplicates; 0 cross-arm overlap), verified to survive the existing test suite standalone, and passed **3/3 Green + 3/3 Red** anti-flaky verification (`PROVEN`).
 
-| Scope | Arm | Unique Proven | Blind Grade A | Blind Grade B | Blind Grade C | Semantic / Syntactic | Total Time (s) | Tokens (In / Out) |
-| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
-| **All 5 repos** | Arm A: `siever` (Run 1) | **10 / 10** | **7** (70.0%) | 3 | **0** | **10 / 0** | **677.1s** | 605,086 / 19,830 |
-| **All 5 repos** | Arm B: `gremlins` + LLM | **13 / 13** | **10** (76.9%) | 3 | **0** | **0 / 13** | 1,273.7s* | 538,420 / 5,517 |
-| **4 completed repos** (excl. `doublestar`) | Arm A: `siever` (Run 1) | 8 / 8 | 6 (75.0%) | 2 | 0 | 8 / 0 | 548.5s | 490,523 / 16,166 |
-| **4 completed repos** (excl. `doublestar`) | Arm B: `gremlins` + LLM | **13 / 13** | **10** (76.9%) | 3 | 0 | 0 / 13 | 673.7s | 538,420 / 5,517 |
+| Scope | Arm | Unique Proven | Blind Grade A | Blind Grade B | Blind Grade C | Total Time (s) | Tokens (In / Out) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **All 5 repos** | Arm A: `siever` (Run 1) | **10** | **7** (70.0%) | 3 | **0** | **677.1s** | 605,086 / 19,830 |
+| **All 5 repos** | Arm B: `gremlins` + LLM | **12**† | **9** (75.0%) | 3 | **0** | 1,273.7s* | 538,420 / 5,517 |
+| **4 completed repos** (excl. `doublestar`) | Arm A: `siever` (Run 1) | **8** | **6** (75.0%) | 2 | **0** | 548.5s | 490,523 / 16,166 |
+| **4 completed repos** (excl. `doublestar`) | Arm B: `gremlins` + LLM | **12**† | **9** (75.0%) | 3 | **0** | 673.7s | 538,420 / 5,517 |
 
-*\*Arm B total time includes `doublestar`'s 600.0s `gremlins` timeout (stopped at 93/230 mutants on backtracking loops in `match.go`).*
+*†Excludes `semver-B1` (`constraints.go:503:46`, false `LIVED` killed by existing tests). Total valid proven findings across both arms = **22** (10 + 12).*
+*\*On `doublestar`, `gremlins` timed out at 600.0s after 93/230 mutants (`raw/gremlins/doublestar.log`); **9 `LIVED` mutants were emitted before timeout and are NOT counted** (because no final JSON was produced within the 600s cap), so `doublestar` Arm B is `timed out (9 pre-timeout LIVED uncounted)`, NOT "0 output".*
+
+> **Note on `semantic` / `syntactic` tags**: In `blind/blind_grades.json` and `analysis.json`, the blind grader tagged Arm A 10/10 `semantic` and Arm B 12/12 `syntactic`. Because those labels are defined by the grader prompt, they are recorded as descriptive metadata only and **not used as a conclusion**.
 
 ### Per-Repository Breakdown
 
-| Repo | Arm A `siever` Run 1 (Proven / A / B / C) | Arm A Time | Arm B `gremlins` + LLM (Lived → Sel → Proven / A / B / C) | Arm B Time (Scan + Sel + Prove) |
+| Repo | Arm A `siever` Run 1 (Proven / A / B / C) | Arm A Time | Arm B `gremlins` + LLM (Lived → Valid Proven / A / B / C) | Arm B Time (Scan + Sel + Prove) |
 | --- | --- | ---: | --- | ---: |
-| `sony/gobreaker` | **2** (2A, 0B, 0C) | 139.1s | 3 → 0 → **0** | 68.7s (58.3 + 10.4 + 0) |
-| `Masterminds/semver` | 1 (0A, 1B, 0C) | 147.0s | 24 → 6 → **6** (4A, 2B, 0C) | 287.8s (151.2 + 33.6 + 103.0) |
-| `golang-jwt/jwt` | 4 (3A, 1B, 0C) | 161.9s | 8 → 5 → **5** (4A, 1B, 0C) | 202.0s (79.3 + 29.0 + 93.7) |
-| `bmatcuk/doublestar` | **2** (1A, 1B, 0C) | 128.6s | **TIMEOUT 600s** (93/230) | 600.0s |
-| `spf13/cast` | 1 (1A, 0B, 0C) | 100.5s | 10 → 2 → **2** (2A, 0B, 0C) | 115.2s (63.2 + 23.2 + 28.9) |
+| `sony/gobreaker` | **2** (2A, 0B, 0C) | 139.1s | 3 → **0** (all 3 filtered) | 68.7s (58.3 + 10.4 + 0) |
+| `Masterminds/semver` | 1 (0A, 1B, 0C) | 147.0s | 24 → **5** (3A, 2B, 0C)† | 287.8s (151.2 + 33.6 + 103.0) |
+| `golang-jwt/jwt` | 4 (3A, 1B, 0C) | 161.9s | 8 → **5** (4A, 1B, 0C) | 202.0s (79.3 + 29.0 + 93.7) |
+| `bmatcuk/doublestar` | **2** (1A, 1B, 0C) | 128.6s | **TIMEOUT 600s** (93/230; 9 `LIVED` pre-timeout uncounted) | 600.0s |
+| `spf13/cast` | 1 (1A, 0B, 0C) | 100.5s | 10 → **2** (2A, 0B, 0C) | 115.2s (63.2 + 23.2 + 28.9) |
 
-## 2. Cross-Arm Overlap & Orthogonality
+## 2. Cross-Arm Overlap
 
-- **Arm A (`siever` Run 1) vs Arm B (`gremlins` + LLM) overlap**: **`0 / 23` (0.0%)** — completely disjoint sets of proven bugs.
-- **Could `gremlins` even generate `siever` Run 1's mutations?** Checked programmatically against all mutations in `raw/gremlins/*.json` (any status): **`0 / 8`** on the 4 completed repos were generated by `gremlins`.
-- **Upgraded `--prove` (`op: "edit"` + `ProveRuns = 3`)**: `op: "edit"` fired 5 times in Arm B (`semver` #3/#4, `jwt` #1/#2/#3), tightening existing assertions cleanly with 3/3 Green + 3/3 Red verification. Across all 15 `siever` runs + 4 Arm B runs, 43/44 survivors proved cleanly (`cast` Run 3 #5 `time.go:38` was cleanly `REJECTED`).
+- **Arm A (`siever` Run 1) vs Arm B (`gremlins` + LLM) overlap**: **`0 / 22` (0.0%)** — disjoint proven gaps.
+- **Programmatic check against `raw/gremlins/*.json`**: On the 4 completed repos, **`0 / 8`** of `siever` Run 1's proven mutations were generated by `gremlins` in any status.
+- **Upgraded `--prove` (`op: "edit"` + `ProveRuns = 3`)**: `op: "edit"` triggered 5 times in Arm B (`semver` #3/#4, `jwt` #1/#2/#3) and passed 3/3 Green + 3/3 Red.
 
 ## 3. `siever` 3-Run Repeatability (`run1`, `run2`, `run3`)
 
@@ -48,16 +52,6 @@ Every reported finding below was deduplicated (0 intra-arm duplicates after sele
 
 ## 4. Honest Conclusions
 
-1. **On Go repos where `gremlins` completes, `gremlins + same-model LLM top-K + our --prove` beats pure `siever` (Run 1) on proven count (13 vs 8; Grade A: 10 vs 6)** with fewer output tokens — especially on large operator-dense files (`semver`: 6 vs 1).
-2. **`siever` wins cleanly on semantic bug classes `gremlins` cannot generate (`0/8` overlap) and on backtracking/loop-heavy code where exhaustive AST tools time out** (`gobreaker`: 2A vs 0; `doublestar`: 2–3 proven in ~2.2 min vs 600s timeout).
-3. **Zero overlap (`0/23`) + zero noise (`0/23` Grade C) points to a clear architectural takeaway**: the two approaches are strictly complementary, and `siever`'s real differentiator is its **3× Green/Red `--prove` engine + cross-language semantic mutation**, which could optionally pair with lightweight deterministic operators in the future.
-
-## Raw Artifacts in This Directory
-
-- `manifest.json`, `PREREGISTRATION.md` — locked pre-run specification
-- `raw/gremlins/` — full `gremlins` JSON, diff logs, and timing metadata
-- `raw/armb/` — Arm B top-K selections, token/time telemetry, and 3× Red-Green proof diffs
-- `raw/siever/` — all 15 `siever` JSON reports (`run1..run3` × 5 repos) and logs
-- `blind/` — anonymized `blind_pool.md`, `blind_key.json`, `blind_grades.json`, and grader log
-- `analysis.json` — deterministic recomputation of all tables above
-- `tools/armb/` — Arm B harness reusing `siever/internal/proof` and `siever/internal/provider`
+1. **On the 4 Go repos where `gremlins` completed under 600s, `gremlins + same-model LLM top-K + our --prove` outperformed `siever` (Run 1) on valid proven count (12 vs 8; Grade A: 9 vs 6)** with fewer output tokens, especially on `Masterminds/semver` (5 vs 1).
+2. **`siever` found 8 proven gaps on those 4 repos that `gremlins` did not generate (`0/8` overlap), including `sony/gobreaker` (2A vs 0), and completed `doublestar` in 129s (2 proven) where `gremlins` hit the 600s cap after 93/230 mutants (9 pre-timeout `LIVED` uncounted).**
+3. **Standalone survivor verification is mandatory for any external mutation source**: `gremlins`'s test-selection optimization produced at least one false `LIVED` (`semver` `constraints.go:503:46`) that failed full `go test .`.

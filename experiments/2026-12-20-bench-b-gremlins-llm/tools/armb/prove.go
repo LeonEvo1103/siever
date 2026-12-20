@@ -106,6 +106,8 @@ func proveCandidate(
 	}
 	var mutDiff string
 	var targetedTests []mutant.Excerpt
+	var killedStandalone *proof.Proof
+	standaloneCmd := strings.Replace(testCmd, "go test", "go test -count=1", 1)
 	err = repo.WithTree(ctx, func(dir string) error {
 		targetedTests = targetedCompanions(dir, src, cand.Line)
 		if err := src.Write(dir, replacement); err != nil {
@@ -113,10 +115,27 @@ func proveCandidate(
 		}
 		var err error
 		mutDiff, err = gitutil.Diff(ctx, dir, src.Path)
-		return err
+		if err != nil {
+			return err
+		}
+		// Mandatory standalone survivor verification: the mutant MUST pass the
+		// existing test suite cleanly on HEAD before entering --prove.
+		sctx, scancel := context.WithTimeout(ctx, 60*time.Second)
+		slog, serr := process.Observe(sctx, dir, standaloneCmd, nil)
+		scancel()
+		if serr != nil {
+			killedStandalone = &proof.Proof{
+				Status: proof.Rejected,
+				Detail: "killed by existing tests on standalone verification:\n" + slog,
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return "", nil, err
+	}
+	if killedStandalone != nil {
+		return mutDiff, killedStandalone, nil
 	}
 	if len(targetedTests) == 0 {
 		targetedTests = fallbackTests

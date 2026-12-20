@@ -5,18 +5,14 @@
       "proven": 10,
       "A": 7,
       "B": 3,
-      "C": 0,
-      "semantic": 10,
-      "syntactic": 0
+      "C": 0
     },
     "gremlins_llm": {
-      "n": 13,
-      "proven": 13,
-      "A": 10,
+      "n": 12,
+      "proven": 12,
+      "A": 9,
       "B": 3,
-      "C": 0,
-      "semantic": 0,
-      "syntactic": 13
+      "C": 0
     }
   },
   "unblinded_4completed": {
@@ -25,18 +21,14 @@
       "proven": 8,
       "A": 6,
       "B": 2,
-      "C": 0,
-      "semantic": 8,
-      "syntactic": 0
+      "C": 0
     },
     "gremlins_llm": {
-      "n": 13,
-      "proven": 13,
-      "A": 10,
+      "n": 12,
+      "proven": 12,
+      "A": 9,
       "B": 3,
-      "C": 0,
-      "semantic": 0,
-      "syntactic": 13
+      "C": 0
     }
   },
   "per_repo": {
@@ -46,18 +38,14 @@
         "proven": 2,
         "A": 2,
         "B": 0,
-        "C": 0,
-        "semantic": 2,
-        "syntactic": 0
+        "C": 0
       },
       "gremlins_llm": {
         "n": 0,
         "proven": 0,
         "A": 0,
         "B": 0,
-        "C": 0,
-        "semantic": 0,
-        "syntactic": 0
+        "C": 0
       }
     },
     "semver": {
@@ -66,18 +54,14 @@
         "proven": 1,
         "A": 0,
         "B": 1,
-        "C": 0,
-        "semantic": 1,
-        "syntactic": 0
+        "C": 0
       },
       "gremlins_llm": {
-        "n": 6,
-        "proven": 6,
-        "A": 4,
+        "n": 5,
+        "proven": 5,
+        "A": 3,
         "B": 2,
-        "C": 0,
-        "semantic": 0,
-        "syntactic": 6
+        "C": 0
       }
     },
     "jwt": {
@@ -86,18 +70,14 @@
         "proven": 4,
         "A": 3,
         "B": 1,
-        "C": 0,
-        "semantic": 4,
-        "syntactic": 0
+        "C": 0
       },
       "gremlins_llm": {
         "n": 5,
         "proven": 5,
         "A": 4,
         "B": 1,
-        "C": 0,
-        "semantic": 0,
-        "syntactic": 5
+        "C": 0
       }
     },
     "doublestar": {
@@ -106,18 +86,14 @@
         "proven": 2,
         "A": 1,
         "B": 1,
-        "C": 0,
-        "semantic": 2,
-        "syntactic": 0
+        "C": 0
       },
       "gremlins_llm": {
         "n": 0,
         "proven": 0,
         "A": 0,
         "B": 0,
-        "C": 0,
-        "semantic": 0,
-        "syntactic": 0
+        "C": 0
       }
     },
     "cast": {
@@ -126,18 +102,14 @@
         "proven": 1,
         "A": 1,
         "B": 0,
-        "C": 0,
-        "semantic": 1,
-        "syntactic": 0
+        "C": 0
       },
       "gremlins_llm": {
         "n": 2,
         "proven": 2,
         "A": 2,
         "B": 0,
-        "C": 0,
-        "semantic": 0,
-        "syntactic": 2
+        "C": 0
       }
     }
   },
@@ -808,19 +780,6 @@
         "rationale": "\u8865\u4e01\u7248\u672c\u4e3a\u901a\u914d\u7b26\u4e14\u4ec5\u5019\u9009\u7248\u672c\u542b\u9884\u53d1\u5e03\u6807\u8bc6\u65f6\uff0c\u53ef\u80fd\u8df3\u8fc7\u5fc5\u8981\u7684\u9884\u53d1\u5e03\u6bd4\u8f83\uff0c\u5f71\u54cd\u7279\u5b9a\u7ec4\u5408\u4e0b\u7684\u4e0d\u7b49\u7ea6\u675f\u3002"
       },
       {
-        "blind_id": "B20",
-        "arm": "gremlins_llm",
-        "repo_id": "semver",
-        "repo": "Masterminds/semver",
-        "file": "constraints.go",
-        "line": 503,
-        "orig_id": "B:semver:#1:constraints.go:constraintTilde:INVERT_LOGICAL#4",
-        "proof_status": "PROVEN",
-        "grade": "A",
-        "mutation_kind": "syntactic",
-        "rationale": "\u903b\u8f91\u8fd0\u7b97\u7b26\u53ca\u5176\u4f18\u5148\u7ea7\u4f7f\u7279\u6b8a\u653e\u884c\u6761\u4ef6\u5927\u5e45\u6269\u5927\uff0c~1.2.0 \u7b49\u5e38\u89c1\u7ea6\u675f\u53ef\u80fd\u63a5\u53d7\u8d85\u51fa\u5141\u8bb8\u8303\u56f4\u7684\u7248\u672c\u3002"
-      },
-      {
         "blind_id": "B21",
         "arm": "gremlins_llm",
         "repo_id": "jwt",
@@ -834,5 +793,23 @@
         "rationale": "\u5355\u4e2a\u7a7a\u53d7\u4f17\u4e0d\u518d\u6309\u7f3a\u5931\u5904\u7406\uff0c\u800c\u9996\u9879\u4e3a\u7a7a\u7684\u591a\u53d7\u4f17\u5217\u8868\u53ef\u80fd\u88ab\u6574\u4f53\u5224\u4e3a\u7f3a\u5931\uff0c\u5f71\u54cd\u5305\u542b\u7a7a\u5b57\u7b26\u4e32\u7684\u7279\u6b8a\u8f93\u5165\u3002"
       }
     ]
-  }
+  },
+  "excluded_invalid": [
+    {
+      "blind_id": "B20",
+      "arm": "gremlins_llm",
+      "repo_id": "semver",
+      "repo": "Masterminds/semver",
+      "file": "constraints.go",
+      "line": 503,
+      "orig_id": "B:semver:#1:constraints.go:constraintTilde:INVERT_LOGICAL#4",
+      "proof_status": "PROVEN",
+      "grade": "A",
+      "mutation_kind": "syntactic",
+      "rationale": "\u903b\u8f91\u8fd0\u7b97\u7b26\u53ca\u5176\u4f18\u5148\u7ea7\u4f7f\u7279\u6b8a\u653e\u884c\u6761\u4ef6\u5927\u5e45\u6269\u5927\uff0c~1.2.0 \u7b49\u5e38\u89c1\u7ea6\u675f\u53ef\u80fd\u63a5\u53d7\u8d85\u51fa\u5141\u8bb8\u8303\u56f4\u7684\u7248\u672c\u3002",
+      "exclude_reason": "false LIVED from gremlins: killed by existing Masterminds/semver test suite when run standalone"
+    }
+  ],
+  "doublestar_gremlins_note": "Timed out at 600s after 93/230 mutants with 9 LIVED mutants printed before timeout (not counted because no final JSON was emitted within cap).",
+  "label_note": "mutation_kind (semantic/syntactic) in blind_grades.json was defined by the grader prompt and is not used as a conclusion."
 }
