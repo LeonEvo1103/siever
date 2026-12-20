@@ -1,0 +1,141 @@
+{
+  "head": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "mux.go",
+    "route.go"
+  ],
+  "test_cmd": "go test -count=1 .",
+  "build_cmd": "go test -run=^$ ./...",
+  "baseline_ms": 775,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "route.go",
+      "line_hint": 58,
+      "original": "\t\t\t\tmatchErr = ErrMethodMismatch\n\t\t\t\tcontinue",
+      "mutated": "\t\t\t\tmatchErr = ErrMethodMismatch\n\t\t\t\tbreak",
+      "category": "control_flow",
+      "severity": "high",
+      "title": "HTTP 方法不匹配时提前终止路由检查",
+      "explanation": "当 Methods 在 Path 之前注册时，方法不匹配会直接终止检查，后续路径条件无法排除无关路由。访问不存在的路径可能错误返回 405，而预期为 404。",
+      "line": 58,
+      "outcome": "SURVIVED",
+      "duration_ms": 1410,
+      "diff": "diff --git a/route.go b/route.go\nindex d10401e..7e10a3b 100644\n--- a/route.go\n+++ b/route.go\n@@ -57,5 +57,5 @@ func (r *Route) Match(req *http.Request, match *RouteMatch) bool {\n \t\t\tif _, ok := m.(methodMatcher); ok {\n \t\t\t\tmatchErr = ErrMethodMismatch\n-\t\t\t\tcontinue\n+\t\t\t\tbreak\n \t\t\t}\n \n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "原代码在方法不匹配后继续检查其他匹配器。如果后续路径也不匹配，则不会保留方法错误。补丁提前退出循环，导致路径不匹配的请求也可能返回 405。",
+        "trigger": "仅注册 r.Methods(\"POST\").Path(\"/users\").HandlerFunc(handler)，发送 GET /other。",
+        "missing_test": "通过 ServeHTTP 处理该请求，断言响应状态码为 404。补丁会返回 405。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "mux.go",
+      "line_hint": 317,
+      "original": "\tr.routes = append(r.routes, route)",
+      "mutated": "\tr.routes = append([]*Route{route}, r.routes...)",
+      "category": "ordering",
+      "severity": "high",
+      "title": "新注册的路由错误获得最高匹配优先级",
+      "explanation": "路由匹配顺序被反转。先注册 /products/special，再注册 /products/{id} 时，访问 /products/special 会进入通用商品处理器，专用业务逻辑无法执行。",
+      "line": 317,
+      "outcome": "KILLED",
+      "duration_ms": 1650,
+      "diff": "diff --git a/mux.go b/mux.go\nindex eaff897..0a5d17c 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -315,5 +315,5 @@ func (r *Router) NewRoute() *Route {\n \t// initialize a route with a copy of the parent router's configuration\n \troute := &Route{routeConf: copyRouteConf(r.routeConf), namedRoutes: r.namedRoutes}\n-\tr.routes = append(r.routes, route)\n+\tr.routes = append([]*Route{route}, r.routes...)\n \treturn route\n }\n",
+      "detail": "exit status 1\n--- FAIL: TestCORSMethodMiddleware (0.00s)\n    --- FAIL: TestCORSMethodMiddleware/sets_on_non_OPTIONS (0.00s)\n        middleware_test.go:573: Expected Access-Control-Allow-Methods to equal GET,PUT,PATCH,OPTIONS but got OPTIONS,GET,PUT,PATCH\n    --- FAIL: TestCORSMethodMiddleware/sets_without_preflight_headers (0.00s)\n        middleware_test.go:573: Expected Access-Control-Allow-Methods to equal GET,PUT,PATCH,OPTIONS but got OPTIONS,GET,PUT,PATCH\n    --- FAIL: TestCORSMethodMiddleware/sets_header_on_valid_preflight (0.00s)\n        middleware_test.go:573: Expected Access-Control-Allow-Methods to equal GET,PUT,PATCH,OPTIONS but got OPTIONS,GET,PUT,PATCH\n    --- FAIL: TestCORSMethodMiddleware/does_not_set_methods_from_unmatching_routes (0.00s)\n        middleware_test.go:573: Expected Access-Control-Allow-Methods to equal GET,PUT,PATCH,OPTIONS but got OPTIONS,GET,PUT,PATCH\n--- FAIL: TestWalkSingleDepth (0.00s)\n    mux_test.go:1610: Expected \"/g\" at i = 0; got \"/a\"\n    mux_test.go:1610: Expected \"/o\" at i = 1; got \"/r\"\n    mux_test.go:1607: Expected depth of 0 at i = 2; got \"1\"\n    mux_test.go:1610: Expected \"/r\" at i = 2; got \"/l\"\n    mux_test.go:1610: Expected \"/i\" at i = 3; got \"/l\"\n    mux_test.go:1610: Expected \"/l\" at i = 4; got \"/i\"\n    mux_test.go:1607: Expected depth of 1 at i = 5; got \"0\"\n    mux_test.go:1610: Expected \"/l\" at i = 5; got \"/o\"\n    mux_test.go:1610: Expected \"/a\" at i = 6; got \"/g\"\n--- FAIL: TestSubrouterHeader (0.00s)\n    mux_test.go:2091: Expecting func1 handler, got func2\n    mux_test.go:2096: Expecting \"func1 response\"\n--- FAIL: TestMultipleDefinitionOfSamePathWithDifferentMethods (0.00s)\n    --- FAIL: TestMultipleDefinitionOfSamePathWithDifferentMethods/Get_Method_with_invalid_query_value_should_not_match (0.00s)\n        mux_test.go:2166: Should have ErrNotFound error. Found: method is not allowed\n--- FAIL: TestMethodsSubrouterPathPrefix (0.00s)\n    --- FAIL: TestMethodsSubrouterPathPrefix/match_first_POST_handler (0.00s)\n        mux_test.go:2580: (match first POST handler) Expected \"POST\" handler to be called, but \"POST2\" handler was called\n--- FAIL: TestMethodsSubrouterSubrouter (0.00s)\n    --- FAIL: TestMethodsSubrouterSubrouter/match_first_POST_handler (0.00s)\n        mux_test.go:2580: (match first POST handler) Expected \"POST\" handler to be called, but \"POST2\" handler was called\n--- FAIL: ExampleCORSMethodMiddleware (0.00s)\ngot:\nOPTIONS,GET,PUT,PATCH\nhttp://example.com\nwant:\nGET,PUT,PATCH,OPTIONS\nhttp://example.com\nFAIL\nFAIL\tgithub.com/gorilla/mux\t0.219s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "mux.go",
+      "line_hint": 413,
+      "original": "\t\tif err == SkipRouter {\n\t\t\tcontinue\n\t\t}",
+      "mutated": "\t\tif err == SkipRouter {\n\t\t\treturn nil\n\t\t}",
+      "category": "control_flow",
+      "severity": "medium",
+      "title": "跳过单个子路由时错误结束当前层遍历",
+      "explanation": "Walk 回调返回 SkipRouter 后，当前层剩余的兄弟路由也会被跳过。依赖遍历生成的接口文档或路由清单将缺少部分记录，同时调用方仍收到成功结果。",
+      "line": 413,
+      "outcome": "KILLED",
+      "duration_ms": 1912,
+      "diff": "diff --git a/mux.go b/mux.go\nindex eaff897..fd72c72 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -412,5 +412,5 @@ func (r *Router) walk(walkFn WalkFunc, ancestors []*Route) error {\n \t\terr := walkFn(t, r, ancestors)\n \t\tif err == SkipRouter {\n-\t\t\tcontinue\n+\t\t\treturn nil\n \t\t}\n \t\tif err != nil {\n",
+      "detail": "exit status 1\n--- FAIL: TestWalkSingleDepth (0.00s)\n    mux_test.go:1619: Expected 7 routes, found 2\nFAIL\nFAIL\tgithub.com/gorilla/mux\t0.745s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "mux.go",
+      "line_hint": 507,
+      "original": "\tif len(vars) > 0 {\n\t\tctx = context.WithValue(ctx, varsKey, vars)\n\t}",
+      "mutated": "\tif len(vars) > 1 {\n\t\tctx = context.WithValue(ctx, varsKey, vars)\n\t}",
+      "category": "boundary",
+      "severity": "high",
+      "title": "仅包含一个变量的路由丢失请求参数",
+      "explanation": "默认上下文配置下，/products/{id} 等只有一个变量的路由仍能匹配，但处理器通过 mux.Vars 读取不到该变量。包含两个及以上变量的路由仍正常工作。",
+      "line": 507,
+      "outcome": "KILLED",
+      "duration_ms": 2199,
+      "diff": "diff --git a/mux.go b/mux.go\nindex eaff897..a91a120 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -505,5 +505,5 @@ func requestWithVars(r *http.Request, vars map[string]string) *http.Request {\n func requestWithRouteAndVars(r *http.Request, route *Route, vars map[string]string) *http.Request {\n \tctx := context.WithValue(r.Context(), routeKey, route)\n-\tif len(vars) > 0 {\n+\tif len(vars) > 1 {\n \t\tctx = context.WithValue(ctx, varsKey, vars)\n \t}\n",
+      "detail": "exit status 1\n--- FAIL: TestContextMiddleware (0.00s)\n    mux_test.go:2975: Expected foo var to be set\n--- FAIL: TestPopulateContext (0.00s)\n    --- FAIL: TestPopulateContext/populated_vars (0.00s)\n        mux_test.go:3081: wantVar=\"foo\", got=\"\"\nFAIL\nFAIL\tgithub.com/gorilla/mux\t0.499s\nFAIL"
+    },
+    {
+      "id": 5,
+      "file": "route.go",
+      "line_hint": 535,
+      "original": "\t\t\treturn f(old(m))",
+      "mutated": "\t\t\treturn old(f(m))",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "多个 URL 变量转换函数的执行顺序颠倒",
+      "explanation": "后注册的 BuildVarsFunc 会先执行。如果第一个函数负责规范化商品编号，第二个函数根据规范化编号生成路径变量，第二个函数将读取未经处理的原始编号，导致生成错误的商品链接。",
+      "line": 535,
+      "outcome": "SURVIVED",
+      "duration_ms": 2192,
+      "diff": "diff --git a/route.go b/route.go\nindex d10401e..40809e8 100644\n--- a/route.go\n+++ b/route.go\n@@ -533,5 +533,5 @@ func (r *Route) BuildVarsFunc(f BuildVarsFunc) *Route {\n \t\told := r.buildVarsFunc\n \t\tr.buildVarsFunc = func(m map[string]string) map[string]string {\n-\t\t\treturn f(old(m))\n+\t\t\treturn old(f(m))\n \t\t}\n \t} else {\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "两个 BuildVarsFunc 的组合顺序被颠倒。对于不满足交换律的变量转换，生成的 URL 会不同。",
+        "trigger": "注册路径 /{id}，依次注册两个 BuildVarsFunc，第一个将 id 追加字符串 A，第二个将 id 追加字符串 B，均返回修改后的 map。调用 URL(\"id\", \"x\")。",
+        "missing_test": "断言 err == nil 且生成的 URL.Path == \"/xAB\"。补丁会生成 \"/xBA\"。"
+      }
+    },
+    {
+      "id": 6,
+      "file": "route.go",
+      "line_hint": 632,
+      "original": "\t\tif query, err = q.url(values); err != nil {\n\t\t\treturn nil, err\n\t\t}",
+      "mutated": "\t\tif query, err = q.url(values); err != nil {\n\t\t\tcontinue\n\t\t}",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "构建 URL 时静默丢弃生成失败的查询参数",
+      "explanation": "缺少必需的查询变量或变量值不符合约束时，URL 构建会跳过对应参数并返回成功。调用方得到的链接缺少必要的筛选条件，可能无法匹配原路由或展示错误的数据范围。",
+      "line": 632,
+      "outcome": "SURVIVED",
+      "duration_ms": 2221,
+      "diff": "diff --git a/route.go b/route.go\nindex d10401e..ab4e284 100644\n--- a/route.go\n+++ b/route.go\n@@ -631,5 +631,5 @@ func (r *Route) URL(pairs ...string) (*url.URL, error) {\n \t\tvar query string\n \t\tif query, err = q.url(values); err != nil {\n-\t\t\treturn nil, err\n+\t\t\tcontinue\n \t\t}\n \t\tqueries = append(queries, query)\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "原代码在查询参数构建失败时立即返回错误。补丁忽略该错误并跳过对应查询参数，最终可能返回缺少必需参数的 URL 和 nil 错误。",
+        "trigger": "创建路由 NewRouter().Path(\"/search\").Queries(\"q\", \"{term}\")，调用 URL()，不提供 term。",
+        "missing_test": "断言返回的 URL 为 nil 且 err != nil。补丁会返回路径为 /search、RawQuery 为空的 URL，且 err == nil。"
+      }
+    }
+  ]
+}

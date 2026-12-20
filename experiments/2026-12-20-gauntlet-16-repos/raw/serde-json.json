@@ -1,0 +1,141 @@
+{
+  "head": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "src/de.rs",
+    "src/number.rs"
+  ],
+  "test_cmd": "cargo test --test test --test stream --test map --test lexical --test debug --test regression",
+  "build_cmd": "cargo test --no-run --test test --test stream --test map --test lexical --test debug --test regression",
+  "baseline_ms": 10680,
+  "timeout_ms": 53402,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "src/de.rs",
+      "line_hint": 146,
+      "original": "    pub fn end(&mut self) -> Result<()> {\n        match tri!(self.parse_whitespace()) {",
+      "mutated": "    pub fn end(&mut self) -> Result<()> {\n        match self.parse_whitespace().unwrap_or(None) {",
+      "category": "错误处理",
+      "severity": "high",
+      "title": "将输入结束检查时的读取错误视为正常结束",
+      "explanation": "当读取器成功提供一个完整 JSON 值，随后在检查剩余输入时发生 I/O 错误，反序列化仍会返回成功。调用方无法发现输入流读取失败。",
+      "line": 146,
+      "outcome": "SURVIVED",
+      "duration_ms": 18112,
+      "diff": "diff --git a/src/de.rs b/src/de.rs\nindex 835bb56..72fabb1 100644\n--- a/src/de.rs\n+++ b/src/de.rs\n@@ -145,5 +145,5 @@ impl<'de, R: Read<'de>> Deserializer<R> {\n     /// only has trailing whitespace.\n     pub fn end(&mut self) -> Result<()> {\n-        match tri!(self.parse_whitespace()) {\n+        match self.parse_whitespace().unwrap_or(None) {\n             Some(_) => Err(self.peek_error(ErrorCode::TrailingCharacters)),\n             None => Ok(()),\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "unwrap_or(None) 会将检查尾部空白时发生的 I/O 错误视为正常 EOF，导致原本应失败的反序列化返回成功。",
+        "trigger": "使用自定义 std::io::Read，依次提供字节 true，随后返回 ErrorKind::Other，通过 serde_json::from_reader::<_, bool> 解析。",
+        "missing_test": "断言解析结果为 Err 且 err.is_io() 为 true。补丁会返回 Ok(true)。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "src/de.rs",
+      "line_hint": 351,
+      "original": "        let val = self.deserialize_number(visitor);\n        self.single_precision = false;\n        val",
+      "mutated": "        self.deserialize_number(visitor)",
+      "category": "状态恢复",
+      "severity": "high",
+      "title": "解析 f32 后未恢复双精度模式",
+      "explanation": "启用 float_roundtrip 时，解析 f32 后会持续使用单精度模式。将 [1.0,16777217.0] 解析为 (f32, f64) 时，第二个值会被舍入为 16777216.0，造成静默精度损失。",
+      "line": 351,
+      "outcome": "SURVIVED",
+      "duration_ms": 17356,
+      "diff": "diff --git a/src/de.rs b/src/de.rs\nindex 835bb56..b169ab3 100644\n--- a/src/de.rs\n+++ b/src/de.rs\n@@ -349,7 +349,5 @@ impl<'de, R: Read<'de>> Deserializer<R> {\n     {\n         self.single_precision = true;\n-        let val = self.deserialize_number(visitor);\n-        self.single_precision = false;\n-        val\n+        self.deserialize_number(visitor)\n     }\n \n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "启用 float_roundtrip 后，解析 f32 结束时未重置 single_precision，导致同一反序列化器后续解析 f64 时仍使用 f32 精度。",
+        "trigger": "启用 float_roundtrip，调用 serde_json::from_str::<(f32, f64)>(\"[0.0,16777217.0]\")。",
+        "missing_test": "断言解析成功且元组第二个元素等于 16777217.0_f64。补丁会将其舍入为 16777216.0。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "src/de.rs",
+      "line_hint": 452,
+      "original": "                    if next != *expected {",
+      "mutated": "                    if !next.eq_ignore_ascii_case(expected) {",
+      "category": "语法校验",
+      "severity": "medium",
+      "title": "错误接受大小写混合的 JSON 字面量",
+      "explanation": "字面量首字符之后的匹配变为忽略大小写，导致 tRUE、fAlse 和 nULL 等非法输入被接受，破坏严格 JSON 校验的一致性。",
+      "line": 452,
+      "outcome": "SURVIVED",
+      "duration_ms": 15087,
+      "diff": "diff --git a/src/de.rs b/src/de.rs\nindex 835bb56..e9838b0 100644\n--- a/src/de.rs\n+++ b/src/de.rs\n@@ -450,5 +450,5 @@ impl<'de, R: Read<'de>> Deserializer<R> {\n                 }\n                 Some(next) => {\n-                    if next != *expected {\n+                    if !next.eq_ignore_ascii_case(expected) {\n                         return Err(self.error(ErrorCode::ExpectedSomeIdent));\n                     }\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "parse_ident 改为忽略 ASCII 大小写后，虽然首字符仍须为小写，但后续字符可以为大写，使非法 JSON 字面量被接受。",
+        "trigger": "调用 serde_json::from_str::<bool>(\"tRue\")。",
+        "missing_test": "断言解析结果为 Err，且 err.is_syntax() 为 true、err.column() 为 2。补丁会返回 Ok(true)。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "src/de.rs",
+      "line_hint": 560,
+      "original": "        let exponent = exponent_before_decimal_point + exponent_after_decimal_point;\n        match tri!(self.peek_or_null()) {\n            b'e' | b'E' => self.parse_exponent(positive, significand, exponent),",
+      "mutated": "        let exponent = exponent_before_decimal_point + exponent_after_decimal_point;\n        match tri!(self.peek_or_null()) {\n            b'e' | b'E' => self.parse_exponent(positive, significand, exponent_before_decimal_point),",
+      "category": "数值计算",
+      "severity": "high",
+      "title": "科学计数法解析遗漏小数位数修正",
+      "explanation": "解析带小数的科学计数法时，显式指数计算会丢失小数部分产生的负指数。例如将 1.25e2 解析为 f64 时，结果从 125.0 变为 12500.0，且不会返回错误。",
+      "line": 560,
+      "outcome": "KILLED",
+      "duration_ms": 13554,
+      "diff": "diff --git a/src/de.rs b/src/de.rs\nindex 835bb56..7080cff 100644\n--- a/src/de.rs\n+++ b/src/de.rs\n@@ -560,5 +560,5 @@ impl<'de, R: Read<'de>> Deserializer<R> {\n         let exponent = exponent_before_decimal_point + exponent_after_decimal_point;\n         match tri!(self.peek_or_null()) {\n-            b'e' | b'E' => self.parse_exponent(positive, significand, exponent),\n+            b'e' | b'E' => self.parse_exponent(positive, significand, exponent_before_decimal_point),\n             _ => self.f64_from_parts(positive, significand, exponent),\n         }\n",
+      "detail": "exit status 101\ntest test_error ... ok\ntest test_json_stream_truncated ... ok\ntest test_json_stream_trailing_whitespaces ... ok\ntest test_json_stream_empty ... ok\ntest test_json_stream_newlines ... ok\ntest test_json_stream_invalid_literal ... ok\ntest test_json_stream_truncated_exponent ... ok\ntest test_json_stream_primitive ... ok\ntest test_json_stream_truncated_negative ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test.rs (target/debug/deps/test-e2fbb8611b40e001)\n\nrunning 78 tests\ntest hash_positive_and_negative_zero ... ok\ntest null_invalid_type ... ok\ntest test_borrow ... ok\ntest test_byte_buf_de ... ok\ntest issue_220 ... ok\ntest test_byte_buf_de_invalid_surrogates ... ok\ntest test_byte_buf_de_surrogate_pair ... ok\ntest test_byte_buf_de_multiple ... ok\ntest test_bytes_ser ... ok\ntest test_byte_buf_ser ... ok\ntest test_borrow_in_map_key ... ok\ntest test_deny_non_finite_f64_key ... ok\ntest test_deny_non_finite_f32_key ... ok\ntest test_deserialize_number_to_untagged_enum ... ok\ntest test_borrowed_key ... ok\ntest test_category ... ok\ntest test_encode_nonfinite_float_yields_null ... ok\ntest test_boolean_key ... ok\ntest test_integer128 ... ok\ntest test_integer128_key ... ok\ntest test_float_key ... ok\ntest test_integer128_to_value ... ok\ntest test_into_io_error ... ok\ntest test_json_macro ... ok\ntest test_integer_key ... ok\ntest test_effectively_string_keys ... ok\ntest test_json_pointer ... ok\ntest test_missing_nonoption_field ... ok\ntest test_json_pointer_mut ... ok\ntest test_missing_option_field ... ok\ntest test_missing_renamed_field ... ok\ntest test_negative_zero_value ... ok\ntest test_multiline_errors ... ok\ntest test_parse_bool ... ok\ntest test_parse_char ... ok\ntest test_parse_i64 ... ok\ntest test_parse_enum_errors ... ok\ntest test_parse_negative_zero ... ok\ntest test_control_character_search ... ok\ntest test_parse_null ... ok\ntest test_parse_number ... ok\ntest test_parse_number_errors ... ok\ntest test_parse_option ... ok\ntest test_parse_list ... ok\ntest test_parse_f64 ... FAILED\ntest test_parse_trailing_whitespace ... ok\ntest test_parse_string ... ok\ntest test_partialeq_bool ... ok\ntest test_parse_u64 ... ok\ntest test_partialeq_f32_out_of_range ... FAILED\ntest test_partialeq_number ... ok\ntest test_partialeq_string ... ok\ntest test_serialize_char ... ok\ntest test_parse_object ... ok\ntest test_roundtrip_f32 ... FAILED\ntest test_serialize_map_with_no_len ... ok\ntest test_serialize_rejects_adt_keys ... ok\ntest test_serialize_seq_with_no_len ... ok\ntest test_value_as_f64 ... ok\ntest test_value_into_deserializer ... ok\ntest test_write_bool ... ok\ntest test_write_char ... ok\ntest test_write_f64 ... ok\ntest test_write_enum ... ok\ntest test_parse_enum ... ok\ntest test_write_i64 ... ok\ntest test_stack_overflow ... ok\ntest test_write_newtype_struct ... ok\ntest test_write_null ... ok\ntest test_write_list ... ok\ntest test_write_option ... ok\ntest test_write_str ... ok\ntest test_write_tuple ... ok\ntest test_write_u64 ... ok\ntest test_write_object ... ok\ntest test_parse_struct ... ok\ntest test_value_display ... ok\ntest test_deserialize_from_stream ... ok\n\nfailures:\n\n---- test_parse_f64 stdout ----\n\nthread 'test_parse_f64' (16040273) panicked at tests/test.rs:609:9:\nassertion `left == right` failed\n  left: 2.6383446160308228e-241\n right: 2.638344616030823e-256\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- test_partialeq_f32_out_of_range stdout ----\n\nthread 'test_partialeq_f32_out_of_range' (16040287) panicked at tests/test.rs:2219:5:\nassertion `left == right` failed\n  left: Number(3.4028235e+45)\n right: 3.4028235e38\n\n---- test_roundtrip_f32 stdout ----\n\nthread 'test_roundtrip_f32' (16040290) panicked at tests/test.rs:1015:5:\nassertion `left == right` failed\n  left: 7.038531e-26\n right: 7.038531e-20\n\n\nfailures:\n    test_parse_f64\n    test_partialeq_f32_out_of_range\n    test_roundtrip_f32\n\ntest result: FAILED. 75 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test test`"
+    },
+    {
+      "id": 5,
+      "file": "src/number.rs",
+      "line_hint": 136,
+      "original": "                if n <= i64::MAX as u64 {",
+      "mutated": "                if n < i64::MAX as u64 {",
+      "category": "边界条件",
+      "severity": "medium",
+      "title": "有符号整数转换错误排除 i64 最大值",
+      "explanation": "未启用 arbitrary_precision 时，数值 9223372036854775807 的 is_i64() 仍返回 true，但 as_i64() 返回 None，破坏类型检查与取值之间的保证。",
+      "line": 136,
+      "outcome": "KILLED",
+      "duration_ms": 15271,
+      "diff": "diff --git a/src/number.rs b/src/number.rs\nindex a056f99..88e301b 100644\n--- a/src/number.rs\n+++ b/src/number.rs\n@@ -134,5 +134,5 @@ impl Number {\n         match self.n {\n             N::PosInt(n) => {\n-                if n <= i64::MAX as u64 {\n+                if n < i64::MAX as u64 {\n                     Some(n as i64)\n                 } else {\n",
+      "detail": "exit status 101\nkey_deserialize_bool_multibyte_key_is_valid_utf8 ... ok\ntest regression::issue520::test ... ok\ntest regression::issue795::test ... ok\ntest regression::issue979::test ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/stream.rs (target/debug/deps/stream-a9dec147afe1d6d0)\n\nrunning 11 tests\ntest test_error ... ok\ntest test_json_stream_truncated ... ok\ntest test_json_stream_newlines ... ok\ntest test_json_stream_empty ... ok\ntest test_json_stream_trailing_whitespaces ... ok\ntest test_json_stream_truncated_decimal ... ok\ntest test_json_stream_invalid_number ... ok\ntest test_json_stream_truncated_exponent ... ok\ntest test_json_stream_invalid_literal ... ok\ntest test_json_stream_primitive ... ok\ntest test_json_stream_truncated_negative ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test.rs (target/debug/deps/test-e2fbb8611b40e001)\n\nrunning 78 tests\ntest test_borrow ... ok\ntest test_byte_buf_de ... ok\ntest hash_positive_and_negative_zero ... ok\ntest null_invalid_type ... ok\ntest issue_220 ... ok\ntest test_byte_buf_de_invalid_surrogates ... ok\ntest test_byte_buf_de_multiple ... ok\ntest test_byte_buf_de_surrogate_pair ... ok\ntest test_bytes_ser ... ok\ntest test_byte_buf_ser ... ok\ntest test_deserialize_number_to_untagged_enum ... ok\ntest test_category ... ok\ntest test_borrow_in_map_key ... ok\ntest test_deny_non_finite_f64_key ... ok\ntest test_deny_non_finite_f32_key ... ok\ntest test_borrowed_key ... ok\ntest test_encode_nonfinite_float_yields_null ... ok\ntest test_boolean_key ... ok\ntest test_float_key ... ok\ntest test_integer128 ... ok\ntest test_integer128_to_value ... ok\ntest test_integer128_key ... ok\ntest test_effectively_string_keys ... ok\ntest test_into_io_error ... ok\ntest test_json_macro ... ok\ntest test_integer_key ... ok\ntest test_json_pointer ... ok\ntest test_missing_nonoption_field ... ok\ntest test_json_pointer_mut ... ok\ntest test_missing_option_field ... ok\ntest test_missing_renamed_field ... ok\ntest test_negative_zero_value ... ok\ntest test_multiline_errors ... ok\ntest test_parse_bool ... ok\ntest test_control_character_search ... ok\ntest test_parse_char ... ok\ntest test_parse_i64 ... ok\ntest test_parse_enum_errors ... ok\ntest test_parse_negative_zero ... ok\ntest test_parse_null ... ok\ntest test_parse_f64 ... ok\ntest test_parse_number ... ok\ntest test_parse_list ... ok\ntest test_parse_number_errors ... ok\ntest test_parse_option ... ok\ntest test_parse_trailing_whitespace ... ok\ntest test_parse_u64 ... ok\ntest test_partialeq_bool ... ok\ntest test_partialeq_f32_out_of_range ... ok\ntest test_parse_string ... ok\ntest test_parse_object ... ok\ntest test_partialeq_string ... ok\ntest test_roundtrip_f32 ... ok\ntest test_serialize_char ... ok\ntest test_serialize_map_with_no_len ... ok\ntest test_serialize_rejects_adt_keys ... ok\ntest test_partialeq_number ... FAILED\ntest test_parse_enum ... ok\ntest test_serialize_seq_with_no_len ... ok\ntest test_value_as_f64 ... ok\ntest test_value_into_deserializer ... ok\ntest test_write_bool ... ok\ntest test_write_char ... ok\ntest test_write_enum ... ok\ntest test_write_f64 ... ok\ntest test_stack_overflow ... ok\ntest test_write_i64 ... ok\ntest test_write_newtype_struct ... ok\ntest test_write_list ... ok\ntest test_write_null ... ok\ntest test_write_option ... ok\ntest test_write_str ... ok\ntest test_write_u64 ... ok\ntest test_write_tuple ... ok\ntest test_parse_struct ... ok\ntest test_write_object ... ok\ntest test_value_display ... ok\ntest test_deserialize_from_stream ... ok\n\nfailures:\n\n---- test_partialeq_number stdout ----\n\nthread 'test_partialeq_number' (16045595) panicked at tests/test.rs:2199:5:\nassertion `left == right` failed\n  left: Number(9223372036854775807)\n right: 9223372036854775807\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    test_partialeq_number\n\ntest result: FAILED. 77 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test test`"
+    },
+    {
+      "id": 6,
+      "file": "src/number.rs",
+      "line_hint": 385,
+      "original": "            N::PosInt(u) => serializer.serialize_u64(u),",
+      "mutated": "            N::PosInt(u) => serializer.serialize_i64(u as i64),",
+      "category": "序列化类型转换",
+      "severity": "high",
+      "title": "序列化大无符号整数时发生符号翻转",
+      "explanation": "未启用 arbitrary_precision 时，超过 i64::MAX 的正整数会在序列化前转换为负数。例如 18446744073709551615 会被输出为 -1，导致大整数标识符在序列化往返后发生静默篡改。",
+      "line": 385,
+      "outcome": "KILLED",
+      "duration_ms": 13360,
+      "diff": "diff --git a/src/number.rs b/src/number.rs\nindex a056f99..836382c 100644\n--- a/src/number.rs\n+++ b/src/number.rs\n@@ -383,5 +383,5 @@ impl Serialize for Number {\n     {\n         match self.n {\n-            N::PosInt(u) => serializer.serialize_u64(u),\n+            N::PosInt(u) => serializer.serialize_i64(u as i64),\n             N::NegInt(i) => serializer.serialize_i64(i),\n             N::Float(f) => serializer.serialize_f64(f),\n",
+      "detail": "exit status 101\n11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/stream.rs (target/debug/deps/stream-a9dec147afe1d6d0)\n\nrunning 11 tests\ntest test_json_stream_empty ... ok\ntest test_json_stream_invalid_literal ... ok\ntest test_json_stream_truncated_decimal ... ok\ntest test_json_stream_invalid_number ... ok\ntest test_error ... ok\ntest test_json_stream_primitive ... ok\ntest test_json_stream_truncated ... ok\ntest test_json_stream_trailing_whitespaces ... ok\ntest test_json_stream_newlines ... ok\ntest test_json_stream_truncated_exponent ... ok\ntest test_json_stream_truncated_negative ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test.rs (target/debug/deps/test-e2fbb8611b40e001)\n\nrunning 78 tests\ntest hash_positive_and_negative_zero ... ok\ntest null_invalid_type ... ok\ntest test_byte_buf_de ... ok\ntest issue_220 ... ok\ntest test_byte_buf_de_invalid_surrogates ... ok\ntest test_borrow ... ok\ntest test_byte_buf_de_surrogate_pair ... ok\ntest test_byte_buf_de_multiple ... ok\ntest test_bytes_ser ... ok\ntest test_byte_buf_ser ... ok\ntest test_category ... ok\ntest test_borrowed_key ... ok\ntest test_borrow_in_map_key ... ok\ntest test_deny_non_finite_f32_key ... ok\ntest test_deserialize_number_to_untagged_enum ... ok\ntest test_deny_non_finite_f64_key ... ok\ntest test_encode_nonfinite_float_yields_null ... ok\ntest test_boolean_key ... ok\ntest test_float_key ... ok\ntest test_integer128_key ... ok\ntest test_integer128 ... ok\ntest test_integer_key ... ok\ntest test_effectively_string_keys ... ok\ntest test_json_macro ... ok\ntest test_into_io_error ... ok\ntest test_missing_nonoption_field ... ok\ntest test_json_pointer ... ok\ntest test_missing_option_field ... ok\ntest test_json_pointer_mut ... ok\ntest test_missing_renamed_field ... ok\ntest test_negative_zero_value ... ok\ntest test_multiline_errors ... ok\ntest test_parse_bool ... ok\ntest test_control_character_search ... ok\ntest test_parse_char ... ok\ntest test_integer128_to_value ... FAILED\ntest test_parse_enum_errors ... ok\ntest test_parse_i64 ... ok\ntest test_parse_negative_zero ... ok\ntest test_parse_null ... ok\ntest test_parse_number ... ok\ntest test_parse_f64 ... ok\ntest test_parse_number_errors ... ok\ntest test_parse_option ... ok\ntest test_parse_list ... ok\ntest test_parse_string ... ok\ntest test_parse_trailing_whitespace ... ok\ntest test_partialeq_bool ... ok\ntest test_parse_u64 ... ok\ntest test_partialeq_f32_out_of_range ... ok\ntest test_partialeq_string ... ok\ntest test_partialeq_number ... ok\ntest test_roundtrip_f32 ... ok\ntest test_serialize_char ... ok\ntest test_parse_object ... ok\ntest test_serialize_map_with_no_len ... ok\ntest test_serialize_rejects_adt_keys ... ok\ntest test_serialize_seq_with_no_len ... ok\ntest test_value_as_f64 ... ok\ntest test_parse_enum ... ok\ntest test_value_into_deserializer ... ok\ntest test_write_bool ... ok\ntest test_write_char ... ok\ntest test_stack_overflow ... ok\ntest test_write_i64 ... ok\ntest test_write_f64 ... ok\ntest test_write_enum ... ok\ntest test_write_newtype_struct ... ok\ntest test_write_list ... ok\ntest test_write_null ... ok\ntest test_write_option ... ok\ntest test_parse_struct ... ok\ntest test_write_str ... ok\ntest test_write_tuple ... ok\ntest test_write_object ... ok\ntest test_write_u64 ... FAILED\ntest test_value_display ... ok\ntest test_deserialize_from_stream ... ok\n\nfailures:\n\n---- test_integer128_to_value stdout ----\n\nthread 'test_integer128_to_value' (16045448) panicked at tests/test.rs:2371:9:\nassertion `left == right` failed\n  left: \"-1\"\n right: \"18446744073709551615\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- test_write_u64 stdout ----\n\nthread 'test_write_u64' (16045501) panicked at tests/test.rs:102:9:\nassertion `left == right` failed\n  left: \"-1\"\n right: \"18446744073709551615\"\n\n\nfailures:\n    test_integer128_to_value\n    test_write_u64\n\ntest result: FAILED. 76 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test test`"
+    }
+  ]
+}

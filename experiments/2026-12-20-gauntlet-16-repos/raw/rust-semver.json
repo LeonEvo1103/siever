@@ -1,0 +1,141 @@
+{
+  "head": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "src/parse.rs",
+    "src/eval.rs"
+  ],
+  "test_cmd": "cargo test",
+  "build_cmd": "cargo test --no-run",
+  "baseline_ms": 16921,
+  "timeout_ms": 84608,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "src/parse.rs",
+      "line_hint": 114,
+      "original": "        if !rest.is_empty() {\n            let unexpected = rest.chars().next().unwrap();",
+      "mutated": "        if !rest.is_empty() && !rest.starts_with(',') {\n            let unexpected = rest.chars().next().unwrap();",
+      "category": "missing_validation",
+      "severity": "high",
+      "title": "单个比较器解析时静默忽略后续约束",
+      "explanation": "调用 Comparator::from_str 解析 \">=1.0.0, <2.0.0\" 时，原本应返回错误，变异后仅保留第一个比较器并返回成功。调用方可能因此接受超出指定上限的版本。",
+      "line": 114,
+      "outcome": "SURVIVED",
+      "duration_ms": 18780,
+      "diff": "diff --git a/src/parse.rs b/src/parse.rs\nindex 12e8840..8ae59e4 100644\n--- a/src/parse.rs\n+++ b/src/parse.rs\n@@ -112,5 +112,5 @@ impl FromStr for Comparator {\n         let text = text.trim_start_matches(' ');\n         let (comparator, pos, rest) = comparator(text)?;\n-        if !rest.is_empty() {\n+        if !rest.is_empty() && !rest.starts_with(',') {\n             let unexpected = rest.chars().next().unwrap();\n             return Err(Error::new(ErrorKind::UnexpectedCharAfter(pos, unexpected)));\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "单个 Comparator 解析后可能剩余以逗号开头的文本。原实现拒绝该输入，补丁会忽略逗号及其后的全部内容，返回第一个比较器。",
+        "trigger": "Comparator::parse(\">=1.0.0, <2.0.0\")",
+        "missing_test": "assert!(Comparator::parse(\">=1.0.0, <2.0.0\").is_err());"
+      }
+    },
+    {
+      "id": 2,
+      "file": "src/parse.rs",
+      "line_hint": 153,
+      "original": "    const DEFAULT: Self = Op::Caret;",
+      "mutated": "    const DEFAULT: Self = Op::Tilde;",
+      "category": "default_behavior",
+      "severity": "high",
+      "title": "省略运算符时默认使用波浪号约束",
+      "explanation": "版本要求 \"1.2.3\" 原本采用 ^1.2.3 的匹配规则，变异后采用 ~1.2.3。原本允许的 1.3.0 将被拒绝，导致依赖解析无法选择兼容的次版本更新。",
+      "line": 153,
+      "outcome": "KILLED",
+      "duration_ms": 15225,
+      "diff": "diff --git a/src/parse.rs b/src/parse.rs\nindex 12e8840..039e6f7 100644\n--- a/src/parse.rs\n+++ b/src/parse.rs\n@@ -151,5 +151,5 @@ impl Error {\n \n impl Op {\n-    const DEFAULT: Self = Op::Caret;\n+    const DEFAULT: Self = Op::Tilde;\n }\n \n",
+      "detail": "exit status 101\nFinished `test` profile [unoptimized + debuginfo] target(s) in 0.02s\n     Running unittests src/lib.rs (target/debug/deps/semver-de0f1abf57640526)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_autotrait.rs (target/debug/deps/test_autotrait-3f957ab1707ba82b)\n\nrunning 1 test\ntest test ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_identifier.rs (target/debug/deps/test_identifier-d3e6bd6c033fbf42)\n\nrunning 3 tests\ntest test_eq ... ok\ntest test_prerelease ... ok\ntest test_new ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/test_version.rs (target/debug/deps/test_version-b12a13d322be6e00)\n\nrunning 10 tests\ntest test_align ... ok\ntest test_eq ... ok\ntest test_gt ... ok\ntest test_display ... ok\ntest test_ge ... ok\ntest test_le ... ok\ntest test_lt ... ok\ntest test_ne ... ok\ntest test_parse ... ok\ntest test_spec_order ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_version_req.rs (target/debug/deps/test_version_req-7ba6e3e7fc1d2209)\n\nrunning 20 tests\ntest test_any ... ok\ntest test_cargo3202 ... ok\ntest test_default ... ok\ntest test_digit_after_wildcard ... ok\ntest test_caret ... ok\ntest test_eq_hash ... ok\ntest test_exact ... ok\ntest test_greater_than ... ok\ntest test_basic ... FAILED\ntest test_comparator_parse ... FAILED\ntest test_less_than ... ok\ntest test_logical_or ... ok\ntest test_leading_digit_in_pre_and_build ... ok\ntest test_parse ... ok\ntest test_pre ... ok\ntest test_multiple ... FAILED\ntest test_tilde ... ok\ntest test_whitespace_delimited_comparator_sets ... ok\ntest test_wildcard ... ok\ntest test_wildcard_and_another ... ok\n\nfailures:\n\n---- test_basic stdout ----\n\nthread 'test_basic' (15989088) panicked at tests/test_version_req.rs:40:5:\nassertion `left == right` failed\n  left: \"~1.0.0\"\n right: \"^1.0.0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- test_comparator_parse stdout ----\n\nthread 'test_comparator_parse' (15989091) panicked at tests/test_version_req.rs:371:5:\nassertion `left == right` failed\n  left: \"~1.2.3-alpha\"\n right: \"^1.2.3-alpha\"\n\n---- test_multiple stdout ----\n\nthread 'test_multiple' (15989100) panicked at tests/test_version_req.rs:126:5:\nassertion `left == right` failed\n  left: \"~0.3.0, ~0.4.0\"\n right: \"^0.3.0, ^0.4.0\"\n\n\nfailures:\n    test_basic\n    test_comparator_parse\n    test_multiple\n\ntest result: FAILED. 17 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--test test_version_req`"
+    },
+    {
+      "id": 3,
+      "file": "src/parse.rs",
+      "line_hint": 252,
+      "original": "                    segment_len = 0;\n                    segment_has_nondigit = false;",
+      "mutated": "                    segment_len = 0;",
+      "category": "state_transition",
+      "severity": "medium",
+      "title": "预发布标识符分段后未重置非数字状态",
+      "explanation": "前一个分段包含字母时，非数字标记会错误地延续到后续分段。例如 1.2.3-alpha.01 原本应触发前导零错误，变异后会被接受，导致非法预发布版本通过校验。",
+      "line": 252,
+      "outcome": "SURVIVED",
+      "duration_ms": 12280,
+      "diff": "diff --git a/src/parse.rs b/src/parse.rs\nindex 12e8840..3abe0da 100644\n--- a/src/parse.rs\n+++ b/src/parse.rs\n@@ -251,5 +251,4 @@ fn identifier(input: &str, pos: Position) -> Result<(&str, &str), Error> {\n                     accumulated_len += 1;\n                     segment_len = 0;\n-                    segment_has_nondigit = false;\n                 } else {\n                     return Ok(input.split_at(accumulated_len));\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "删除重置操作后，前一段包含非数字字符会使 segment_has_nondigit 持续为 true，导致后续纯数字预发布段跳过前导零检查。原实现拒绝该版本，补丁会接受。",
+        "trigger": "Version::parse(\"1.2.3-alpha.01\")",
+        "missing_test": "assert!(Version::parse(\"1.2.3-alpha.01\").is_err());"
+      }
+    },
+    {
+      "id": 4,
+      "file": "src/eval.rs",
+      "line_hint": 111,
+      "original": "    ver.pre < cmp.pre",
+      "mutated": "    ver.pre <= cmp.pre",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "严格小于约束错误包含上限版本",
+      "explanation": "当主版本、次版本和补丁版本完全相同时，相等的预发布标识也会通过严格小于比较。例如 <2.0.0 将错误匹配 2.0.0，使依赖解析可能选中明确排除的主版本。",
+      "line": 111,
+      "outcome": "KILLED",
+      "duration_ms": 12141,
+      "diff": "diff --git a/src/eval.rs b/src/eval.rs\nindex a3cedd8..90f44ef 100644\n--- a/src/eval.rs\n+++ b/src/eval.rs\n@@ -109,5 +109,5 @@ fn matches_less(cmp: &Comparator, ver: &Version) -> bool {\n     }\n \n-    ver.pre < cmp.pre\n+    ver.pre <= cmp.pre\n }\n \n",
+      "detail": "exit status 101\nFinished `test` profile [unoptimized + debuginfo] target(s) in 0.02s\n     Running unittests src/lib.rs (target/debug/deps/semver-de0f1abf57640526)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_autotrait.rs (target/debug/deps/test_autotrait-3f957ab1707ba82b)\n\nrunning 1 test\ntest test ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_identifier.rs (target/debug/deps/test_identifier-d3e6bd6c033fbf42)\n\nrunning 3 tests\ntest test_eq ... ok\ntest test_prerelease ... ok\ntest test_new ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n     Running tests/test_version.rs (target/debug/deps/test_version-b12a13d322be6e00)\n\nrunning 10 tests\ntest test_ge ... ok\ntest test_eq ... ok\ntest test_align ... ok\ntest test_display ... ok\ntest test_gt ... ok\ntest test_lt ... ok\ntest test_le ... ok\ntest test_ne ... ok\ntest test_spec_order ... ok\ntest test_parse ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_version_req.rs (target/debug/deps/test_version_req-7ba6e3e7fc1d2209)\n\nrunning 20 tests\ntest test_any ... ok\ntest test_basic ... ok\ntest test_caret ... ok\ntest test_cargo3202 ... ok\ntest test_comparator_parse ... ok\ntest test_default ... ok\ntest test_digit_after_wildcard ... ok\ntest test_eq_hash ... ok\ntest test_exact ... ok\ntest test_greater_than ... ok\ntest test_leading_digit_in_pre_and_build ... ok\ntest test_less_than ... FAILED\ntest test_logical_or ... ok\ntest test_multiple ... ok\ntest test_parse ... ok\ntest test_pre ... ok\ntest test_tilde ... ok\ntest test_whitespace_delimited_comparator_sets ... ok\ntest test_wildcard ... ok\ntest test_wildcard_and_another ... ok\n\nfailures:\n\n---- test_less_than stdout ----\n\nthread 'test_less_than' (15994092) panicked at tests/test_version_req.rs:99:5:\nmatched 1.0.0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    test_less_than\n\ntest result: FAILED. 19 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--test test_version_req`"
+    },
+    {
+      "id": 5,
+      "file": "src/eval.rs",
+      "line_hint": 157,
+      "original": "    } else if minor > 0 {",
+      "mutated": "    } else if minor > 0 || patch > 0 {",
+      "category": "compatibility_rule",
+      "severity": "high",
+      "title": "错误放宽零主版本零次版本的兼容范围",
+      "explanation": "对于 ^0.0.3，原逻辑要求补丁版本保持为 3。变异后会进入允许补丁递增的分支，使 0.0.4 等原本不兼容的版本也能匹配。",
+      "line": 157,
+      "outcome": "SURVIVED",
+      "duration_ms": 12180,
+      "diff": "diff --git a/src/eval.rs b/src/eval.rs\nindex a3cedd8..3342547 100644\n--- a/src/eval.rs\n+++ b/src/eval.rs\n@@ -155,5 +155,5 @@ fn matches_caret(cmp: &Comparator, ver: &Version) -> bool {\n             return ver.patch > patch;\n         }\n-    } else if minor > 0 {\n+    } else if minor > 0 || patch > 0 {\n         if ver.minor != minor {\n             return false;\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "当主版本和次版本均为零且补丁版本大于零时，原实现要求补丁版本完全相同。修改后的条件会进入允许更高补丁版本的分支，使 ^0.0.1 错误匹配 0.0.2。",
+        "trigger": "VersionReq::parse(\"^0.0.1\").unwrap().matches(&Version::new(0, 0, 2))",
+        "missing_test": "assert!(!VersionReq::parse(\"^0.0.1\").unwrap().matches(&Version::new(0, 0, 2)));"
+      }
+    },
+    {
+      "id": 6,
+      "file": "src/eval.rs",
+      "line_hint": 172,
+      "original": "        && cmp.minor == Some(ver.minor)\n        && cmp.patch == Some(ver.patch)\n        && !cmp.pre.is_empty()",
+      "mutated": "        && cmp.minor == Some(ver.minor)\n        && !cmp.pre.is_empty()",
+      "category": "prerelease_eligibility",
+      "severity": "high",
+      "title": "预发布版本准入校验遗漏补丁版本",
+      "explanation": "预发布比较器将允许同一主版本和次版本下其他补丁版本的预发布包。例如 >=1.2.3-alpha, <1.3.0 原本拒绝 1.2.4-beta，变异后会接受该版本，可能导致依赖解析意外引入未经明确允许的预发布包。",
+      "line": 172,
+      "outcome": "KILLED",
+      "duration_ms": 10631,
+      "diff": "diff --git a/src/eval.rs b/src/eval.rs\nindex a3cedd8..be4d653 100644\n--- a/src/eval.rs\n+++ b/src/eval.rs\n@@ -171,5 +171,4 @@ fn pre_is_compatible(cmp: &Comparator, ver: &Version) -> bool {\n     cmp.major == ver.major\n         && cmp.minor == Some(ver.minor)\n-        && cmp.patch == Some(ver.patch)\n         && !cmp.pre.is_empty()\n }\n",
+      "detail": "exit status 101\nFinished `test` profile [unoptimized + debuginfo] target(s) in 0.02s\n     Running unittests src/lib.rs (target/debug/deps/semver-de0f1abf57640526)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_autotrait.rs (target/debug/deps/test_autotrait-3f957ab1707ba82b)\n\nrunning 1 test\ntest test ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_identifier.rs (target/debug/deps/test_identifier-d3e6bd6c033fbf42)\n\nrunning 3 tests\ntest test_eq ... ok\ntest test_prerelease ... ok\ntest test_new ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/test_version.rs (target/debug/deps/test_version-b12a13d322be6e00)\n\nrunning 10 tests\ntest test_display ... ok\ntest test_eq ... ok\ntest test_gt ... ok\ntest test_ge ... ok\ntest test_align ... ok\ntest test_le ... ok\ntest test_lt ... ok\ntest test_ne ... ok\ntest test_parse ... ok\ntest test_spec_order ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n     Running tests/test_version_req.rs (target/debug/deps/test_version_req-7ba6e3e7fc1d2209)\n\nrunning 20 tests\ntest test_any ... ok\ntest test_cargo3202 ... ok\ntest test_basic ... ok\ntest test_default ... ok\ntest test_digit_after_wildcard ... ok\ntest test_comparator_parse ... ok\ntest test_eq_hash ... ok\ntest test_exact ... ok\ntest test_greater_than ... ok\ntest test_less_than ... ok\ntest test_logical_or ... ok\ntest test_caret ... FAILED\ntest test_pre ... ok\ntest test_parse ... ok\ntest test_leading_digit_in_pre_and_build ... ok\ntest test_whitespace_delimited_comparator_sets ... ok\ntest test_multiple ... FAILED\ntest test_wildcard_and_another ... ok\ntest test_tilde ... FAILED\ntest test_wildcard ... ok\n\nfailures:\n\n---- test_caret stdout ----\n\nthread 'test_caret' (15996677) panicked at tests/test_version_req.rs:234:5:\nmatched 0.5.2-alpha3\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- test_multiple stdout ----\n\nthread 'test_multiple' (15996688) panicked at tests/test_version_req.rs:162:5:\nmatched 0.5.2-alpha3\n\n---- test_tilde stdout ----\n\nthread 'test_tilde' (15996691) panicked at tests/test_version_req.rs:199:5:\nmatched 1.2.4-beta.2\n\n\nfailures:\n    test_caret\n    test_multiple\n    test_tilde\n\ntest result: FAILED. 17 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--test test_version_req`"
+    }
+  ]
+}

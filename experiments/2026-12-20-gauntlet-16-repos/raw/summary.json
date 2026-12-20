@@ -1,0 +1,350 @@
+[
+  {
+    "repo": "chi",
+    "head": "7a71d40988a63728d8a700c0667325ed29fd3933",
+    "files": [
+      "tree.go",
+      "mux.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 1808,
+    "summary": {
+      "total": 6,
+      "killed": 5,
+      "timeout": 0,
+      "survived": 1,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 83.33333333333333
+    }
+  },
+  {
+    "repo": "cobra",
+    "head": "7e347144575b042e329f09a3d14110197f6d293a",
+    "files": [
+      "command.go",
+      "args.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 3501,
+    "summary": {
+      "total": 6,
+      "killed": 2,
+      "timeout": 0,
+      "survived": 4,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 33.333333333333336
+    }
+  },
+  {
+    "repo": "dayjs",
+    "head": "eafca5bdac745f320844a546011db445d2458af8",
+    "files": [
+      "src/index.js"
+    ],
+    "test_cmd": "(test -e node_modules || ln -s '/Users/leonevomap/.gemini/antigravity/brain/16aaf38e-da3c-4b6e-9668-de2a0f13b511/scratch/challenge-repos/dayjs/node_modules' node_modules) && npx jest test/manipulate.test.js test/parse.test.js test/query.test.js test/format.test.js",
+    "build_cmd": "",
+    "baseline_ms": 1758,
+    "summary": {
+      "total": 6,
+      "killed": 4,
+      "timeout": 0,
+      "survived": 2,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 66.66666666666667
+    }
+  },
+  {
+    "repo": "gin",
+    "head": "fb80bbdcf8d22f4e2fdc49adaae49ea2b58509f7",
+    "files": [
+      "tree.go",
+      "context.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 7945,
+    "summary": {
+      "total": 6,
+      "killed": 4,
+      "timeout": 0,
+      "survived": 2,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 66.66666666666667
+    }
+  },
+  {
+    "repo": "gjson",
+    "head": "718891ce1824e5552c6309ce30c5b2de0b1c71e4",
+    "files": [
+      "gjson.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 14624,
+    "summary": {
+      "total": 6,
+      "killed": 4,
+      "timeout": 0,
+      "survived": 2,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 66.66666666666667
+    }
+  },
+  {
+    "repo": "go-toml",
+    "head": "686c980c47581bf19b6119b60e9a59f2aed04170",
+    "files": [
+      "marshaler.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 1135,
+    "summary": {
+      "total": 6,
+      "killed": 3,
+      "timeout": 0,
+      "survived": 3,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 50
+    }
+  },
+  {
+    "repo": "golang-lru",
+    "head": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "files": [
+      "lru.go",
+      "simplelru/lru.go"
+    ],
+    "test_cmd": "go test -count=1 ./...",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 2003,
+    "summary": {
+      "total": 6,
+      "killed": 3,
+      "timeout": 0,
+      "survived": 3,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 50
+    }
+  },
+  {
+    "repo": "gorilla-mux",
+    "head": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+    "files": [
+      "mux.go",
+      "route.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 775,
+    "summary": {
+      "total": 6,
+      "killed": 3,
+      "timeout": 0,
+      "survived": 3,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 50
+    }
+  },
+  {
+    "repo": "httprouter",
+    "head": "484018016424d215c0b87c42f4c9b57d980fbd00",
+    "files": [
+      "tree.go",
+      "router.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 782,
+    "summary": {
+      "total": 6,
+      "killed": 4,
+      "timeout": 0,
+      "survived": 2,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 66.66666666666667
+    }
+  },
+  {
+    "repo": "lo",
+    "head": "9996d8ff5bfce14fb6e906ba3dc710b0ee58a415",
+    "files": [
+      "slice.go",
+      "map.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 10027,
+    "summary": {
+      "total": 6,
+      "killed": 6,
+      "timeout": 0,
+      "survived": 0,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 100
+    }
+  },
+  {
+    "repo": "node-semver",
+    "head": "10745038c12c6f98e0079b3f28365f28bf74f8e2",
+    "files": [
+      "classes/semver.js",
+      "classes/range.js"
+    ],
+    "test_cmd": "(test -e node_modules || ln -s '/Users/leonevomap/.gemini/antigravity/brain/16aaf38e-da3c-4b6e-9668-de2a0f13b511/scratch/challenge-repos/node-semver/node_modules' node_modules) && npm test",
+    "build_cmd": "",
+    "baseline_ms": 8616,
+    "summary": {
+      "total": 6,
+      "killed": 5,
+      "timeout": 0,
+      "survived": 1,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 83.33333333333333
+    }
+  },
+  {
+    "repo": "rust-semver",
+    "head": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4",
+    "files": [
+      "src/parse.rs",
+      "src/eval.rs"
+    ],
+    "test_cmd": "cargo test",
+    "build_cmd": "cargo test --no-run",
+    "baseline_ms": 16921,
+    "summary": {
+      "total": 6,
+      "killed": 3,
+      "timeout": 0,
+      "survived": 3,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 50
+    }
+  },
+  {
+    "repo": "serde-json",
+    "head": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "files": [
+      "src/de.rs",
+      "src/number.rs"
+    ],
+    "test_cmd": "cargo test --test test --test stream --test map --test lexical --test debug --test regression",
+    "build_cmd": "cargo test --no-run --test test --test stream --test map --test lexical --test debug --test regression",
+    "baseline_ms": 10680,
+    "summary": {
+      "total": 6,
+      "killed": 3,
+      "timeout": 0,
+      "survived": 3,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 50
+    }
+  },
+  {
+    "repo": "testify",
+    "head": "87a7b9d57689f6579db2da795ab8deeab29cb724",
+    "files": [
+      "assert/assertions.go"
+    ],
+    "test_cmd": "go test -count=1 ./assert",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 1024,
+    "summary": {
+      "total": 6,
+      "killed": 5,
+      "timeout": 0,
+      "survived": 1,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 83.33333333333333
+    }
+  },
+  {
+    "repo": "uuid",
+    "head": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "files": [
+      "uuid.go",
+      "version7.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 6347,
+    "summary": {
+      "total": 6,
+      "killed": 5,
+      "timeout": 0,
+      "survived": 1,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 83.33333333333333
+    }
+  },
+  {
+    "repo": "zap",
+    "head": "4892335e05f14bce8a98a69a577fcf3844a42623",
+    "files": [
+      "logger.go",
+      "level.go"
+    ],
+    "test_cmd": "go test -count=1 .",
+    "build_cmd": "go test -run=^$ ./...",
+    "baseline_ms": 2663,
+    "summary": {
+      "total": 6,
+      "killed": 5,
+      "timeout": 0,
+      "survived": 1,
+      "compile_error": 0,
+      "apply_error": 0,
+      "equivalent": 0,
+      "valid": 6,
+      "score": 83.33333333333333
+    }
+  }
+]

@@ -1,0 +1,141 @@
+{
+  "head": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "lru.go",
+    "simplelru/lru.go"
+  ],
+  "test_cmd": "go test -count=1 ./...",
+  "build_cmd": "go test -run=^$ ./...",
+  "baseline_ms": 2003,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "simplelru/lru.go",
+      "line_hint": 25,
+      "original": "\tif size <= 0 {",
+      "mutated": "\tif size < 0 {",
+      "category": "boundary_validation",
+      "severity": "high",
+      "title": "错误接受零容量缓存",
+      "explanation": "NewLRU(0, nil) 将成功创建缓存，而原本应返回错误。后续每次新增条目都会立即触发淘汰，调用方无法通过初始化错误发现配置问题。",
+      "line": 25,
+      "outcome": "SURVIVED",
+      "duration_ms": 4624,
+      "diff": "diff --git a/simplelru/lru.go b/simplelru/lru.go\nindex 4ff454e..a30be0f 100644\n--- a/simplelru/lru.go\n+++ b/simplelru/lru.go\n@@ -23,5 +23,5 @@ type LRU[K comparable, V any] struct {\n // NewLRU constructs an LRU of the given size\n func NewLRU[K comparable, V any](size int, onEvict EvictCallback[K, V]) (*LRU[K, V], error) {\n-\tif size <= 0 {\n+\tif size < 0 {\n \t\treturn nil, errors.New(\"must provide a positive size\")\n \t}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "原实现拒绝容量为 0 的缓存，补丁允许创建容量为 0 的缓存，改变了构造函数的边界行为。",
+        "trigger": "调用 simplelru.NewLRU[int, int](0, nil)。",
+        "missing_test": "断言返回的缓存为 nil 且 err != nil。补丁会返回非 nil 缓存和 nil 错误。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "simplelru/lru.go",
+      "line_hint": 53,
+      "original": "\t\tc.evictList.MoveToFront(ent)\n\t\tent.Value = value\n\t\treturn false",
+      "mutated": "\t\tc.evictList.MoveToFront(ent)\n\t\treturn false",
+      "category": "state_update",
+      "severity": "high",
+      "title": "重复添加已有键时保留旧值",
+      "explanation": "重复调用 Add 仍会刷新键的访问顺序，但不会更新缓存值。先写入 A=1 再写入 A=2，随后 Get(A) 仍会返回 1，导致调用方读取过期数据。",
+      "line": 53,
+      "outcome": "SURVIVED",
+      "duration_ms": 3607,
+      "diff": "diff --git a/simplelru/lru.go b/simplelru/lru.go\nindex 4ff454e..ba3f007 100644\n--- a/simplelru/lru.go\n+++ b/simplelru/lru.go\n@@ -52,5 +52,4 @@ func (c *LRU[K, V]) Add(key K, value V) (evicted bool) {\n \tif ent, ok := c.items[key]; ok {\n \t\tc.evictList.MoveToFront(ent)\n-\t\tent.Value = value\n \t\treturn false\n \t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "补丁删除了已有键的值更新操作。重复添加相同键时，缓存仍保留旧值。",
+        "trigger": "创建容量为 2 的缓存，依次调用 Add(1, 10)、Add(1, 20)、Get(1)。",
+        "missing_test": "断言第二次 Add 返回 false，且 Get(1) 返回 (20, true)。补丁会返回 (10, true)。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "lru.go",
+      "line_hint": 97,
+      "original": "\tvalue, ok = c.lru.Get(key)",
+      "mutated": "\tvalue, ok = c.lru.Peek(key)",
+      "category": "recency_tracking",
+      "severity": "high",
+      "title": "读取命中后不再刷新访问顺序",
+      "explanation": "Get 仍返回正确的值和命中标志，但不会刷新条目的访问顺序。容量为 2 时，依次添加 A、B，读取 A 后添加 C，缓存将错误淘汰刚访问过的 A。",
+      "line": 97,
+      "outcome": "KILLED",
+      "duration_ms": 4457,
+      "diff": "diff --git a/lru.go b/lru.go\nindex 8d2ca6f..56ebeb4 100644\n--- a/lru.go\n+++ b/lru.go\n@@ -95,5 +95,5 @@ func (c *Cache[K, V]) Add(key K, value V) (evicted bool) {\n func (c *Cache[K, V]) Get(key K) (value V, ok bool) {\n \tc.lock.Lock()\n-\tvalue, ok = c.lru.Get(key)\n+\tvalue, ok = c.lru.Peek(key)\n \tc.lock.Unlock()\n \treturn value, ok\n",
+      "detail": "exit status 1\n--- FAIL: TestLRU (0.00s)\n    lru_test.go:128: out of order key: 192\nFAIL\nFAIL\tgithub.com/hashicorp/golang-lru/v2\t1.370s\nok  \tgithub.com/hashicorp/golang-lru/v2/expirable\t2.266s\n?   \tgithub.com/hashicorp/golang-lru/v2/internal\t[no test files]\nok  \tgithub.com/hashicorp/golang-lru/v2/simplelru\t1.970s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "lru.go",
+      "line_hint": 153,
+      "original": "\t\treturn previous, true, false",
+      "mutated": "\t\treturn value, true, false",
+      "category": "return_value",
+      "severity": "high",
+      "title": "PeekOrAdd 命中时返回候选值",
+      "explanation": "已有键命中时，方法会返回调用方传入的候选值，而缓存中仍保留原值。例如缓存已有 A=1，调用 PeekOrAdd(A, 2) 将返回 2、true、false，随后读取 A 却得到 1。",
+      "line": 153,
+      "outcome": "SURVIVED",
+      "duration_ms": 4415,
+      "diff": "diff --git a/lru.go b/lru.go\nindex 8d2ca6f..5f9b68a 100644\n--- a/lru.go\n+++ b/lru.go\n@@ -151,5 +151,5 @@ func (c *Cache[K, V]) PeekOrAdd(key K, value V) (previous V, ok, evicted bool) {\n \tif ok {\n \t\tc.lock.Unlock()\n-\t\treturn previous, true, false\n+\t\treturn value, true, false\n \t}\n \tevicted = c.lru.Add(key, value)\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "PeekOrAdd 命中已有键时，原实现返回缓存中的旧值，补丁返回调用者传入的新值。两者在值不同时可直接区分。",
+        "trigger": "创建容量为 2 的缓存，调用 Add(1, 10)，再调用 PeekOrAdd(1, 20)。",
+        "missing_test": "断言 PeekOrAdd 返回 (10, true, false)，且 Peek(1) 仍返回 (10, true)。补丁的 PeekOrAdd 会返回 (20, true, false)。"
+      }
+    },
+    {
+      "id": 5,
+      "file": "simplelru/lru.go",
+      "line_hint": 158,
+      "original": "\tif diff < 0 {\n\t\tdiff = 0\n\t}",
+      "mutated": "\tif diff < 0 {\n\t\treturn 0\n\t}",
+      "category": "capacity_transition",
+      "severity": "high",
+      "title": "调整容量时提前返回导致新容量未生效",
+      "explanation": "当目标容量大于当前条目数时，Resize 会提前返回并跳过容量赋值。容量为 2 且已存满的缓存扩容到 4 后，Cap 仍返回 2，添加第三个条目就会触发意外淘汰。",
+      "line": 158,
+      "outcome": "KILLED",
+      "duration_ms": 3902,
+      "diff": "diff --git a/simplelru/lru.go b/simplelru/lru.go\nindex 4ff454e..4eb2008 100644\n--- a/simplelru/lru.go\n+++ b/simplelru/lru.go\n@@ -157,5 +157,5 @@ func (c *LRU[K, V]) Resize(size int) (evicted int) {\n \tdiff := c.Len() - size\n \tif diff < 0 {\n-\t\tdiff = 0\n+\t\treturn 0\n \t}\n \tfor i := 0; i < diff; i++ {\n",
+      "detail": "exit status 1\n--- FAIL: TestLRUResize (0.00s)\n    lru_test.go:297: Cache should have contained 2 elements\nFAIL\nFAIL\tgithub.com/hashicorp/golang-lru/v2\t1.700s\nok  \tgithub.com/hashicorp/golang-lru/v2/expirable\t1.921s\n?   \tgithub.com/hashicorp/golang-lru/v2/internal\t[no test files]\n--- FAIL: TestLRU_Resize (0.00s)\n    lru_test.go:213: Cache should have contained 2 elements\nFAIL\nFAIL\tgithub.com/hashicorp/golang-lru/v2/simplelru\t1.965s\nFAIL"
+    },
+    {
+      "id": 6,
+      "file": "lru.go",
+      "line_hint": 195,
+      "original": "\tif c.onEvictedCB != nil && evicted > 0 {\n\t\tfor i := 0; i < len(ks); i++ {",
+      "mutated": "\tif c.onEvictedCB != nil && evicted > 1 {\n\t\tfor i := 0; i < len(ks); i++ {",
+      "category": "callback_boundary",
+      "severity": "high",
+      "title": "缩容恰好淘汰一个条目时遗漏回调",
+      "explanation": "Resize 实际删除一个条目并正确返回 1，但跳过外部淘汰回调。依赖回调释放资源或同步外部状态的调用方将遗漏这次清理，而批量淘汰仍正常触发回调。",
+      "line": 195,
+      "outcome": "KILLED",
+      "duration_ms": 3942,
+      "diff": "diff --git a/lru.go b/lru.go\nindex 8d2ca6f..4f8c64e 100644\n--- a/lru.go\n+++ b/lru.go\n@@ -193,5 +193,5 @@ func (c *Cache[K, V]) Resize(size int) (evicted int) {\n \t}\n \tc.lock.Unlock()\n-\tif c.onEvictedCB != nil && evicted > 0 {\n+\tif c.onEvictedCB != nil && evicted > 1 {\n \t\tfor i := 0; i < len(ks); i++ {\n \t\t\tc.onEvictedCB(ks[i], vs[i])\n",
+      "detail": "exit status 1\n--- FAIL: TestLRUResize (0.00s)\n    lru_test.go:281: onEvicted should have been called 1 time: 0\nFAIL\nFAIL\tgithub.com/hashicorp/golang-lru/v2\t1.624s\nok  \tgithub.com/hashicorp/golang-lru/v2/expirable\t1.851s\n?   \tgithub.com/hashicorp/golang-lru/v2/internal\t[no test files]\nok  \tgithub.com/hashicorp/golang-lru/v2/simplelru\t1.885s\nFAIL"
+    }
+  ]
+}

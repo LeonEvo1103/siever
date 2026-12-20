@@ -1,0 +1,147 @@
+{
+  "head": "7e347144575b042e329f09a3d14110197f6d293a",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "command.go",
+    "args.go"
+  ],
+  "test_cmd": "go test -count=1 .",
+  "build_cmd": "go test -run=^$ ./...",
+  "baseline_ms": 3501,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 4,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 33.333333333333336
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "args.go",
+      "line_hint": 119,
+      "original": "\t\tif len(args) < min || len(args) > max {",
+      "mutated": "\t\tif len(args) < min || len(args) >= max {",
+      "category": "边界条件",
+      "severity": "medium",
+      "title": "位置参数数量达到上限时错误拒绝",
+      "explanation": "将参数数量上限从包含改为排除。配置 RangeArgs(1, 3) 的命令会拒绝恰好三个参数的合法调用，且最小值与最大值相同时所有调用都会失败。",
+      "line": 119,
+      "outcome": "SURVIVED",
+      "duration_ms": 5288,
+      "diff": "diff --git a/args.go b/args.go\nindex 7bf8c38..d5ccf7e 100644\n--- a/args.go\n+++ b/args.go\n@@ -117,5 +117,5 @@ func ExactArgs(n int) PositionalArgs {\n func RangeArgs(min int, max int) PositionalArgs {\n \treturn func(cmd *Command, args []string) error {\n-\t\tif len(args) < min || len(args) > max {\n+\t\tif len(args) < min || len(args) >= max {\n \t\t\treturn fmt.Errorf(\"accepts between %d and %d arg(s), received %d\", min, max, len(args))\n \t\t}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "原实现允许参数数量等于上限 max，补丁将上限改为排除边界，导致合法输入被拒绝。",
+        "trigger": "调用 RangeArgs(1, 2)(&Command{}, []string{\"a\", \"b\"})。",
+        "missing_test": "增加参数数量恰好等于 max 的边界测试，断言返回错误为 nil。补丁会返回非 nil 错误。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "command.go",
+      "line_hint": 810,
+      "original": "\tif len(matches) == 1 {",
+      "mutated": "\tif len(matches) > 0 {",
+      "category": "命令匹配",
+      "severity": "high",
+      "title": "存在多个前缀匹配时错误选择首个子命令",
+      "explanation": "启用前缀匹配后，当多个子命令共享同一前缀时，原本无法唯一确定的输入会直接匹配第一个候选命令。实际执行结果将取决于子命令排列顺序。",
+      "line": 810,
+      "outcome": "KILLED",
+      "duration_ms": 5306,
+      "diff": "diff --git a/command.go b/command.go\nindex c05fed4..c61869a 100644\n--- a/command.go\n+++ b/command.go\n@@ -808,5 +808,5 @@ func (c *Command) findNext(next string) *Command {\n \t}\n \n-\tif len(matches) == 1 {\n+\tif len(matches) > 0 {\n \t\t// Temporarily disable gosec G602, which produces a false positive.\n \t\t// See https://github.com/securego/gosec/issues/1005.\n",
+      "detail": "exit status 1\non  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a b] are set they must all be set; missing [b]\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [a b] is required\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a b] are set none of the others can be; [a b] were all set\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a e] are set they must all be set; missing [e]\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [a b] is required\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [f g] are set none of the others can be; [f g] were all set\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [e subonly] is required\nUsage:\n  testcmd subcmd [flags]\n\nFlags:\n  -h, --help             help for subcmd\n      --subonly string\n\nGlobal Flags:\n      --e string   \n      --f string   \n      --g string\n\nError: if any flags in the group [e subonly] are set none of the others can be; [e subonly] were all set\nUsage:\n  testcmd subcmd [flags]\n\nFlags:\n  -h, --help             help for subcmd\n      --subonly string\n\nGlobal Flags:\n      --e string   \n      --f string   \n      --g string\n\nFAIL\nFAIL\tgithub.com/spf13/cobra\t1.980s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "command.go",
+      "line_hint": 978,
+      "original": "\t\t\tparents = append([]*Command{p}, parents...)",
+      "mutated": "\t\t\tparents = append(parents, p)",
+      "category": "生命周期顺序",
+      "severity": "high",
+      "title": "持久化前置钩子的执行顺序反转",
+      "explanation": "启用 EnableTraverseRunHooks 后，持久化前置钩子会从当前子命令向根命令执行。依赖父命令初始化结果的子命令钩子将提前运行，可能读取尚未初始化的配置。",
+      "line": 978,
+      "outcome": "KILLED",
+      "duration_ms": 2658,
+      "diff": "diff --git a/command.go b/command.go\nindex c05fed4..c39deee 100644\n--- a/command.go\n+++ b/command.go\n@@ -976,5 +976,5 @@ func (c *Command) execute(a []string) (err error) {\n \t\t\t// - Execute all persistent pre-runs from the root parent till this command.\n \t\t\t// - Execute all persistent post-runs from this command till the root parent.\n-\t\t\tparents = append([]*Command{p}, parents...)\n+\t\t\tparents = append(parents, p)\n \t\t} else {\n \t\t\t// Otherwise, execute only the first found persistent hook.\n",
+      "detail": "exit status 1\non  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a b] are set they must all be set; missing [b]\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [a b] is required\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a b] are set none of the others can be; [a b] were all set\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [a e] are set they must all be set; missing [e]\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [a b] is required\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: if any flags in the group [f g] are set none of the others can be; [f g] were all set\nUsage:\n  testcmd [flags]\n  testcmd [command]\n\nAvailable Commands:\n  completion  Generate the autocompletion script for the specified shell\n  help        Help about any command\n  subcmd      \n\nFlags:\n      --a string   \n      --b string   \n      --c string   \n      --d string   \n      --e string   \n      --f string   \n      --g string   \n  -h, --help       help for testcmd\n\nUse \"testcmd [command] --help\" for more information about a command.\n\nError: at least one of the flags in the group [e subonly] is required\nUsage:\n  testcmd subcmd [flags]\n\nFlags:\n  -h, --help             help for subcmd\n      --subonly string\n\nGlobal Flags:\n      --e string   \n      --f string   \n      --g string\n\nError: if any flags in the group [e subonly] are set none of the others can be; [e subonly] were all set\nUsage:\n  testcmd subcmd [flags]\n\nFlags:\n  -h, --help             help for subcmd\n      --subonly string\n\nGlobal Flags:\n      --e string   \n      --f string   \n      --g string\n\nFAIL\nFAIL\tgithub.com/spf13/cobra\t0.882s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "command.go",
+      "line_hint": 1015,
+      "original": "\t\tif err := c.RunE(c, argWoFlags); err != nil {\n\t\t\treturn err\n\t\t}",
+      "mutated": "\t\tif err := c.RunE(c, argWoFlags); err != nil {\n\t\t\treturn nil\n\t\t}",
+      "category": "错误传播",
+      "severity": "critical",
+      "title": "命令执行失败时错误返回成功",
+      "explanation": "RunE 返回错误后，执行流程仍会提前结束，但 Execute 和 ExecuteC 将收到 nil。调用方无法识别实际业务失败，依赖返回错误判断结果的自动化流程可能错误地继续执行。",
+      "line": 1015,
+      "outcome": "SURVIVED",
+      "duration_ms": 4632,
+      "diff": "diff --git a/command.go b/command.go\nindex c05fed4..224c1b0 100644\n--- a/command.go\n+++ b/command.go\n@@ -1014,5 +1014,5 @@ func (c *Command) execute(a []string) (err error) {\n \tif c.RunE != nil {\n \t\tif err := c.RunE(c, argWoFlags); err != nil {\n-\t\t\treturn err\n+\t\t\treturn nil\n \t\t}\n \t} else {\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "RunE 返回非 nil 错误时，原实现向调用方传播该错误，补丁直接返回 nil，导致 ExecuteC 将执行失败视为成功。",
+        "trigger": "创建可执行根命令，令 RunE 返回预定义错误 sentinel := errors.New(\"run failed\")，设置空参数切片后调用 ExecuteC()。",
+        "missing_test": "断言 ExecuteC() 返回的 err == sentinel。补丁返回 nil。"
+      }
+    },
+    {
+      "id": 5,
+      "file": "command.go",
+      "line_hint": 1144,
+      "original": "\tif cmd.ctx == nil {\n\t\tcmd.ctx = c.ctx\n\t}",
+      "mutated": "\tif c.ctx != nil {\n\t\tcmd.ctx = c.ctx\n\t}",
+      "category": "上下文继承",
+      "severity": "high",
+      "title": "根命令上下文覆盖子命令显式设置的上下文",
+      "explanation": "ExecuteC 已确保根命令上下文非空，因此变更后每次执行都会覆盖子命令预先设置的上下文。子命令独立配置的取消信号、截止时间和上下文值将丢失。",
+      "line": 1144,
+      "outcome": "SURVIVED",
+      "duration_ms": 3257,
+      "diff": "diff --git a/command.go b/command.go\nindex c05fed4..185f0fb 100644\n--- a/command.go\n+++ b/command.go\n@@ -1142,5 +1142,5 @@ func (c *Command) ExecuteC() (cmd *Command, err error) {\n \t// We have to pass global context to children command\n \t// if context is present on the parent command.\n-\tif cmd.ctx == nil {\n+\tif c.ctx != nil {\n \t\tcmd.ctx = c.ctx\n \t}\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "ExecuteC 在入口处初始化根命令的上下文，因此正常执行时 c.ctx 非 nil。原实现保留子命令已有的上下文，补丁会用根命令上下文覆盖它。",
+        "trigger": "根命令和可执行子命令 sub 分别通过 SetContext 设置具有不同键值的上下文，根命令设置参数 []string{\"sub\"} 后调用 ExecuteC()。",
+        "missing_test": "使用同一个键分别存储 \"root\" 和 \"child\"，在子命令 Run 中断言 cmd.Context().Value(key) == \"child\"。补丁会得到 \"root\"。"
+      }
+    },
+    {
+      "id": 6,
+      "file": "command.go",
+      "line_hint": 1197,
+      "original": "\tif len(missingFlagNames) > 0 {",
+      "mutated": "\tif len(missingFlagNames) > 1 {",
+      "category": "必填参数校验",
+      "severity": "high",
+      "title": "仅缺少一个必填标志时绕过校验",
+      "explanation": "必填标志校验仅在缺少两个及以上标志时返回错误。只定义一个必填标志的命令即使完全未提供该标志，也会通过此项校验并可能使用默认值执行业务逻辑。",
+      "line": 1197,
+      "outcome": "SURVIVED",
+      "duration_ms": 8032,
+      "diff": "diff --git a/command.go b/command.go\nindex c05fed4..6f58ee0 100644\n--- a/command.go\n+++ b/command.go\n@@ -1195,5 +1195,5 @@ func (c *Command) ValidateRequiredFlags() error {\n \t})\n \n-\tif len(missingFlagNames) > 0 {\n+\tif len(missingFlagNames) > 1 {\n \t\treturn fmt.Errorf(`required flag(s) \"%s\" not set`, strings.Join(missingFlagNames, `\", \"`))\n \t}\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "恰好缺少一个必填标志时，missingFlagNames 的长度为 1，原实现返回错误，补丁跳过错误分支并返回 nil。",
+        "trigger": "注册字符串标志 --name，调用 MarkFlagRequired(\"name\")，不提供该标志，然后调用 ValidateRequiredFlags()。",
+        "missing_test": "断言返回错误非 nil，且 err.Error() == \"required flag(s) \\\"name\\\" not set\"。补丁返回 nil。"
+      }
+    }
+  ]
+}

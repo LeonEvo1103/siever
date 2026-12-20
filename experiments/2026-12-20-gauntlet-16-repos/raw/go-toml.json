@@ -1,0 +1,140 @@
+{
+  "head": "686c980c47581bf19b6119b60e9a59f2aed04170",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "marshaler.go"
+  ],
+  "test_cmd": "go test -count=1 .",
+  "build_cmd": "go test -run=^$ ./...",
+  "baseline_ms": 1135,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "marshaler.go",
+      "line_hint": 261,
+      "original": "\t_, err = enc.w.Write(e.buf)\n\tencoderStatePool.Put(e)\n\tif err != nil {",
+      "mutated": "\tn, err := enc.w.Write(e.buf)\n\tencoderStatePool.Put(e)\n\tif err != nil && n == 0 {",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "部分写入失败时错误地返回成功",
+      "explanation": "当 Writer 写入部分数据后返回错误，Encode 会忽略该错误并返回 nil。调用方会误以为配置已完整保存，实际输出可能只有文档前半部分。",
+      "line": 261,
+      "outcome": "SURVIVED",
+      "duration_ms": 9942,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..c0697b3 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -259,7 +259,7 @@ func (enc *Encoder) Encode(v interface{}) error {\n \t}\n \n-\t_, err = enc.w.Write(e.buf)\n+\tn, err := enc.w.Write(e.buf)\n \tencoderStatePool.Put(e)\n-\tif err != nil {\n+\tif err != nil && n == 0 {\n \t\treturn fmt.Errorf(\"toml: cannot write: %w\", err)\n \t}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "io.Writer 允许部分写入并同时返回错误。补丁在 n > 0 时吞掉错误，使未完整写入的文档被报告为成功。",
+        "trigger": "使用自定义 Writer，其 Write 方法写入首字节后返回 (1, io.ErrShortWrite)，调用 NewEncoder(w).Encode(map[string]int{\"x\": 1})。",
+        "missing_test": "断言 Encode 返回的错误满足 errors.Is(err, io.ErrShortWrite)。原实现通过，补丁返回 nil。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "marshaler.go",
+      "line_hint": 805,
+      "original": "\tif len(entries) == 0 {\n\t\treturn false\n\t}",
+      "mutated": "\tif len(entries) == 0 {\n\t\treturn true\n\t}",
+      "category": "empty_collection_boundary",
+      "severity": "high",
+      "title": "省略父表时误删完全为空的表",
+      "explanation": "启用 SetOmitEmptySuperTables 后，完全为空的表会被误判为仅包含子表的父表。由于没有子表能够隐式定义它，原本应保留的空表会从文档中消失。",
+      "line": 805,
+      "outcome": "KILLED",
+      "duration_ms": 10168,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..9691010 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -804,5 +804,5 @@ func (e *encoderState) encodeTableEntries(entries []entry, commented bool, inden\n func (e *encoderState) onlySubTables(entries []entry) bool {\n \tif len(entries) == 0 {\n-\t\treturn false\n+\t\treturn true\n \t}\n \tfor i := range entries {\n",
+      "detail": "exit status 1\n--- FAIL: TestMarshal (0.01s)\n    --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table (0.00s)\n        --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false (0.00s)\n            --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false/tables-inline=false (0.00s)\n                --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false/tables-inline=false/indent-tables=false (0.00s)\n                    --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false/tables-inline=false/indent-tables=false/omit-empty-super-tables=true (0.00s)\n                        marshaler_test.go:958: Expected values to be equal:\n                            expected:\n                            map[A:map[]]\n                            actual:\n                            map[]\n                --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false/tables-inline=false/indent-tables=true (0.00s)\n                    --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=false/tables-inline=false/indent-tables=true/omit-empty-super-tables=true (0.00s)\n                        marshaler_test.go:958: Expected values to be equal:\n                            expected:\n                            map[A:map[]]\n                            actual:\n                            map[]\n        --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true (0.00s)\n            --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true/tables-inline=false (0.00s)\n                --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true/tables-inline=false/indent-tables=false (0.00s)\n                    --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true/tables-inline=false/indent-tables=false/omit-empty-super-tables=true (0.00s)\n                        marshaler_test.go:958: Expected values to be equal:\n                            expected:\n                            map[A:map[]]\n                            actual:\n                            map[]\n                --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true/tables-inline=false/indent-tables=true (0.00s)\n                    --- FAIL: TestMarshal/nil_pointer_to_struct_in_map_produces_empty_table/arrays-multiline=true/tables-inline=false/indent-tables=true/omit-empty-super-tables=true (0.00s)\n                        marshaler_test.go:958: Expected values to be equal:\n                            expected:\n                            map[A:map[]]\n                            actual:\n                            map[]\n--- FAIL: TestMarshalOmitEmptySuperTables (0.00s)\n    --- FAIL: TestMarshalOmitEmptySuperTables/empty_table_keeps_its_header (0.00s)\n        marshaler_test.go:1188: Expected values to be equal:\n            expected:\n            [B]\n            \n            actual:\n    --- FAIL: TestMarshalOmitEmptySuperTables/empty_table_under_a_super-table (0.00s)\n        marshaler_test.go:1188: Expected values to be equal:\n            expected:\n            [B.C]\n            \n            actual:\nFAIL\nFAIL\tgithub.com/pelletier/go-toml/v2\t0.420s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "marshaler.go",
+      "line_hint": 893,
+      "original": "\t\te.writeTableHeader(comment, commented, true, indent)",
+      "mutated": "\t\te.writeTableHeader(comment, commented, v.Len() > 1, indent)",
+      "category": "cardinality_boundary",
+      "severity": "high",
+      "title": "单元素表数组退化为普通表",
+      "explanation": "包含一个元素的表数组会输出 [servers]，而非 [[servers]]。重新解析后，该字段会成为普通表，破坏数组类型及往返编码的一致性。多元素数组仍正常编码。",
+      "line": 893,
+      "outcome": "KILLED",
+      "duration_ms": 9777,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..e19cdb6 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -891,5 +891,5 @@ func (e *encoderState) encodeArrayTable(ent entry, commented bool, indent int) e\n \t\telem, _ := resolve(v.Index(i))\n \n-\t\te.writeTableHeader(comment, commented, true, indent)\n+\t\te.writeTableHeader(comment, commented, v.Len() > 1, indent)\n \t\t// The comment is only present before the first element.\n \t\tcomment = \"\"\n",
+      "detail": "exit status 1\n--- FAIL: TestMarshal (0.01s)\n    --- FAIL: TestMarshal/map_in_slice (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            [[a]]\n            hello = 'world'\n            \n            actual:\n            [a]\n            hello = 'world'\n    --- FAIL: TestMarshal/newline_in_map_in_slice (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            [[\"a\\n\"]]\n            hello = 'world'\n            \n            actual:\n            [\"a\\n\"]\n            hello = 'world'\n--- FAIL: TestIssue436 (0.00s)\n    marshaler_test.go:1758: Expected values to be equal:\n        expected:\n        [[a]]\n        [a.b]\n        c = 'd'\n        \n        actual:\n        [a]\n        [a.b]\n        c = 'd'\n--- FAIL: TestIssue774 (0.00s)\n    unmarshaler_test.go:3275: Expected values to be equal:\n        expected:\n        # Array of Secure Copy Configurations\n        [[scp]]\n        Host = 'main.domain.com'\n        \n        actual:\n        # Array of Secure Copy Configurations\n        [scp]\n        Host = 'main.domain.com'\n--- FAIL: FuzzUnmarshal (0.00s)\n    --- FAIL: FuzzUnmarshal/d0e5d6fc3b865cfae5480c01f301b87c932722ae0c1d692deea413349ea028be (0.00s)\n        fuzz_test.go:26: INITIAL DOCUMENT ===========================\n        fuzz_test.go:27: 0=[{}]\n        fuzz_test.go:35: DECODED VALUE ===========================\n        fuzz_test.go:36: map[string]interface {}{\"0\":[]interface {}{map[string]interface {}{}}}\n        fuzz_test.go:43: ENCODED DOCUMENT ===========================\n        fuzz_test.go:44: [0]\n            \n        fuzz_test.go:51: Expected values to be equal:\n            expected:\n            map[0:[map[]]]\n            actual:\n            map[0:map[]]\nFAIL\nFAIL\tgithub.com/pelletier/go-toml/v2\t0.565s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "marshaler.go",
+      "line_hint": 1283,
+      "original": "\t\tif f.depth < plan.fields[j].depth {",
+      "mutated": "\t\tif f.depth <= plan.fields[j].depth {",
+      "category": "field_precedence",
+      "severity": "high",
+      "title": "同层重名字段的优先级反转",
+      "explanation": "当两个相同嵌入深度的字段映射到同一个 TOML 键时，后出现的字段会覆盖先出现的字段。编码结果仍然合法，但可能静默写入错误的配置值。",
+      "line": 1283,
+      "outcome": "SURVIVED",
+      "duration_ms": 9788,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..59062bb 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -1281,5 +1281,5 @@ func dedupEncPlan(plan *encPlan) {\n \t\tdrop = true\n \t\t// Shallowest wins; on equal depth, the first in order wins.\n-\t\tif f.depth < plan.fields[j].depth {\n+\t\tif f.depth <= plan.fields[j].depth {\n \t\t\tplan.fields[j].name = \"\"\n \t\t\tbyName[f.name] = i\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "同一结构体的两个导出字段可以通过 toml 标签映射到相同键，且深度相等。原实现保留第一个字段，补丁改为保留最后一个字段。",
+        "trigger": "调用 Marshal(struct { A int `toml:\"x\"`; B int `toml:\"x\"` }{A: 1, B: 2})。",
+        "missing_test": "断言编码成功且输出严格等于 \"x = 1\\n\"。补丁输出 \"x = 2\\n\"。"
+      }
+    },
+    {
+      "id": 5,
+      "file": "marshaler.go",
+      "line_hint": 1444,
+      "original": "\t\tif !isUnquotedKeyByte(c) {",
+      "mutated": "\t\tif !isUnquotedKeyByte(c) && c != '.' {",
+      "category": "key_encoding",
+      "severity": "high",
+      "title": "包含点号的字面键被误编码为层级键",
+      "explanation": "键名 db.host 会失去必要的引号，输出为 db.host = 'localhost'。解析器会将其解释为 db 表下的 host 字段，导致原始扁平键在往返编码后变成嵌套结构。",
+      "line": 1444,
+      "outcome": "KILLED",
+      "duration_ms": 12863,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..84ac5cf 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -1442,5 +1442,5 @@ func isBareKey(key string) bool {\n \t}\n \tfor _, c := range []byte(key) {\n-\t\tif !isUnquotedKeyByte(c) {\n+\t\tif !isUnquotedKeyByte(c) && c != '.' {\n \t\t\treturn false\n \t\t}\n",
+      "detail": "exit status 1\n--- FAIL: TestMarshal (0.01s)\n    --- FAIL: TestMarshal/array_of_maps (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            [[top]]\n            'map1.1' = 'v1.1'\n            \n            [[top]]\n            'map2.1' = 'v2.1'\n            \n            actual:\n            [[top]]\n            map1.1 = 'v1.1'\n            \n            [[top]]\n            map2.1 = 'v2.1'\n    --- FAIL: TestMarshal/fixed_size_array_of_maps (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            [[ftop]]\n            'map1.1' = 'v1.1'\n            \n            [[ftop]]\n            'map2.1' = 'v2.1'\n            \n            actual:\n            [[ftop]]\n            map1.1 = 'v1.1'\n            \n            [[ftop]]\n            map2.1 = 'v2.1'\n    --- FAIL: TestMarshal/float32_map_key (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            '1.002' = 'b'\n            '1.1' = 'a'\n            \n            actual:\n            1.002 = 'b'\n            1.1 = 'a'\n    --- FAIL: TestMarshal/float64_map_key (0.00s)\n        marshaler_test.go:885: Expected values to be equal:\n            expected:\n            '1.002' = 'b'\n            '1.1' = 'a'\n            \n            actual:\n            1.002 = 'b'\n            1.1 = 'a'\nFAIL\nFAIL\tgithub.com/pelletier/go-toml/v2\t3.747s\nFAIL"
+    },
+    {
+      "id": 6,
+      "file": "marshaler.go",
+      "line_hint": 1509,
+      "original": "\tif offset%60 != 0 {",
+      "mutated": "\tif offset%60 > 0 {",
+      "category": "signed_boundary_validation",
+      "severity": "high",
+      "title": "负时区偏移绕过整分钟校验",
+      "explanation": "Go 中负数取余的结果可以为负，因此包含额外秒数的负时区偏移会通过校验。例如 -03:30:15 会被格式化为 -03:30，重新解析后的时间点与原值相差 15 秒，且编码过程不会报错。",
+      "line": 1509,
+      "outcome": "SURVIVED",
+      "duration_ms": 12934,
+      "diff": "diff --git a/marshaler.go b/marshaler.go\nindex 7d739d6..496f06f 100644\n--- a/marshaler.go\n+++ b/marshaler.go\n@@ -1507,5 +1507,5 @@ func validateTime(t time.Time) error {\n \t\treturn fmt.Errorf(\"toml: cannot encode time.Time with zone offset %ds out of range [-24h,+24h]\", offset)\n \t}\n-\tif offset%60 != 0 {\n+\tif offset%60 > 0 {\n \t\treturn fmt.Errorf(\"toml: cannot encode time.Time with zone offset %ds not aligned to a whole minute\", offset)\n \t}\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "Go 的整数取余结果与被除数同号。负时区偏移量若不是整分钟，其余数为负，补丁会跳过校验，导致编码时丢失秒级偏移。",
+        "trigger": "令 t = time.Date(2025, 1, 1, 12, 0, 0, 0, time.FixedZone(\"test\", -61))，调用 Marshal(struct{ T time.Time }{T: t})。",
+        "missing_test": "断言 Marshal 返回非 nil 错误，错误信息包含 \"not aligned to a whole minute\"，且输出为 nil。补丁会成功编码并将偏移量截断为 -00:01。"
+      }
+    }
+  ]
+}

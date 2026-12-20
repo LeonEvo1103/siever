@@ -1,0 +1,133 @@
+{
+  "head": "eafca5bdac745f320844a546011db445d2458af8",
+  "provider": "codex",
+  "filtered": true,
+  "files": [
+    "src/index.js"
+  ],
+  "test_cmd": "(test -e node_modules || ln -s '/Users/leonevomap/.gemini/antigravity/brain/16aaf38e-da3c-4b6e-9668-de2a0f13b511/scratch/challenge-repos/dayjs/node_modules' node_modules) && npx jest test/manipulate.test.js test/parse.test.js test/query.test.js test/format.test.js",
+  "baseline_ms": 1758,
+  "timeout_ms": 30000,
+  "requested": 6,
+  "summary": {
+    "total": 6,
+    "killed": 4,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "valid": 6,
+    "score": 66.66666666666667
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "src/index.js",
+      "line_hint": 65,
+      "original": "  if (date === null) return new Date(NaN) // null is invalid",
+      "mutated": "  if (date === null) return new Date(date)",
+      "category": "输入校验缺失",
+      "severity": "high",
+      "title": "将空日期解析为 Unix 纪元",
+      "explanation": "传入 null 时，原本应返回无效日期，变异后却得到时间戳为 0 的有效日期。缺失的业务日期会通过有效性校验，导致错误的账龄计算或逾期判断。",
+      "line": 65,
+      "outcome": "KILLED",
+      "duration_ms": 1707,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..e13f52e 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -63,5 +63,5 @@ Utils.w = wrapper\n const parseDate = (cfg) => {\n   const { date, utc } = cfg\n-  if (date === null) return new Date(NaN) // null is invalid\n+  if (date === null) return new Date(date)\n   if (Utils.u(date)) return new Date() // today\n   if (date instanceof Date) return new Date(date)\n",
+      "detail": "exit status 1\n(node:30672) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n(node:30670) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n(node:30669) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nPASS test/query.test.js\nFAIL test/parse.test.js\n  ● Parse › String Other, Undefined and Null and isValid\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      false\n    Received:\n      true\n\n       97 |     expect(dayjs(undefined).isValid()).toBe(true)\n       98 |     expect(dayjs('').isValid()).toBe(false)\n    >  99 |     expect(dayjs(null).isValid()).toBe(false)\n      100 |     expect(dayjs('otherString').isValid()).toBe(false)\n      101 |     expect(dayjs(null).toString().toLowerCase()).toBe(moment(null).toString().toLowerCase())\n      102 |   })\n      \n      at Object.<anonymous> (test/parse.test.js:99:35)\n\nPASS test/manipulate.test.js\n--------------|----------|----------|----------|----------|-------------------|\nFile          |  % Stmts | % Branch |  % Funcs |  % Lines | Uncovered Line #s |\n--------------|----------|----------|----------|----------|-------------------|\nAll files     |     70.5 |     54.3 |       70 |    70.82 |                   |\n src          |    75.26 |    58.82 |    79.25 |    75.93 |                   |\n  constant.js |      100 |      100 |      100 |      100 |                   |\n  index.js    |    73.53 |    60.99 |    80.85 |    73.78 |... 49,450,451,453 |\n  utils.js    |    69.23 |    40.91 |    66.67 |    72.73 | 19,20,21,22,23,24 |\n src/locale   |    31.43 |        0 |        0 |    31.43 |                   |\n  ar.js       |       60 |        0 |        0 |       60 | 46,63,66,71,72,75 |\n  en.js       |        0 |        0 |        0 |        0 |            8,9,10 |\n  zh-cn.js    |    11.76 |        0 |        0 |    11.76 |... 56,57,58,59,61 |\n--------------|----------|----------|----------|----------|-------------------|\nHandlebars: Access has been denied to resolve the property \"statements\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"branches\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"functions\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"lines\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\n\nTest Suites: 1 failed, 2 passed, 3 total\nTests:       1 failed, 34 passed, 35 total\nSnapshots:   0 total\nTime:        1.302s\nRan all test suites matching /test\\/manipulate.test.js|test\\/parse.test.js|test\\/query.test.js|test\\/format.test.js/i."
+    },
+    {
+      "id": 2,
+      "file": "src/index.js",
+      "line_hint": 121,
+      "original": "    return this.startOf(units) <= other && other <= this.endOf(units)",
+      "mutated": "    return this.startOf(units) <= other && other < this.endOf(units)",
+      "category": "边界条件错误",
+      "severity": "high",
+      "title": "同一时间区间判断排除最后一毫秒",
+      "explanation": "使用 isSame 比较同一天时，当目标时间为当天 23:59:59.999，将错误返回 false。按日归集交易或核对截止时间时可能遗漏边界记录。",
+      "line": 121,
+      "outcome": "KILLED",
+      "duration_ms": 1696,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..c6d1477 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -119,5 +119,5 @@ class Dayjs {\n   isSame(that, units) {\n     const other = dayjs(that)\n-    return this.startOf(units) <= other && other <= this.endOf(units)\n+    return this.startOf(units) <= other && other < this.endOf(units)\n   }\n \n",
+      "detail": "exit status 1\necation ...` to show where the warning was created)\n(node:30673) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n(node:30671) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nPASS test/parse.test.js\nFAIL test/query.test.js\n  ● Is Before Is After Is Same › Compare to dayjs object\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      true\n    Received:\n      false\n\n      17 |     const dayC = dayA.clone().subtract(1, 'day')\n      18 |     expect(dayC.isBefore(dayA)).toBe(true)\n    > 19 |     expect(dayA.isSame(dayjs())).toBe(true)\n      20 |     expect(dayB.isAfter(dayA)).toBe(true)\n      21 |     expect(dayA.isSame()).toBe(true)\n      22 |     expect(dayB.isAfter()).toBe(true)\n      \n      at Object.<anonymous> (test/query.test.js:19:34)\n\n  ● Is Before Is After Is Same › No value\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      true\n    Received:\n      false\n\n      28 |     const dayB = dayA.clone().add(1, 'day')\n      29 |     const dayC = dayA.clone().subtract(1, 'day')\n    > 30 |     expect(dayA.isSame()).toBe(true)\n      31 |     expect(dayB.isAfter()).toBe(true)\n      32 |     expect(dayC.isBefore()).toBe(true)\n      33 |   })\n      \n      at Object.<anonymous> (test/query.test.js:30:27)\n\nPASS test/manipulate.test.js\n--------------|----------|----------|----------|----------|-------------------|\nFile          |  % Stmts | % Branch |  % Funcs |  % Lines | Uncovered Line #s |\n--------------|----------|----------|----------|----------|-------------------|\nAll files     |     70.5 |     54.3 |       70 |    70.82 |                   |\n src          |    75.26 |    58.82 |    79.25 |    75.93 |                   |\n  constant.js |      100 |      100 |      100 |      100 |                   |\n  index.js    |    73.53 |    60.99 |    80.85 |    73.78 |... 49,450,451,453 |\n  utils.js    |    69.23 |    40.91 |    66.67 |    72.73 | 19,20,21,22,23,24 |\n src/locale   |    31.43 |        0 |        0 |    31.43 |                   |\n  ar.js       |       60 |        0 |        0 |       60 | 46,63,66,71,72,75 |\n  en.js       |        0 |        0 |        0 |        0 |            8,9,10 |\n  zh-cn.js    |    11.76 |        0 |        0 |    11.76 |... 56,57,58,59,61 |\n--------------|----------|----------|----------|----------|-------------------|\nHandlebars: Access has been denied to resolve the property \"statements\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"branches\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"functions\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"lines\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\n\nTest Suites: 1 failed, 2 passed, 3 total\nTests:       2 failed, 33 passed, 35 total\nSnapshots:   0 total\nTime:        1.291s\nRan all test suites matching /test\\/manipulate.test.js|test\\/parse.test.js|test\\/query.test.js|test\\/format.test.js/i."
+    },
+    {
+      "id": 3,
+      "file": "src/index.js",
+      "line_hint": 173,
+      "original": "        const gap = ($W < weekStart ? $W + 7 : $W) - weekStart",
+      "mutated": "        const gap = ($W <= weekStart ? $W + 7 : $W) - weekStart",
+      "category": "周期边界错误",
+      "severity": "high",
+      "title": "每周首日被划入上一周",
+      "explanation": "当当前星期恰好等于地区配置的每周起始日时，gap 从 0 变为 7。此时 startOf('week') 和 endOf('week') 都会返回上一周的边界，导致周报或结算周期错位。",
+      "line": 173,
+      "outcome": "KILLED",
+      "duration_ms": 1659,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..b97cfdf 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -171,5 +171,5 @@ class Dayjs {\n       case C.W: {\n         const weekStart = this.$locale().weekStart || 0\n-        const gap = ($W < weekStart ? $W + 7 : $W) - weekStart\n+        const gap = ($W <= weekStart ? $W + 7 : $W) - weekStart\n         return instanceFactory(isStartOf ? $D - gap : $D + (6 - gap), $M)\n       }\n",
+      "detail": "exit status 1\nnd alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nPASS test/query.test.js\nPASS test/parse.test.js\nFAIL test/manipulate.test.js\n  ● StartOf EndOf › StartOf EndOf Year ... with s and upper case\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      1797696000000\n    Received:\n      1797091200000\n\n      18 |       'week', 'hour', 'minute', 'second']\n      19 |     testArr.forEach((d) => {\n    > 20 |       expect(dayjs().startOf(d).valueOf()).toBe(moment().startOf(d).valueOf())\n      21 |       expect(dayjs().endOf(d).valueOf()).toBe(moment().endOf(d).valueOf())\n      22 |     })\n      23 |   })\n      \n      at forEach (test/manipulate.test.js:20:44)\n          at Array.forEach (<anonymous>)\n      at Object.<anonymous> (test/manipulate.test.js:19:13)\n\n  ● StartOf EndOf › StartOf week with locale\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      20\n    Received:\n      13\n\n      34 |       testLocale.forEach((l) => {\n      35 |         expect(dayjs(d).locale(l).startOf('week').date())\n    > 36 |           .toBe(moment(d).locale(l).startOf('week').date())\n      37 |         expect(dayjs(d).locale(l).endOf('week').date())\n      38 |           .toBe(moment(d).locale(l).endOf('week').date())\n      39 |       })\n      \n      at forEach (test/manipulate.test.js:36:12)\n          at Array.forEach (<anonymous>)\n      at forEach (test/manipulate.test.js:34:18)\n          at Array.forEach (<anonymous>)\n      at Object.<anonymous> (test/manipulate.test.js:33:14)\n\n--------------|----------|----------|----------|----------|-------------------|\nFile          |  % Stmts | % Branch |  % Funcs |  % Lines | Uncovered Line #s |\n--------------|----------|----------|----------|----------|-------------------|\nAll files     |    69.57 |    52.49 |       70 |    69.84 |                   |\n src          |    74.22 |    56.86 |    79.25 |    74.81 |                   |\n  constant.js |      100 |      100 |      100 |      100 |                   |\n  index.js    |    72.27 |    58.79 |    80.85 |    72.44 |... 49,450,451,453 |\n  utils.js    |    69.23 |    40.91 |    66.67 |    72.73 | 19,20,21,22,23,24 |\n src/locale   |    31.43 |        0 |        0 |    31.43 |                   |\n  ar.js       |       60 |        0 |        0 |       60 | 46,63,66,71,72,75 |\n  en.js       |        0 |        0 |        0 |        0 |            8,9,10 |\n  zh-cn.js    |    11.76 |        0 |        0 |    11.76 |... 56,57,58,59,61 |\n--------------|----------|----------|----------|----------|-------------------|\nHandlebars: Access has been denied to resolve the property \"statements\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"branches\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"functions\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"lines\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nTest Suites: 1 failed, 2 passed, 3 total\nTests:       2 failed, 33 passed, 35 total\nSnapshots:   0 total\nTime:        1.288s\nRan all test suites matching /test\\/manipulate.test.js|test\\/parse.test.js|test\\/query.test.js|test\\/format.test.js/i."
+    },
+    {
+      "id": 4,
+      "file": "src/index.js",
+      "line_hint": 214,
+      "original": "      this.$d = date.set(C.DATE, Math.min(this.$D, date.daysInMonth())).$d",
+      "mutated": "      this.$d = date.set(C.DATE, Math.min(this.$D, this.daysInMonth())).$d",
+      "category": "日期状态转换错误",
+      "severity": "high",
+      "title": "调整月份时使用原月份的天数限制",
+      "explanation": "切换月份或年份时，日期上限取自原月份。2025 年 1 月 31 日增加一个月后会溢出至 3 月 3 日，而原逻辑得到 2 月 28 日，可能造成订阅续费日期跨月。",
+      "line": 214,
+      "outcome": "KILLED",
+      "duration_ms": 1679,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..4e25fdf 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -212,5 +212,5 @@ class Dayjs {\n       date.$d[name](arg)\n       date.init()\n-      this.$d = date.set(C.DATE, Math.min(this.$D, date.daysInMonth())).$d\n+      this.$d = date.set(C.DATE, Math.min(this.$D, this.daysInMonth())).$d\n     } else if (name) this.$d[name](arg)\n \n",
+      "detail": "exit status 1\n(node:30822) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n(node:30820) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n(node:30821) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nPASS test/parse.test.js\nPASS test/query.test.js\nFAIL test/manipulate.test.js\n  ● Add Time days\n\n    expect(received).toBe(expected) // Object.is equality\n    \n    Expected value to be:\n      1322582400000\n    Received:\n      1322668800000\n\n      58 |   expect(dayjs().add(1, 'M').valueOf()).toBe(moment().add(1, 'M').valueOf())\n      59 |   expect(dayjs().add(1, 'y').valueOf()).toBe(moment().add(1, 'y').valueOf())\n    > 60 |   expect(dayjs('20111031').add(1, 'months').valueOf()).toBe(moment('20111031').add(1, 'months').valueOf())\n      61 |   expect(dayjs('20160131').add(1, 'months').valueOf()).toBe(moment('20160131').add(1, 'months').valueOf())\n      62 |   expect(dayjs('20160229').add(1, 'year').valueOf()).toBe(moment('20160229').add(1, 'year').valueOf())\n      63 |\n      \n      at Object.<anonymous> (test/manipulate.test.js:60:56)\n\n--------------|----------|----------|----------|----------|-------------------|\nFile          |  % Stmts | % Branch |  % Funcs |  % Lines | Uncovered Line #s |\n--------------|----------|----------|----------|----------|-------------------|\nAll files     |     70.5 |     54.3 |       70 |    70.82 |                   |\n src          |    75.26 |    58.82 |    79.25 |    75.93 |                   |\n  constant.js |      100 |      100 |      100 |      100 |                   |\n  index.js    |    73.53 |    60.99 |    80.85 |    73.78 |... 49,450,451,453 |\n  utils.js    |    69.23 |    40.91 |    66.67 |    72.73 | 19,20,21,22,23,24 |\n src/locale   |    31.43 |        0 |        0 |    31.43 |                   |\n  ar.js       |       60 |        0 |        0 |       60 | 46,63,66,71,72,75 |\n  en.js       |        0 |        0 |        0 |        0 |            8,9,10 |\n  zh-cn.js    |    11.76 |        0 |        0 |    11.76 |... 56,57,58,59,61 |\n--------------|----------|----------|----------|----------|-------------------|\nHandlebars: Access has been denied to resolve the property \"statements\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"branches\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"functions\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nHandlebars: Access has been denied to resolve the property \"lines\" because it is not an \"own property\" of its parent.\nYou can add a runtime option to disable the check or this warning:\nSee https://handlebarsjs.com/api-reference/runtime-options.html#options-to-control-prototype-access for details\nTest Suites: 1 failed, 2 passed, 3 total\nTests:       1 failed, 34 passed, 35 total\nSnapshots:   0 total\nTime:        1.3s\nRan all test suites matching /test\\/manipulate.test.js|test\\/parse.test.js|test\\/query.test.js|test\\/format.test.js/i."
+    },
+    {
+      "id": 5,
+      "file": "src/index.js",
+      "line_hint": 372,
+      "original": "        result = (diff - zoneDelta) / C.MILLISECONDS_A_DAY",
+      "mutated": "        result = diff / C.MILLISECONDS_A_DAY",
+      "category": "时区偏移处理缺失",
+      "severity": "high",
+      "title": "计算自然日差时忽略夏令时变化",
+      "explanation": "跨越夏令时开始日期时，相邻两天的同一本地时刻可能仅相隔 23 小时。变异后浮点日差为 23/24，原逻辑为 1，导致按自然日计算的计费或有效期出现偏差。",
+      "line": 372,
+      "outcome": "SURVIVED",
+      "duration_ms": 1650,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..30406e7 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -370,5 +370,5 @@ class Dayjs {\n         break\n       case C.D:\n-        result = (diff - zoneDelta) / C.MILLISECONDS_A_DAY\n+        result = diff / C.MILLISECONDS_A_DAY\n         break\n       case C.H:\n",
+      "review": {
+        "id": 5,
+        "equivalent": false,
+        "reason": "跨夏令时切换时，两个日期的 UTC 偏移量不同，zoneDelta 非零。原实现会补偿时区偏移变化，补丁则直接按实际经过的毫秒数计算天数。春季切换时，相邻两天的同一时刻仅相隔 23 小时，原实现返回 1，补丁截断后返回 0。",
+        "trigger": "在 TZ=America/New_York 环境下执行 dayjs('2024-03-10 12:00').diff(dayjs('2024-03-09 12:00'), 'day')。",
+        "missing_test": "在 TZ=America/New_York 环境下断言 expect(dayjs('2024-03-10 12:00').diff(dayjs('2024-03-09 12:00'), 'day')).toBe(1)。补丁返回 0。"
+      }
+    },
+    {
+      "id": 6,
+      "file": "src/index.js",
+      "line_hint": 402,
+      "original": "    const nextLocaleName = parseLocale(preset, object, true)",
+      "mutated": "    const nextLocaleName = parseLocale(preset, object, false)",
+      "category": "全局状态泄漏",
+      "severity": "high",
+      "title": "实例语言切换意外修改全局语言",
+      "explanation": "对单个实例调用 locale 并指定已加载的其他语言时，会同时修改全局默认语言。随后创建的实例将继承该语言，可能导致其他用户的日期格式和每周起始日发生意外变化。",
+      "line": 402,
+      "outcome": "SURVIVED",
+      "duration_ms": 1637,
+      "diff": "diff --git a/src/index.js b/src/index.js\nindex 061ade1..7fae5b3 100644\n--- a/src/index.js\n+++ b/src/index.js\n@@ -400,5 +400,5 @@ class Dayjs {\n     if (!preset) return this.$L\n     const that = this.clone()\n-    const nextLocaleName = parseLocale(preset, object, true)\n+    const nextLocaleName = parseLocale(preset, object, false)\n     if (nextLocaleName) that.$L = nextLocaleName\n     return that\n",
+      "review": {
+        "id": 6,
+        "equivalent": false,
+        "reason": "parseLocale 在 isLocal 为 false 且成功解析语言时会更新全局变量 L。补丁使实例级 locale 调用产生全局副作用，影响后续新建实例的默认语言。",
+        "trigger": "先执行 dayjs.locale('en')，再执行 dayjs().locale({ ...dayjs.en, name: 'xx' })，随后读取 dayjs.locale()。",
+        "missing_test": "执行 dayjs.locale('en')，再令 const localized = dayjs().locale({ ...dayjs.en, name: 'xx' })。断言 expect(localized.locale()).toBe('xx')、expect(dayjs.locale()).toBe('en') 和 expect(dayjs().locale()).toBe('en')。补丁使后两项实际返回 'xx'。"
+      }
+    }
+  ]
+}
