@@ -16,8 +16,8 @@ type Config struct {
 	Repo                         gitutil.Repo
 	Selection                    mutant.Selection
 	TestCmd, BuildCmd            string
-	Count, Concurrency           int
-	Timeout                      time.Duration
+	Count, Concurrency, ProveRuns int
+	Timeout                       time.Duration
 	Provider                     provider.Provider
 	ProviderName                 string
 	NoFilter, Prove              bool

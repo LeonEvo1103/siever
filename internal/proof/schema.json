@@ -1,10 +1,12 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["op", "file", "code"],
+  "required": ["op", "file", "test_name", "old", "code"],
   "properties": {
-    "op": {"type": "string", "enum": ["append", "create"]},
+    "op": {"type": "string", "enum": ["edit", "append", "create"]},
     "file": {"type": "string"},
+    "test_name": {"type": "string"},
+    "old": {"type": "string"},
     "code": {"type": "string"}
   }
 }

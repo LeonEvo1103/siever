@@ -71,16 +71,18 @@ applies separately to the baseline, build and test commands.
 
 ## Proving a gap
 
-With `--prove` each remaining Go survivor gets one proposed test in a
-repo-relative `*_test.go` file. The proposal can append a function or create
-a new file. Traversal, symlinks and edits to production files are rejected.
-Two fresh checkouts verify the same test against the pinned head.
+With `--prove` each remaining Go survivor gets one proposed test patch in a
+repo-relative `*_test.go` file. The proposal can edit an existing assertion,
+append a new `TestXxx` function, or create a new file. Traversal, symlinks,
+removing existing tests, adding skips, and edits to production files are
+rejected. Two fresh checkouts verify the same test against the pinned head,
+running each phase `--prove-runs` times (default `3`) to reject flaky tests.
 
-1. **Green** requires a clean build, a passing suite and a pass event for the
-   added test in its package.
-2. **Red** requires a clean build with the mutation, a failing suite and a fail
-   event for that same test. A skipped, filtered or uncompilable test cannot
-   prove a gap.
+1. **Green** requires a clean build and all `--prove-runs` runs passing with
+   a pass event for the targeted test in its package.
+2. **Red** requires a clean build with the mutation and all `--prove-runs` runs
+   failing with a fail event for that same test. A skipped, filtered, flaky, or
+   uncompilable test cannot prove a gap.
 
 A verified finding has `proof.status` set to `PROVEN`. Its `proof.diff` contains
 only the test patch. Review it and apply it against the reported revision.

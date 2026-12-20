@@ -112,6 +112,7 @@ func (o *options) bind(f *flag.FlagSet, diff bool) {
 	f.StringVar(&o.Model, "model", "", "Provider model override")
 	f.StringVar(&o.Reasoning, "reasoning", "", "Reasoning effort for Codex or OpenAI: low, medium, high, xhigh")
 	f.BoolVar(&o.Prove, "prove", false, "Verify surviving mutations with generated Go regression tests")
+	f.IntVar(&o.ProveRuns, "prove-runs", 3, "Number of Green and Red verification runs per --prove test patch")
 	f.StringVar(&o.Deps, "deps", "none", "Worktree dependencies: none or link")
 	f.StringVar(&o.Lang, "lang", "en", "Report and prompt language: en or zh")
 	f.BoolVar(&o.NoFilter, "no-filter", false, "Skip skeptic review of survivors")
@@ -121,6 +122,9 @@ func (o *options) bind(f *flag.FlagSet, diff bool) {
 }
 
 func (o *options) validate() error {
+	if o.ProveRuns <= 0 {
+		return fmt.Errorf("invalid --prove-runs %d (must be >= 1)", o.ProveRuns)
+	}
 	if o.Lang != "en" && o.Lang != "zh" {
 		return fmt.Errorf("invalid --lang %q", o.Lang)
 	}
