@@ -1,0 +1,829 @@
+Starting...
+Gathering coverage... done in 1.527881667s
+the tests wrote into the module (.): running one mutant at a time, so that workers cannot collide
+         LIVED CONDITIONALS_BOUNDARY at args.go:52:24 [args.go:OnlyValidArgs:CONDITIONALS_BOUNDARY#1]
+          // OnlyValidArgs returns an error if there are any positional args that are not in
+          // the `ValidArgs` field of `Command`
+          func OnlyValidArgs(cmd *Command, args []string) error {
+         -	if len(cmd.ValidArgs) > 0 {
+         +	if len(cmd.ValidArgs) >= 0 {
+          		// Remove any description that may be included in ValidArgs.
+          		// A description is following a tab character.
+          		validArgs := make([]string, 0, len(cmd.ValidArgs))
+         LIVED CONDITIONALS_BOUNDARY at args.go:119:16 [args.go:RangeArgs:CONDITIONALS_BOUNDARY#1]
+          // RangeArgs returns an error if the number of args is not within the expected range.
+          func RangeArgs(min int, max int) PositionalArgs {
+          	return func(cmd *Command, args []string) error {
+         -		if len(args) < min || len(args) > max {
+         +		if len(args) <= min || len(args) > max {
+          			return fmt.Errorf("accepts between %d and %d arg(s), received %d", min, max, len(args))
+          		}
+          		return nil
+         LIVED CONDITIONALS_BOUNDARY at args.go:119:35 [args.go:RangeArgs:CONDITIONALS_BOUNDARY#2]
+          // RangeArgs returns an error if the number of args is not within the expected range.
+          func RangeArgs(min int, max int) PositionalArgs {
+          	return func(cmd *Command, args []string) error {
+         -		if len(args) < min || len(args) > max {
+         +		if len(args) < min || len(args) >= max {
+          			return fmt.Errorf("accepts between %d and %d arg(s), received %d", min, max, len(args))
+          		}
+          		return nil
+         LIVED INVERT_LOGICAL at command.go:574:21 [command.go:Command.CommandPathPadding:INVERT_LOGICAL#1]
+          
+          // CommandPathPadding return padding for the command path.
+          func (c *Command) CommandPathPadding() int {
+         -	if c.parent == nil || minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+         +	if c.parent == nil && minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+          		return minCommandPathPadding
+          	}
+          	return c.parent.commandsMaxCommandPathLen
+         LIVED CONDITIONALS_NEGATION at command.go:574:14 [command.go:Command.CommandPathPadding:CONDITIONALS_NEGATION#1]
+          
+          // CommandPathPadding return padding for the command path.
+          func (c *Command) CommandPathPadding() int {
+         -	if c.parent == nil || minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+         +	if c.parent != nil || minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+          		return minCommandPathPadding
+          	}
+          	return c.parent.commandsMaxCommandPathLen
+         LIVED CONDITIONALS_BOUNDARY at command.go:574:46 [command.go:Command.CommandPathPadding:CONDITIONALS_BOUNDARY#1]
+          
+          // CommandPathPadding return padding for the command path.
+          func (c *Command) CommandPathPadding() int {
+         -	if c.parent == nil || minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+         +	if c.parent == nil || minCommandPathPadding >= c.parent.commandsMaxCommandPathLen {
+          		return minCommandPathPadding
+          	}
+          	return c.parent.commandsMaxCommandPathLen
+         LIVED CONDITIONALS_NEGATION at command.go:574:46 [command.go:Command.CommandPathPadding:CONDITIONALS_NEGATION#2]
+          
+          // CommandPathPadding return padding for the command path.
+          func (c *Command) CommandPathPadding() int {
+         -	if c.parent == nil || minCommandPathPadding > c.parent.commandsMaxCommandPathLen {
+         +	if c.parent == nil || minCommandPathPadding <= c.parent.commandsMaxCommandPathLen {
+          		return minCommandPathPadding
+          	}
+          	return c.parent.commandsMaxCommandPathLen
+36/327 · 0m30s · killed 29 · lived 7 · timed out 0 · errored 0 · slowest 0m00s/2m07s command.go:584:21
+         LIVED INVERT_LOGICAL at command.go:584:21 [command.go:Command.NamePadding:INVERT_LOGICAL#1]
+          
+          // NamePadding returns padding for the name.
+          func (c *Command) NamePadding() int {
+         -	if c.parent == nil || minNamePadding > c.parent.commandsMaxNameLen {
+         +	if c.parent == nil && minNamePadding > c.parent.commandsMaxNameLen {
+          		return minNamePadding
+          	}
+          	return c.parent.commandsMaxNameLen
+         LIVED CONDITIONALS_NEGATION at command.go:584:14 [command.go:Command.NamePadding:CONDITIONALS_NEGATION#1]
+          
+          // NamePadding returns padding for the name.
+          func (c *Command) NamePadding() int {
+         -	if c.parent == nil || minNamePadding > c.parent.commandsMaxNameLen {
+         +	if c.parent != nil || minNamePadding > c.parent.commandsMaxNameLen {
+          		return minNamePadding
+          	}
+          	return c.parent.commandsMaxNameLen
+         LIVED CONDITIONALS_BOUNDARY at command.go:584:39 [command.go:Command.NamePadding:CONDITIONALS_BOUNDARY#1]
+          
+          // NamePadding returns padding for the name.
+          func (c *Command) NamePadding() int {
+         -	if c.parent == nil || minNamePadding > c.parent.commandsMaxNameLen {
+         +	if c.parent == nil || minNamePadding >= c.parent.commandsMaxNameLen {
+          		return minNamePadding
+          	}
+          	return c.parent.commandsMaxNameLen
+         LIVED CONDITIONALS_NEGATION at command.go:584:39 [command.go:Command.NamePadding:CONDITIONALS_NEGATION#2]
+          
+          // NamePadding returns padding for the name.
+          func (c *Command) NamePadding() int {
+         -	if c.parent == nil || minNamePadding > c.parent.commandsMaxNameLen {
+         +	if c.parent == nil || minNamePadding <= c.parent.commandsMaxNameLen {
+          		return minNamePadding
+          	}
+          	return c.parent.commandsMaxNameLen
+         LIVED CONDITIONALS_BOUNDARY at command.go:698:17 [command.go:stripFlags:CONDITIONALS_BOUNDARY#2]
+          		case strings.HasPrefix(s, "-") && !strings.Contains(s, "=") && len(s) == 2 && !shortHasNoOptDefVal(s[1:], flags):
+          			// If '-f arg' then
+          			// delete 'arg' from args or break the loop if len(args) <= 1.
+         -			if len(args) <= 1 {
+         +			if len(args) < 1 {
+          				break Loop
+          			} else {
+          				args = args[1:]
+         LIVED CONDITIONALS_BOUNDARY at command.go:723:20 [command.go:Command.argsMinusFirstX:CONDITIONALS_BOUNDARY#1]
+          	flags := c.Flags()
+          
+          Loop:
+         -	for pos := 0; pos < len(args); pos++ {
+         +	for pos := 0; pos <= len(args); pos++ {
+          		s := args[pos]
+          		switch {
+          		case s == "--":
+72/327 · 1m00s · killed 59 · lived 13 · timed out 0 · errored 0 · slowest 0m00s/2m07s command.go:734:7
+         LIVED ARITHMETIC_BASE at command.go:740:39 [command.go:Command.argsMinusFirstX:ARITHMETIC_BASE#1]
+          			// This is not a flag or a flag value. Check to see if it matches what we're looking for, and if so,
+          			// return the args, excluding the one at this position.
+          			if s == x {
+         -				ret := make([]string, 0, len(args)-1)
+         +				ret := make([]string, 0, len(args)+1)
+          				ret = append(ret, args[:pos]...)
+          				ret = append(ret, args[pos+1:]...)
+          				return ret
+         LIVED CONDITIONALS_BOUNDARY at command.go:751:20 [command.go:isFlagArg:CONDITIONALS_BOUNDARY#1]
+          }
+          
+          func isFlagArg(arg string) bool {
+         -	return ((len(arg) >= 3 && arg[0:2] == "--") ||
+         +	return ((len(arg) > 3 && arg[0:2] == "--") ||
+          		(len(arg) >= 2 && arg[0] == '-' && arg[1] != '-'))
+          }
+99/327 · 1m30s · killed 83 · lived 15 · timed out 1 · errored 0 · slowest 0m00s/2m07s command.go:834:67
+         LIVED CONDITIONALS_NEGATION at command.go:834:79 [command.go:Command.Traverse:CONDITIONALS_NEGATION#1]
+          			flags = append(flags, arg)
+          			continue
+          		// A short flag with a space separated value
+         -		case strings.HasPrefix(arg, "-") && !strings.Contains(arg, "=") && len(arg) == 2 && !shortHasNoOptDefVal(arg[1:], c.Flags()):
+         +		case strings.HasPrefix(arg, "-") && !strings.Contains(arg, "=") && len(arg) != 2 && !shortHasNoOptDefVal(arg[1:], c.Flags()):
+          			inFlag = true
+          			flags = append(flags, arg)
+          			continue
+         LIVED CONDITIONALS_NEGATION at command.go:948:11 [command.go:Command.execute:CONDITIONALS_NEGATION#7]
+          		if versionVal {
+          			fn := c.getVersionTemplateFunc()
+          			err := fn(c.OutOrStdout(), c)
+         -			if err != nil {
+         +			if err == nil {
+          				c.Println(err)
+          			}
+          			return err
+         LIVED CONDITIONALS_NEGATION at command.go:1015:40 [command.go:Command.execute:CONDITIONALS_NEGATION#19]
+          	}
+          
+          	if c.RunE != nil {
+         -		if err := c.RunE(c, argWoFlags); err != nil {
+         +		if err := c.RunE(c, argWoFlags); err == nil {
+          			return err
+          		}
+          	} else {
+         LIVED INVERT_LOGICAL at command.go:1105:19 [command.go:Command.ExecuteC:INVERT_LOGICAL#1]
+          	args := c.args
+          
+          	// Workaround FAIL with "go test -v" or "cobra.test -test.v", see #155
+         -	if c.args == nil && filepath.Base(os.Args[0]) != "cobra.test" {
+         +	if c.args == nil || filepath.Base(os.Args[0]) != "cobra.test" {
+          		args = os.Args[1:]
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1105:12 [command.go:Command.ExecuteC:CONDITIONALS_NEGATION#3]
+          	args := c.args
+          
+          	// Workaround FAIL with "go test -v" or "cobra.test -test.v", see #155
+         -	if c.args == nil && filepath.Base(os.Args[0]) != "cobra.test" {
+         +	if c.args != nil && filepath.Base(os.Args[0]) != "cobra.test" {
+          		args = os.Args[1:]
+          	}
+135/327 · 2m00s · killed 114 · lived 20 · timed out 1 · errored 0 · slowest 0m00s/2m07s command.go:1105:48
+         LIVED CONDITIONALS_NEGATION at command.go:1105:48 [command.go:Command.ExecuteC:CONDITIONALS_NEGATION#4]
+          	args := c.args
+          
+          	// Workaround FAIL with "go test -v" or "cobra.test -test.v", see #155
+         -	if c.args == nil && filepath.Base(os.Args[0]) != "cobra.test" {
+         +	if c.args == nil && filepath.Base(os.Args[0]) == "cobra.test" {
+          		args = os.Args[1:]
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1127:10 [command.go:Command.ExecuteC:CONDITIONALS_NEGATION#6]
+          	}
+          	if err != nil {
+          		// If found parse to a subcommand and then failed, talk about the subcommand
+         -		if cmd != nil {
+         +		if cmd == nil {
+          			c = cmd
+          		}
+          		if !c.SilenceErrors {
+         LIVED INVERT_LOGICAL at command.go:1159:25 [command.go:Command.ExecuteC:INVERT_LOGICAL#2]
+          
+          		// If root command has SilenceErrors flagged,
+          		// all subcommands should respect it
+         -		if !cmd.SilenceErrors && !c.SilenceErrors {
+         +		if !cmd.SilenceErrors || !c.SilenceErrors {
+          			c.PrintErrln(cmd.ErrPrefix(), err.Error())
+          		}
+         LIVED INVERT_LOGICAL at command.go:1165:24 [command.go:Command.ExecuteC:INVERT_LOGICAL#3]
+          
+          		// If root command has SilenceUsage flagged,
+          		// all subcommands should respect it
+         -		if !cmd.SilenceUsage && !c.SilenceUsage {
+         +		if !cmd.SilenceUsage || !c.SilenceUsage {
+          			c.Println(cmd.UsageString())
+          		}
+          	}
+         LIVED INVERT_LOGICAL at command.go:1192:40 [command.go:Command.ValidateRequiredFlags:INVERT_LOGICAL#1]
+          		if !found {
+          			return
+          		}
+         -		if (requiredAnnotation[0] == "true") && !pflag.Changed {
+         +		if (requiredAnnotation[0] == "true") || !pflag.Changed {
+          			missingFlagNames = append(missingFlagNames, pflag.Name)
+          		}
+          	})
+         LIVED REMOVE_SELF_ASSIGNMENTS at command.go:1225:10 [command.go:Command.InitDefaultHelpFlag:REMOVE_SELF_ASSIGNMENTS#1]
+          		usage := "help for "
+          		name := c.DisplayName()
+          		if name == "" {
+         -			usage += "this command"
+         +			usage = "this command"
+          		} else {
+          			usage += name
+          		}
+         LIVED REMOVE_SELF_ASSIGNMENTS at command.go:1247:10 [command.go:Command.InitDefaultVersionFlag:REMOVE_SELF_ASSIGNMENTS#1]
+          	if c.Flags().Lookup("version") == nil {
+          		usage := "version for "
+          		if c.Name() == "" {
+         -			usage += "this command"
+         +			usage = "this command"
+          		} else {
+          			usage += c.DisplayName()
+          		}
+         LIVED INVERT_LOGICAL at command.go:1295:19 [command.go:Command.InitDefaultHelpCmd:INVERT_LOGICAL#2]
+          			},
+          			Run: func(c *Command, args []string) {
+          				cmd, _, e := c.Root().Find(args)
+         -				if cmd == nil || e != nil {
+         +				if cmd == nil && e != nil {
+          					c.Printf("Unknown help topic %#q\n", args)
+          					CheckErr(c.Root().Usage())
+          				} else {
+168/327 · 2m30s · killed 139 · lived 28 · timed out 1 · errored 0 · slowest 0m00s/2m07s command.go:1300:17
+         LIVED CONDITIONALS_BOUNDARY at command.go:1329:71 [command.go:commandSorterByName.Less:CONDITIONALS_BOUNDARY#1]
+          
+          func (c commandSorterByName) Len() int           { return len(c) }
+          func (c commandSorterByName) Swap(i, j int)      { c[i], c[j] = c[j], c[i] }
+         -func (c commandSorterByName) Less(i, j int) bool { return c[i].Name() < c[j].Name() }
+         +func (c commandSorterByName) Less(i, j int) bool { return c[i].Name() <= c[j].Name() }
+          
+          // Commands returns a sorted slice of child commands.
+          func (c *Command) Commands() []*Command {
+         LIVED CONDITIONALS_BOUNDARY at command.go:1350:15 [command.go:Command.AddCommand:CONDITIONALS_BOUNDARY#1]
+          		cmds[i].parent = c
+          		// update max lengths
+          		usageLen := len(x.Use)
+         -		if usageLen > c.commandsMaxUseLen {
+         +		if usageLen >= c.commandsMaxUseLen {
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(x.CommandPath())
+         LIVED CONDITIONALS_NEGATION at command.go:1350:15 [command.go:Command.AddCommand:CONDITIONALS_NEGATION#2]
+          		cmds[i].parent = c
+          		// update max lengths
+          		usageLen := len(x.Use)
+         -		if usageLen > c.commandsMaxUseLen {
+         +		if usageLen <= c.commandsMaxUseLen {
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(x.CommandPath())
+         LIVED CONDITIONALS_BOUNDARY at command.go:1354:21 [command.go:Command.AddCommand:CONDITIONALS_BOUNDARY#2]
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(x.CommandPath())
+         -		if commandPathLen > c.commandsMaxCommandPathLen {
+         +		if commandPathLen >= c.commandsMaxCommandPathLen {
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(x.Name())
+         LIVED CONDITIONALS_NEGATION at command.go:1354:21 [command.go:Command.AddCommand:CONDITIONALS_NEGATION#3]
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(x.CommandPath())
+         -		if commandPathLen > c.commandsMaxCommandPathLen {
+         +		if commandPathLen <= c.commandsMaxCommandPathLen {
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(x.Name())
+         LIVED CONDITIONALS_BOUNDARY at command.go:1358:14 [command.go:Command.AddCommand:CONDITIONALS_BOUNDARY#3]
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(x.Name())
+         -		if nameLen > c.commandsMaxNameLen {
+         +		if nameLen >= c.commandsMaxNameLen {
+          			c.commandsMaxNameLen = nameLen
+          		}
+          		// If global normalization function exists, update all children
+         LIVED CONDITIONALS_NEGATION at command.go:1358:14 [command.go:Command.AddCommand:CONDITIONALS_NEGATION#4]
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(x.Name())
+         -		if nameLen > c.commandsMaxNameLen {
+         +		if nameLen <= c.commandsMaxNameLen {
+          			c.commandsMaxNameLen = nameLen
+          		}
+          		// If global normalization function exists, update all children
+         LIVED INVERT_LOGICAL at command.go:1378:57 [command.go:Command.AllChildCommandsHaveGroup:INVERT_LOGICAL#1]
+          // AllChildCommandsHaveGroup returns if all subcommands are assigned to a group
+          func (c *Command) AllChildCommandsHaveGroup() bool {
+          	for _, sub := range c.commands {
+         -		if (sub.IsAvailableCommand() || sub == c.helpCommand) && sub.GroupID == "" {
+         +		if (sub.IsAvailableCommand() || sub == c.helpCommand) || sub.GroupID == "" {
+          			return false
+          		}
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1378:72 [command.go:Command.AllChildCommandsHaveGroup:CONDITIONALS_NEGATION#2]
+          // AllChildCommandsHaveGroup returns if all subcommands are assigned to a group
+          func (c *Command) AllChildCommandsHaveGroup() bool {
+          	for _, sub := range c.commands {
+         -		if (sub.IsAvailableCommand() || sub == c.helpCommand) && sub.GroupID == "" {
+         +		if (sub.IsAvailableCommand() || sub == c.helpCommand) && sub.GroupID != "" {
+          			return false
+          		}
+          	}
+         LIVED CONDITIONALS_BOUNDARY at command.go:1420:15 [command.go:Command.RemoveCommand:CONDITIONALS_BOUNDARY#1]
+          	c.commandsMaxNameLen = 0
+          	for _, command := range c.commands {
+          		usageLen := len(command.Use)
+         -		if usageLen > c.commandsMaxUseLen {
+         +		if usageLen >= c.commandsMaxUseLen {
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(command.CommandPath())
+         LIVED CONDITIONALS_NEGATION at command.go:1420:15 [command.go:Command.RemoveCommand:CONDITIONALS_NEGATION#2]
+          	c.commandsMaxNameLen = 0
+          	for _, command := range c.commands {
+          		usageLen := len(command.Use)
+         -		if usageLen > c.commandsMaxUseLen {
+         +		if usageLen <= c.commandsMaxUseLen {
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(command.CommandPath())
+         LIVED CONDITIONALS_BOUNDARY at command.go:1424:21 [command.go:Command.RemoveCommand:CONDITIONALS_BOUNDARY#2]
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(command.CommandPath())
+         -		if commandPathLen > c.commandsMaxCommandPathLen {
+         +		if commandPathLen >= c.commandsMaxCommandPathLen {
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(command.Name())
+         LIVED CONDITIONALS_NEGATION at command.go:1424:21 [command.go:Command.RemoveCommand:CONDITIONALS_NEGATION#3]
+          			c.commandsMaxUseLen = usageLen
+          		}
+          		commandPathLen := len(command.CommandPath())
+         -		if commandPathLen > c.commandsMaxCommandPathLen {
+         +		if commandPathLen <= c.commandsMaxCommandPathLen {
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(command.Name())
+         LIVED CONDITIONALS_BOUNDARY at command.go:1428:14 [command.go:Command.RemoveCommand:CONDITIONALS_BOUNDARY#3]
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(command.Name())
+         -		if nameLen > c.commandsMaxNameLen {
+         +		if nameLen >= c.commandsMaxNameLen {
+          			c.commandsMaxNameLen = nameLen
+          		}
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1428:14 [command.go:Command.RemoveCommand:CONDITIONALS_NEGATION#4]
+          			c.commandsMaxCommandPathLen = commandPathLen
+          		}
+          		nameLen := len(command.Name())
+         -		if nameLen > c.commandsMaxNameLen {
+         +		if nameLen <= c.commandsMaxNameLen {
+          			c.commandsMaxNameLen = nameLen
+          		}
+          	}
+         LIVED INVERT_LOGICAL at command.go:1493:27 [command.go:Command.UseLine:INVERT_LOGICAL#1]
+          	if c.DisableFlagsInUseLine {
+          		return useline
+          	}
+         -	if c.HasAvailableFlags() && !strings.Contains(useline, "[flags]") {
+         +	if c.HasAvailableFlags() || !strings.Contains(useline, "[flags]") {
+          		useline += " [flags]"
+          	}
+          	return useline
+         LIVED CONDITIONALS_BOUNDARY at command.go:1544:7 [command.go:Command.Name:CONDITIONALS_BOUNDARY#1]
+          func (c *Command) Name() string {
+          	name := c.Use
+          	i := strings.Index(name, " ")
+         -	if i >= 0 {
+         +	if i > 0 {
+          		name = name[:i]
+          	}
+          	return name
+202/327 · 3m00s · killed 156 · lived 45 · timed out 1 · errored 0 · slowest 0m00s/2m07s command.go:1602:25
+         LIVED INVERT_LOGICAL at command.go:1630:44 [command.go:Command.IsAdditionalHelpTopicCommand:INVERT_LOGICAL#1]
+          // Concrete example: https://github.com/spf13/cobra/issues/393#issuecomment-282741924.
+          func (c *Command) IsAdditionalHelpTopicCommand() bool {
+          	// if a command is runnable, deprecated, or hidden it is not a 'help' command
+         -	if c.Runnable() || len(c.Deprecated) != 0 || c.Hidden {
+         +	if c.Runnable() || len(c.Deprecated) != 0 && c.Hidden {
+          		return false
+          	}
+         LIVED INVERT_LOGICAL at command.go:1630:18 [command.go:Command.IsAdditionalHelpTopicCommand:INVERT_LOGICAL#2]
+          // Concrete example: https://github.com/spf13/cobra/issues/393#issuecomment-282741924.
+          func (c *Command) IsAdditionalHelpTopicCommand() bool {
+          	// if a command is runnable, deprecated, or hidden it is not a 'help' command
+         -	if c.Runnable() || len(c.Deprecated) != 0 || c.Hidden {
+         +	if c.Runnable() && len(c.Deprecated) != 0 || c.Hidden {
+          		return false
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1630:39 [command.go:Command.IsAdditionalHelpTopicCommand:CONDITIONALS_NEGATION#1]
+          // Concrete example: https://github.com/spf13/cobra/issues/393#issuecomment-282741924.
+          func (c *Command) IsAdditionalHelpTopicCommand() bool {
+          	// if a command is runnable, deprecated, or hidden it is not a 'help' command
+         -	if c.Runnable() || len(c.Deprecated) != 0 || c.Hidden {
+         +	if c.Runnable() || len(c.Deprecated) == 0 || c.Hidden {
+          		return false
+          	}
+         LIVED CONDITIONALS_NEGATION at command.go:1721:21 [command.go:Command.LocalFlags:CONDITIONALS_NEGATION#2]
+          
+          	if c.lflags == nil {
+          		c.lflags = flag.NewFlagSet(c.DisplayName(), flag.ContinueOnError)
+         -		if c.flagErrorBuf == nil {
+         +		if c.flagErrorBuf != nil {
+          			c.flagErrorBuf = new(bytes.Buffer)
+          		}
+          		c.lflags.SetOutput(c.flagErrorBuf)
+         LIVED CONDITIONALS_NEGATION at command.go:1749:21 [command.go:Command.InheritedFlags:CONDITIONALS_NEGATION#2]
+          
+          	if c.iflags == nil {
+          		c.iflags = flag.NewFlagSet(c.DisplayName(), flag.ContinueOnError)
+         -		if c.flagErrorBuf == nil {
+         +		if c.flagErrorBuf != nil {
+          			c.flagErrorBuf = new(bytes.Buffer)
+          		}
+          		c.iflags.SetOutput(c.flagErrorBuf)
+         LIVED CONDITIONALS_BOUNDARY at command.go:1884:44 [command.go:Command.ParseFlags:CONDITIONALS_BOUNDARY#1]
+          
+          	err := c.Flags().Parse(args)
+          	// Print warnings if they occurred (e.g. deprecated flag messages).
+         -	if c.flagErrorBuf.Len()-beforeErrorBufLen > 0 && err == nil {
+         +	if c.flagErrorBuf.Len()-beforeErrorBufLen >= 0 && err == nil {
+          		c.Print(c.flagErrorBuf.String())
+          	}
+         LIVED ARITHMETIC_BASE at command.go:1884:25 [command.go:Command.ParseFlags:ARITHMETIC_BASE#1]
+          
+          	err := c.Flags().Parse(args)
+          	// Print warnings if they occurred (e.g. deprecated flag messages).
+         -	if c.flagErrorBuf.Len()-beforeErrorBufLen > 0 && err == nil {
+         +	if c.flagErrorBuf.Len()+beforeErrorBufLen > 0 && err == nil {
+          		c.Print(c.flagErrorBuf.String())
+          	}
+238/327 · 3m30s · killed 185 · lived 52 · timed out 1 · errored 0 · slowest 0m00s/2m07s command.go:1914:20
+         LIVED CONDITIONALS_NEGATION at command.go:1914:20 [command.go:Command.updateParentsPflags:CONDITIONALS_NEGATION#2]
+          		c.parentsPflags.SortFlags = false
+          	}
+          
+         -	if c.globNormFunc != nil {
+         +	if c.globNormFunc == nil {
+          		c.parentsPflags.SetNormalizeFunc(c.globNormFunc)
+          	}
+         LIVED INVERT_LOGICAL at command.go:1996:36 [command.go:defaultUsageFunc:INVERT_LOGICAL#1]
+          		if len(c.Groups()) == 0 {
+          			fmt.Fprintf(w, "\n\nAvailable Commands:")
+          			for _, subcmd := range cmds {
+         -				if subcmd.IsAvailableCommand() || subcmd.Name() == helpCommandName {
+         +				if subcmd.IsAvailableCommand() && subcmd.Name() == helpCommandName {
+          					fmt.Fprintf(w, "\n  %s %s", rpad(subcmd.Name(), subcmd.NamePadding()), subcmd.Short)
+          				}
+          			}
+         LIVED CONDITIONALS_NEGATION at command.go:1996:53 [command.go:defaultUsageFunc:CONDITIONALS_NEGATION#3]
+          		if len(c.Groups()) == 0 {
+          			fmt.Fprintf(w, "\n\nAvailable Commands:")
+          			for _, subcmd := range cmds {
+         -				if subcmd.IsAvailableCommand() || subcmd.Name() == helpCommandName {
+         +				if subcmd.IsAvailableCommand() || subcmd.Name() != helpCommandName {
+          					fmt.Fprintf(w, "\n  %s %s", rpad(subcmd.Name(), subcmd.NamePadding()), subcmd.Short)
+          				}
+          			}
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:67:27 [doc/man_docs.go:GenManTreeFromOpts:CONDITIONALS_NEGATION#4]
+          	}
+          
+          	separator := "_"
+         -	if opts.CommandSeparator != "" {
+         +	if opts.CommandSeparator == "" {
+          		separator = opts.CommandSeparator
+          	}
+          	basename := strings.ReplaceAll(cmd.CommandPath(), " ", separator)
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:73:9 [doc/man_docs.go:GenManTreeFromOpts:CONDITIONALS_NEGATION#5]
+          	basename := strings.ReplaceAll(cmd.CommandPath(), " ", separator)
+          	filename := filepath.Join(opts.Path, basename+"."+section)
+          	f, err := os.Create(filename)
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+          	defer f.Close()
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:119:18 [doc/man_docs.go:fillHeader:CONDITIONALS_NEGATION#1]
+          }
+          
+          func fillHeader(header *GenManHeader, name string, disableAutoGen bool) error {
+         -	if header.Title == "" {
+         +	if header.Title != "" {
+          		header.Title = strings.ToUpper(strings.ReplaceAll(name, " ", "\\-"))
+          	}
+          	if header.Section == "" {
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:137:19 [doc/man_docs.go:fillHeader:CONDITIONALS_NEGATION#6]
+          		header.Date = &now
+          	}
+          	header.date = header.Date.Format("Jan 2006")
+         -	if header.Source == "" && !disableAutoGen {
+         +	if header.Source != "" && !disableAutoGen {
+          		header.Source = "Auto generated by spf13/cobra"
+          	}
+          	return nil
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:145:22 [doc/man_docs.go:manPreamble:CONDITIONALS_NEGATION#1]
+          
+          func manPreamble(buf io.StringWriter, header *GenManHeader, cmd *cobra.Command, dashedName string) {
+          	description := cmd.Long
+         -	if len(description) == 0 {
+         +	if len(description) != 0 {
+          		description = cmd.Short
+          	}
+         LIVED INVERT_LOGICAL at doc/man_docs.go:161:31 [doc/man_docs.go:manPrintFlags:INVERT_LOGICAL#1]
+          
+          func manPrintFlags(buf io.StringWriter, flags *pflag.FlagSet) {
+          	flags.VisitAll(func(flag *pflag.Flag) {
+         -		if len(flag.Deprecated) > 0 || flag.Hidden {
+         +		if len(flag.Deprecated) > 0 && flag.Hidden {
+          			return
+          		}
+          		format := ""
+         LIVED CONDITIONALS_BOUNDARY at doc/man_docs.go:165:26 [doc/man_docs.go:manPrintFlags:CONDITIONALS_BOUNDARY#2]
+          			return
+          		}
+          		format := ""
+         -		if len(flag.Shorthand) > 0 && len(flag.ShorthandDeprecated) == 0 {
+         +		if len(flag.Shorthand) >= 0 && len(flag.ShorthandDeprecated) == 0 {
+          			format = fmt.Sprintf("**-%s**, **--%s**", flag.Shorthand, flag.Name)
+          		} else {
+          			format = fmt.Sprintf("**--%s**", flag.Name)
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:165:26 [doc/man_docs.go:manPrintFlags:CONDITIONALS_NEGATION#2]
+          			return
+          		}
+          		format := ""
+         -		if len(flag.Shorthand) > 0 && len(flag.ShorthandDeprecated) == 0 {
+         +		if len(flag.Shorthand) <= 0 && len(flag.ShorthandDeprecated) == 0 {
+          			format = fmt.Sprintf("**-%s**, **--%s**", flag.Shorthand, flag.Name)
+          		} else {
+          			format = fmt.Sprintf("**--%s**", flag.Name)
+         LIVED REMOVE_SELF_ASSIGNMENTS at doc/man_docs.go:171:11 [doc/man_docs.go:manPrintFlags:REMOVE_SELF_ASSIGNMENTS#1]
+          			format = fmt.Sprintf("**--%s**", flag.Name)
+          		}
+          		if len(flag.NoOptDefVal) > 0 {
+         -			format += "["
+         +			format = "["
+          		}
+          		if flag.Value.Type() == "string" {
+          			// put quotes on the value
+280/327 · 4m00s · killed 215 · lived 64 · timed out 1 · errored 0 · slowest 0m00s/2m07s doc/man_docs.go:175:11
+         LIVED REMOVE_SELF_ASSIGNMENTS at doc/man_docs.go:177:11 [doc/man_docs.go:manPrintFlags:REMOVE_SELF_ASSIGNMENTS#3]
+          			// put quotes on the value
+          			format += "=%q"
+          		} else {
+         -			format += "=%s"
+         +			format = "=%s"
+          		}
+          		if len(flag.NoOptDefVal) > 0 {
+          			format += "]"
+         LIVED REMOVE_SELF_ASSIGNMENTS at doc/man_docs.go:180:11 [doc/man_docs.go:manPrintFlags:REMOVE_SELF_ASSIGNMENTS#4]
+          			format += "=%s"
+          		}
+          		if len(flag.NoOptDefVal) > 0 {
+         -			format += "]"
+         +			format = "]"
+          		}
+          		format += "\n\t%s\n\n"
+          		cobra.WriteStringAndCheck(buf, fmt.Sprintf(format, flag.DefValue, flag.Usage))
+         LIVED CONDITIONALS_BOUNDARY at doc/man_docs.go:213:22 [doc/man_docs.go:genMan:CONDITIONALS_BOUNDARY#1]
+          
+          	manPreamble(buf, header, cmd, dashCommandName)
+          	manPrintOptions(buf, cmd)
+         -	if len(cmd.Example) > 0 {
+         +	if len(cmd.Example) >= 0 {
+          		buf.WriteString("# EXAMPLE\n")
+          		fmt.Fprintf(buf, "```\n%s\n```\n", cmd.Example)
+          	}
+         LIVED CONDITIONALS_NEGATION at doc/man_docs.go:213:22 [doc/man_docs.go:genMan:CONDITIONALS_NEGATION#1]
+          
+          	manPreamble(buf, header, cmd, dashCommandName)
+          	manPrintOptions(buf, cmd)
+         -	if len(cmd.Example) > 0 {
+         +	if len(cmd.Example) <= 0 {
+          		buf.WriteString("# EXAMPLE\n")
+          		fmt.Fprintf(buf, "```\n%s\n```\n", cmd.Example)
+          	}
+         LIVED CONDITIONALS_BOUNDARY at doc/md_docs.go:75:22 [doc/md_docs.go:GenMarkdownCustom:CONDITIONALS_BOUNDARY#2]
+          		fmt.Fprintf(buf, "```\n%s\n```\n\n", cmd.UseLine())
+          	}
+          
+         -	if len(cmd.Example) > 0 {
+         +	if len(cmd.Example) >= 0 {
+          		buf.WriteString("### Examples\n\n")
+          		fmt.Fprintf(buf, "```\n%s\n```\n\n", cmd.Example)
+          	}
+         LIVED CONDITIONALS_NEGATION at doc/md_docs.go:146:9 [doc/md_docs.go:GenMarkdownTreeCustom:CONDITIONALS_NEGATION#2]
+          	basename := strings.ReplaceAll(cmd.CommandPath(), " ", "_") + markdownExtension
+          	filename := filepath.Join(dir, basename)
+          	f, err := os.Create(filename)
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+          	defer f.Close()
+         LIVED CONDITIONALS_NEGATION at doc/md_docs.go:151:63 [doc/md_docs.go:GenMarkdownTreeCustom:CONDITIONALS_NEGATION#3]
+          	}
+          	defer f.Close()
+          
+         -	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+         +	if _, err := io.WriteString(f, filePrepender(filename)); err == nil {
+          		return err
+          	}
+          	if err := GenMarkdownCustom(cmd, f, linkHandler); err != nil {
+         LIVED CONDITIONALS_NEGATION at doc/md_docs.go:154:56 [doc/md_docs.go:GenMarkdownTreeCustom:CONDITIONALS_NEGATION#4]
+          	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+          		return err
+          	}
+         -	if err := GenMarkdownCustom(cmd, f, linkHandler); err != nil {
+         +	if err := GenMarkdownCustom(cmd, f, linkHandler); err == nil {
+          		return err
+          	}
+          	return nil
+         LIVED CONDITIONALS_BOUNDARY at doc/rest_docs.go:88:22 [doc/rest_docs.go:GenReSTCustom:CONDITIONALS_BOUNDARY#1]
+          		fmt.Fprintf(buf, "::\n\n  %s\n\n", cmd.UseLine())
+          	}
+          
+         -	if len(cmd.Example) > 0 {
+         +	if len(cmd.Example) >= 0 {
+          		buf.WriteString("Examples\n")
+          		buf.WriteString("~~~~~~~~\n\n")
+          		fmt.Fprintf(buf, "::\n\n%s\n\n", indentString(cmd.Example, "  "))
+         LIVED CONDITIONALS_NEGATION at doc/rest_docs.go:158:9 [doc/rest_docs.go:GenReSTTreeCustom:CONDITIONALS_NEGATION#2]
+          	basename := strings.ReplaceAll(cmd.CommandPath(), " ", "_") + ".rst"
+          	filename := filepath.Join(dir, basename)
+          	f, err := os.Create(filename)
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+          	defer f.Close()
+         LIVED CONDITIONALS_NEGATION at doc/rest_docs.go:163:63 [doc/rest_docs.go:GenReSTTreeCustom:CONDITIONALS_NEGATION#3]
+          	}
+          	defer f.Close()
+          
+         -	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+         +	if _, err := io.WriteString(f, filePrepender(filename)); err == nil {
+          		return err
+          	}
+          	if err := GenReSTCustom(cmd, f, linkHandler); err != nil {
+         LIVED CONDITIONALS_NEGATION at doc/rest_docs.go:166:52 [doc/rest_docs.go:GenReSTTreeCustom:CONDITIONALS_NEGATION#4]
+          	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+          		return err
+          	}
+         -	if err := GenReSTCustom(cmd, f, linkHandler); err != nil {
+         +	if err := GenReSTCustom(cmd, f, linkHandler); err == nil {
+          		return err
+          	}
+          	return nil
+         LIVED CONDITIONALS_NEGATION at doc/rest_docs.go:179:15 [doc/rest_docs.go:indentString:CONDITIONALS_NEGATION#1]
+          	prefix := []byte(p)
+          	bol := true
+          	for _, c := range b {
+         -		if bol && c != '\n' {
+         +		if bol && c == '\n' {
+          			res = append(res, prefix...)
+          		}
+          		res = append(res, c)
+         LIVED INVERT_LOGICAL at doc/util.go:31:30 [doc/util.go:hasSeeAlso:INVERT_LOGICAL#1]
+          		return true
+          	}
+          	for _, c := range cmd.Commands() {
+         -		if !c.IsAvailableCommand() || c.IsAdditionalHelpTopicCommand() {
+         +		if !c.IsAvailableCommand() && c.IsAdditionalHelpTopicCommand() {
+          			continue
+          		}
+          		return true
+         LIVED INVERT_LOGICAL at doc/util.go:42:17 [doc/util.go:forceMultiLine:INVERT_LOGICAL#1]
+          // Temporary workaround for yaml lib generating incorrect yaml with long strings
+          // that do not contain \n.
+          func forceMultiLine(s string) string {
+         -	if len(s) > 60 && !strings.Contains(s, "\n") {
+         +	if len(s) > 60 || !strings.Contains(s, "\n") {
+          		s += "\n"
+          	}
+          	return s
+         LIVED CONDITIONALS_BOUNDARY at doc/util.go:42:12 [doc/util.go:forceMultiLine:CONDITIONALS_BOUNDARY#1]
+          // Temporary workaround for yaml lib generating incorrect yaml with long strings
+          // that do not contain \n.
+          func forceMultiLine(s string) string {
+         -	if len(s) > 60 && !strings.Contains(s, "\n") {
+         +	if len(s) >= 60 && !strings.Contains(s, "\n") {
+          		s += "\n"
+          	}
+          	return s
+         LIVED CONDITIONALS_NEGATION at doc/util.go:42:12 [doc/util.go:forceMultiLine:CONDITIONALS_NEGATION#1]
+          // Temporary workaround for yaml lib generating incorrect yaml with long strings
+          // that do not contain \n.
+          func forceMultiLine(s string) string {
+         -	if len(s) > 60 && !strings.Contains(s, "\n") {
+         +	if len(s) <= 60 && !strings.Contains(s, "\n") {
+          		s += "\n"
+          	}
+          	return s
+         LIVED CONDITIONALS_BOUNDARY at doc/util.go:52:58 [doc/util.go:byName.Less:CONDITIONALS_BOUNDARY#1]
+          
+          func (s byName) Len() int           { return len(s) }
+          func (s byName) Swap(i, j int)      { s[i], s[j] = s[j], s[i] }
+         -func (s byName) Less(i, j int) bool { return s[i].Name() < s[j].Name() }
+         +func (s byName) Less(i, j int) bool { return s[i].Name() <= s[j].Name() }
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:73:9 [doc/yaml_docs.go:GenYamlTreeCustom:CONDITIONALS_NEGATION#2]
+          	basename := strings.ReplaceAll(cmd.CommandPath(), " ", "_") + ".yaml"
+          	filename := filepath.Join(dir, basename)
+          	f, err := os.Create(filename)
+         -	if err != nil {
+         +	if err == nil {
+          		return err
+          	}
+          	defer f.Close()
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:78:63 [doc/yaml_docs.go:GenYamlTreeCustom:CONDITIONALS_NEGATION#3]
+          	}
+          	defer f.Close()
+          
+         -	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+         +	if _, err := io.WriteString(f, filePrepender(filename)); err == nil {
+          		return err
+          	}
+          	if err := GenYamlCustom(cmd, f, linkHandler); err != nil {
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:81:52 [doc/yaml_docs.go:GenYamlTreeCustom:CONDITIONALS_NEGATION#4]
+          	if _, err := io.WriteString(f, filePrepender(filename)); err != nil {
+          		return err
+          	}
+         -	if err := GenYamlCustom(cmd, f, linkHandler); err != nil {
+         +	if err := GenYamlCustom(cmd, f, linkHandler); err == nil {
+          		return err
+          	}
+          	return nil
+         LIVED CONDITIONALS_BOUNDARY at doc/yaml_docs.go:107:22 [doc/yaml_docs.go:GenYamlCustom:CONDITIONALS_BOUNDARY#1]
+          		yamlDoc.Usage = cmd.UseLine()
+          	}
+          
+         -	if len(cmd.Example) > 0 {
+         +	if len(cmd.Example) >= 0 {
+          		yamlDoc.Example = cmd.Example
+          	}
+         LIVED INVERT_LOGICAL at doc/yaml_docs.go:129:35 [doc/yaml_docs.go:GenYamlCustom:INVERT_LOGICAL#1]
+          		children := cmd.Commands()
+          		sort.Sort(byName(children))
+          		for _, child := range children {
+         -			if !child.IsAvailableCommand() || child.IsAdditionalHelpTopicCommand() {
+         +			if !child.IsAvailableCommand() && child.IsAdditionalHelpTopicCommand() {
+          				continue
+          			}
+          			result = append(result, child.CommandPath()+" - "+child.Short)
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:143:35 [doc/yaml_docs.go:GenYamlCustom:CONDITIONALS_NEGATION#3]
+          		os.Exit(1)
+          	}
+          
+         -	if _, err := w.Write(final); err != nil {
+         +	if _, err := w.Write(final); err == nil {
+          		return err
+          	}
+          	return nil
+         LIVED INVERT_LOGICAL at doc/yaml_docs.go:156:41 [doc/yaml_docs.go:genFlagResult:INVERT_LOGICAL#1]
+          		// Todo, when we mark a shorthand is deprecated, but specify an empty message.
+          		// The flag.ShorthandDeprecated is empty as the shorthand is deprecated.
+          		// Using len(flag.ShorthandDeprecated) > 0 can't handle this, others are ok.
+         -		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) > 0 {
+         +		if len(flag.ShorthandDeprecated) == 0 || len(flag.Shorthand) > 0 {
+          			opt := cmdOption{
+          				flag.Name,
+          				flag.Shorthand,
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:156:36 [doc/yaml_docs.go:genFlagResult:CONDITIONALS_NEGATION#1]
+          		// Todo, when we mark a shorthand is deprecated, but specify an empty message.
+          		// The flag.ShorthandDeprecated is empty as the shorthand is deprecated.
+          		// Using len(flag.ShorthandDeprecated) > 0 can't handle this, others are ok.
+         -		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) > 0 {
+         +		if len(flag.ShorthandDeprecated) != 0 && len(flag.Shorthand) > 0 {
+          			opt := cmdOption{
+          				flag.Name,
+          				flag.Shorthand,
+         LIVED CONDITIONALS_BOUNDARY at doc/yaml_docs.go:156:64 [doc/yaml_docs.go:genFlagResult:CONDITIONALS_BOUNDARY#1]
+          		// Todo, when we mark a shorthand is deprecated, but specify an empty message.
+          		// The flag.ShorthandDeprecated is empty as the shorthand is deprecated.
+          		// Using len(flag.ShorthandDeprecated) > 0 can't handle this, others are ok.
+         -		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) > 0 {
+         +		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) >= 0 {
+          			opt := cmdOption{
+          				flag.Name,
+          				flag.Shorthand,
+         LIVED CONDITIONALS_NEGATION at doc/yaml_docs.go:156:64 [doc/yaml_docs.go:genFlagResult:CONDITIONALS_NEGATION#2]
+          		// Todo, when we mark a shorthand is deprecated, but specify an empty message.
+          		// The flag.ShorthandDeprecated is empty as the shorthand is deprecated.
+          		// Using len(flag.ShorthandDeprecated) > 0 can't handle this, others are ok.
+         -		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) > 0 {
+         +		if len(flag.ShorthandDeprecated) == 0 && len(flag.Shorthand) <= 0 {
+          			opt := cmdOption{
+          				flag.Name,
+          				flag.Shorthand,
+
+Mutation testing completed in 4 minutes 26 seconds
+Killed: 234, Lived: 92, Not covered: 25
+Timed out: 0, Run timed out: 1, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 71.78% (234/326)
+Mutator coverage: 92.88% (326/351)

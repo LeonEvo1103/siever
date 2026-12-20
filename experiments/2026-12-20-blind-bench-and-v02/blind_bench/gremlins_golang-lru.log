@@ -1,0 +1,243 @@
+Starting...
+go: no module dependencies to download
+Gathering coverage... done in 2.071146292s
+         LIVED ARITHMETIC_BASE at expirable/expirable_lru.go:52:38 [expirable/expirable_lru.go:noEvictionTTL:ARITHMETIC_BASE#2]
+          }
+          
+          // noEvictionTTL - very long ttl to prevent eviction
+         -const noEvictionTTL = time.Hour * 24 * 365 * 10
+         +const noEvictionTTL = time.Hour * 24 / 365 * 10
+          
+          // because of uint8 usage for nextCleanupBucket, should not exceed 256.
+          // casting it as uint8 explicitly requires type conversions in multiple places
+         LIVED ARITHMETIC_BASE at expirable/expirable_lru.go:52:44 [expirable/expirable_lru.go:noEvictionTTL:ARITHMETIC_BASE#1]
+          }
+          
+          // noEvictionTTL - very long ttl to prevent eviction
+         -const noEvictionTTL = time.Hour * 24 * 365 * 10
+         +const noEvictionTTL = time.Hour * 24 * 365 / 10
+          
+          // because of uint8 usage for nextCleanupBucket, should not exceed 256.
+          // casting it as uint8 explicitly requires type conversions in multiple places
+         LIVED CONDITIONALS_BOUNDARY at expirable/expirable_lru.go:69:10 [expirable/expirable_lru.go:NewLRU:CONDITIONALS_BOUNDARY#1]
+          //
+          // Delete expired entries every 1/100th of ttl value. Goroutine which deletes expired entries runs indefinitely.
+          func NewLRU[K comparable, V any](size int, onEvict EvictCallback[K, V], ttl time.Duration) *LRU[K, V] {
+         -	if size < 0 {
+         +	if size <= 0 {
+          		size = 0
+          	}
+          	if ttl <= 0 {
+         LIVED ARITHMETIC_BASE at expirable/expirable_lru.go:52:33 [expirable/expirable_lru.go:noEvictionTTL:ARITHMETIC_BASE#3]
+          }
+          
+          // noEvictionTTL - very long ttl to prevent eviction
+         -const noEvictionTTL = time.Hour * 24 * 365 * 10
+         +const noEvictionTTL = time.Hour / 24 * 365 * 10
+          
+          // because of uint8 usage for nextCleanupBucket, should not exceed 256.
+          // casting it as uint8 explicitly requires type conversions in multiple places
+         LIVED CONDITIONALS_BOUNDARY at expirable/expirable_lru.go:310:10 [expirable/expirable_lru.go:LRU.Resize:CONDITIONALS_BOUNDARY#2]
+          		return 0
+          	}
+          	diff := c.evictList.Length() - size
+         -	if diff < 0 {
+         +	if diff <= 0 {
+          		diff = 0
+          	}
+          	for i := 0; i < diff; i++ {
+         LIVED CONDITIONALS_BOUNDARY at expirable/expirable_lru.go:364:18 [expirable/expirable_lru.go:LRU.deleteExpired:CONDITIONALS_BOUNDARY#1]
+          	bucketIdx := c.nextCleanupBucket
+          	timeToExpire := time.Until(c.buckets[bucketIdx].newestEntry)
+          	// wait for newest entry to expire before cleanup without holding lock
+         -	if timeToExpire > 0 {
+         +	if timeToExpire >= 0 {
+          		c.mu.Unlock()
+          		select {
+          		case <-time.After(timeToExpire):
+         LIVED CONDITIONALS_NEGATION at expirable/expirable_lru.go:364:18 [expirable/expirable_lru.go:LRU.deleteExpired:CONDITIONALS_NEGATION#1]
+          	bucketIdx := c.nextCleanupBucket
+          	timeToExpire := time.Until(c.buckets[bucketIdx].newestEntry)
+          	// wait for newest entry to expire before cleanup without holding lock
+         -	if timeToExpire > 0 {
+         +	if timeToExpire <= 0 {
+          		c.mu.Unlock()
+          		select {
+          		case <-time.After(timeToExpire):
+         LIVED ARITHMETIC_BASE at expirable/expirable_lru.go:391:48 [expirable/expirable_lru.go:LRU.addToBucket:ARITHMETIC_BASE#2]
+          
+          // addToBucket adds entry to expire bucket so that it will be cleaned up when the time comes. Has to be called with lock!
+          func (c *LRU[K, V]) addToBucket(e *internal.Entry[K, V]) {
+         -	bucketID := (numBuckets + c.nextCleanupBucket - 1) % numBuckets
+         +	bucketID := (numBuckets + c.nextCleanupBucket + 1) % numBuckets
+          	e.ExpireBucket = bucketID
+          	c.buckets[bucketID].entries[e.Key] = e
+          	if c.buckets[bucketID].newestEntry.Before(e.ExpiresAt) {
+         LIVED ARITHMETIC_BASE at expirable/expirable_lru.go:391:26 [expirable/expirable_lru.go:LRU.addToBucket:ARITHMETIC_BASE#3]
+          
+          // addToBucket adds entry to expire bucket so that it will be cleaned up when the time comes. Has to be called with lock!
+          func (c *LRU[K, V]) addToBucket(e *internal.Entry[K, V]) {
+         -	bucketID := (numBuckets + c.nextCleanupBucket - 1) % numBuckets
+         +	bucketID := (numBuckets - c.nextCleanupBucket - 1) % numBuckets
+          	e.ExpireBucket = bucketID
+          	c.buckets[bucketID].entries[e.Key] = e
+          	if c.buckets[bucketID].newestEntry.Before(e.ExpiresAt) {
+         LIVED INVERT_LOGICAL at lru.go:64:26 [lru.go:Cache.Purge:INVERT_LOGICAL#1]
+          	var vs []V
+          	c.lock.Lock()
+          	c.lru.Purge()
+         -	if c.onEvictedCB != nil && len(c.evictedKeys) > 0 {
+         +	if c.onEvictedCB != nil || len(c.evictedKeys) > 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED CONDITIONALS_NEGATION at lru.go:64:19 [lru.go:Cache.Purge:CONDITIONALS_NEGATION#1]
+          	var vs []V
+          	c.lock.Lock()
+          	c.lru.Purge()
+         -	if c.onEvictedCB != nil && len(c.evictedKeys) > 0 {
+         +	if c.onEvictedCB == nil && len(c.evictedKeys) > 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED CONDITIONALS_BOUNDARY at lru.go:64:48 [lru.go:Cache.Purge:CONDITIONALS_BOUNDARY#1]
+          	var vs []V
+          	c.lock.Lock()
+          	c.lru.Purge()
+         -	if c.onEvictedCB != nil && len(c.evictedKeys) > 0 {
+         +	if c.onEvictedCB != nil && len(c.evictedKeys) >= 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED CONDITIONALS_NEGATION at lru.go:64:48 [lru.go:Cache.Purge:CONDITIONALS_NEGATION#2]
+          	var vs []V
+          	c.lock.Lock()
+          	c.lru.Purge()
+         -	if c.onEvictedCB != nil && len(c.evictedKeys) > 0 {
+         +	if c.onEvictedCB != nil && len(c.evictedKeys) <= 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED CONDITIONALS_NEGATION at lru.go:70:19 [lru.go:Cache.Purge:CONDITIONALS_NEGATION#3]
+          	}
+          	c.lock.Unlock()
+          	// invoke callback outside of critical section
+         -	if c.onEvictedCB != nil {
+         +	if c.onEvictedCB == nil {
+          		for i := 0; i < len(ks); i++ {
+          			c.onEvictedCB(ks[i], vs[i])
+          		}
+         LIVED CONDITIONALS_NEGATION at lru.go:71:17 [lru.go:Cache.Purge:CONDITIONALS_NEGATION#4]
+          	c.lock.Unlock()
+          	// invoke callback outside of critical section
+          	if c.onEvictedCB != nil {
+         -		for i := 0; i < len(ks); i++ {
+         +		for i := 0; i >= len(ks); i++ {
+          			c.onEvictedCB(ks[i], vs[i])
+          		}
+          	}
+         LIVED INVERT_LOGICAL at lru.go:173:26 [lru.go:Cache.Remove:INVERT_LOGICAL#1]
+          	var v V
+          	c.lock.Lock()
+          	present = c.lru.Remove(key)
+         -	if c.onEvictedCB != nil && present {
+         +	if c.onEvictedCB != nil || present {
+          		k, v = c.evictedKeys[0], c.evictedVals[0]
+          		c.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]
+          	}
+         LIVED CONDITIONALS_NEGATION at lru.go:173:19 [lru.go:Cache.Remove:CONDITIONALS_NEGATION#1]
+          	var v V
+          	c.lock.Lock()
+          	present = c.lru.Remove(key)
+         -	if c.onEvictedCB != nil && present {
+         +	if c.onEvictedCB == nil && present {
+          		k, v = c.evictedKeys[0], c.evictedVals[0]
+          		c.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]
+          	}
+         LIVED INVERT_LOGICAL at lru.go:178:26 [lru.go:Cache.Remove:INVERT_LOGICAL#2]
+          		c.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]
+          	}
+          	c.lock.Unlock()
+         -	if c.onEvictedCB != nil && present {
+         +	if c.onEvictedCB != nil || present {
+          		c.onEvictedCB(k, v)
+          	}
+          	return
+         LIVED CONDITIONALS_NEGATION at lru.go:178:19 [lru.go:Cache.Remove:CONDITIONALS_NEGATION#2]
+          		c.evictedKeys, c.evictedVals = c.evictedKeys[:0], c.evictedVals[:0]
+          	}
+          	c.lock.Unlock()
+         -	if c.onEvictedCB != nil && present {
+         +	if c.onEvictedCB == nil && present {
+          		c.onEvictedCB(k, v)
+          	}
+          	return
+         LIVED INVERT_LOGICAL at lru.go:190:26 [lru.go:Cache.Resize:INVERT_LOGICAL#1]
+          	var vs []V
+          	c.lock.Lock()
+          	evicted = c.lru.Resize(size)
+         -	if c.onEvictedCB != nil && evicted > 0 {
+         +	if c.onEvictedCB != nil || evicted > 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED CONDITIONALS_BOUNDARY at lru.go:190:37 [lru.go:Cache.Resize:CONDITIONALS_BOUNDARY#1]
+          	var vs []V
+          	c.lock.Lock()
+          	evicted = c.lru.Resize(size)
+         -	if c.onEvictedCB != nil && evicted > 0 {
+         +	if c.onEvictedCB != nil && evicted >= 0 {
+          		ks, vs = c.evictedKeys, c.evictedVals
+          		c.initEvictBuffers()
+          	}
+         LIVED INVERT_LOGICAL at lru.go:195:26 [lru.go:Cache.Resize:INVERT_LOGICAL#2]
+          		c.initEvictBuffers()
+          	}
+          	c.lock.Unlock()
+         -	if c.onEvictedCB != nil && evicted > 0 {
+         +	if c.onEvictedCB != nil || evicted > 0 {
+          		for i := 0; i < len(ks); i++ {
+          			c.onEvictedCB(ks[i], vs[i])
+          		}
+         LIVED CONDITIONALS_BOUNDARY at lru.go:195:37 [lru.go:Cache.Resize:CONDITIONALS_BOUNDARY#2]
+          		c.initEvictBuffers()
+          	}
+          	c.lock.Unlock()
+         -	if c.onEvictedCB != nil && evicted > 0 {
+         +	if c.onEvictedCB != nil && evicted >= 0 {
+          		for i := 0; i < len(ks); i++ {
+          			c.onEvictedCB(ks[i], vs[i])
+          		}
+77/99 · 0m30s · killed 52 · lived 23 · timed out 2 · errored 0 · slowest 0m01s/2m10s lru.go:196:17
+         LIVED CONDITIONALS_BOUNDARY at simplelru/lru.go:25:10 [simplelru/lru.go:NewLRU:CONDITIONALS_BOUNDARY#1]
+          
+          // NewLRU constructs an LRU of the given size
+          func NewLRU[K comparable, V any](size int, onEvict EvictCallback[K, V]) (*LRU[K, V], error) {
+         -	if size <= 0 {
+         +	if size < 0 {
+          		return nil, errors.New("must provide a positive size")
+          	}
+         LIVED CONDITIONALS_NEGATION at simplelru/lru.go:41:16 [simplelru/lru.go:LRU.Purge:CONDITIONALS_NEGATION#1]
+          // Purge is used to completely clear the cache.
+          func (c *LRU[K, V]) Purge() {
+          	for k, v := range c.items {
+         -		if c.onEvict != nil {
+         +		if c.onEvict == nil {
+          			c.onEvict(k, v.Value)
+          		}
+          		delete(c.items, k)
+         LIVED CONDITIONALS_BOUNDARY at simplelru/lru.go:158:10 [simplelru/lru.go:LRU.Resize:CONDITIONALS_BOUNDARY#1]
+          // Resize changes the cache size.
+          func (c *LRU[K, V]) Resize(size int) (evicted int) {
+          	diff := c.Len() - size
+         -	if diff < 0 {
+         +	if diff <= 0 {
+          		diff = 0
+          	}
+          	for i := 0; i < diff; i++ {
+
+Mutation testing completed in 47 seconds 886 milliseconds
+Killed: 69, Lived: 26, Not covered: 15
+Timed out: 0, Run timed out: 4, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 72.63% (69/95)
+Mutator coverage: 86.36% (95/110)

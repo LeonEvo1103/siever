@@ -1,0 +1,63 @@
+Starting...
+go: no module dependencies to download
+Gathering coverage... done in 1.130502166s
+         LIVED INVERT_LOGICAL at uuid.go:237:18 [uuid.go:Validate:INVERT_LOGICAL#1]
+          
+          	// UUID enclosed in braces
+          	case 36 + 2:
+         -		if s[0] != '{' || s[len(s)-1] != '}' {
+         +		if s[0] != '{' && s[len(s)-1] != '}' {
+          			return ErrInvalidBracketedFormat
+          		}
+          		s = s[1 : len(s)-1]
+         LIVED INVERT_LOGICAL at uuid.go:257:50 [uuid.go:Validate:INVERT_LOGICAL#2]
+          
+          	// Check for standard UUID format
+          	if len(s) == 36 {
+         -		if s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+         +		if s[8] != '-' || s[13] != '-' || s[18] != '-' && s[23] != '-' {
+          			return ErrInvalidUUIDFormat
+          		}
+          		for _, x := range []int{0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34} {
+         LIVED INVERT_LOGICAL at uuid.go:257:34 [uuid.go:Validate:INVERT_LOGICAL#3]
+          
+          	// Check for standard UUID format
+          	if len(s) == 36 {
+         -		if s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+         +		if s[8] != '-' || s[13] != '-' && s[18] != '-' || s[23] != '-' {
+          			return ErrInvalidUUIDFormat
+          		}
+          		for _, x := range []int{0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34} {
+         LIVED INVERT_LOGICAL at uuid.go:257:18 [uuid.go:Validate:INVERT_LOGICAL#4]
+          
+          	// Check for standard UUID format
+          	if len(s) == 36 {
+         -		if s[8] != '-' || s[13] != '-' || s[18] != '-' || s[23] != '-' {
+         +		if s[8] != '-' && s[13] != '-' || s[18] != '-' || s[23] != '-' {
+          			return ErrInvalidUUIDFormat
+          		}
+          		for _, x := range []int{0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34} {
+         LIVED ARITHMETIC_BASE at version7.go:96:19 [version7.go:getV7Time:ARITHMETIC_BASE#4]
+          	milli = nano / nanoPerMilli
+          	// Sequence number is between 0 and 3906 (nanoPerMilli>>8)
+          	seq = (nano - milli*nanoPerMilli) >> 8
+         -	now := milli<<12 + seq
+         +	now := milli<<12 - seq
+          	if now <= lastV7time {
+          		now = lastV7time + 1
+          		milli = now >> 12
+         LIVED CONDITIONALS_NEGATION at version7.go:97:9 [version7.go:getV7Time:CONDITIONALS_NEGATION#1]
+          	// Sequence number is between 0 and 3906 (nanoPerMilli>>8)
+          	seq = (nano - milli*nanoPerMilli) >> 8
+          	now := milli<<12 + seq
+         -	if now <= lastV7time {
+         +	if now > lastV7time {
+          		now = lastV7time + 1
+          		milli = now >> 12
+          		seq = now & 0xfff
+
+Mutation testing completed in 25 seconds 590 milliseconds
+Killed: 58, Lived: 6, Not covered: 2
+Timed out: 0, Run timed out: 3, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 90.62% (58/64)
+Mutator coverage: 96.97% (64/66)
