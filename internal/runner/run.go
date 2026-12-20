@@ -13,21 +13,40 @@ import (
 )
 
 type Config struct {
-	Repo               gitutil.Repo
-	Selection          mutant.Selection
-	TestCmd, BuildCmd  string
-	Count, Concurrency int
-	Timeout            time.Duration
-	Provider           provider.Provider
-	ProviderName       string
-	NoFilter           bool
+	Repo                         gitutil.Repo
+	Selection                    mutant.Selection
+	TestCmd, BuildCmd            string
+	Count, Concurrency           int
+	Timeout                      time.Duration
+	Provider                     provider.Provider
+	ProviderName                 string
+	NoFilter, Prove              bool
+	Model, Reasoning, Lang, Deps string
+	base                         baselineInfo
 }
 
 func Run(ctx context.Context, c Config) (Report, error) {
 	if c.Count <= 0 || c.Concurrency <= 0 || c.Selection.MaxFiles <= 0 || c.Timeout < 0 {
 		return Report{}, errors.New("count, concurrency and max-files must be positive; timeout cannot be negative")
 	}
-	rep := Report{Head: c.Repo.Head, Base: c.Repo.Base, Requested: c.Count, Provider: c.ProviderName, Filtered: !c.NoFilter}
+	start := time.Now()
+	ctx, usage := provider.Track(ctx)
+	if c.Lang == "" {
+		c.Lang = "en"
+	}
+	if c.Lang != "en" && c.Lang != "zh" {
+		return Report{}, errors.New("invalid --lang (expected en or zh)")
+	}
+	if c.Deps != "" && c.Deps != "none" && c.Deps != "link" {
+		return Report{}, errors.New("invalid --deps (expected none or link)")
+	}
+	c.Repo.LinkDeps = c.Deps == "link"
+	settings := provider.Config{Name: c.ProviderName, Model: c.Model, Reasoning: c.Reasoning}.Defaults()
+	in := mutant.Input{Count: c.Count, Lang: c.Lang}
+	rep := Report{
+		Head: c.Repo.Head, Base: c.Repo.Base, Requested: c.Count, Filtered: !c.NoFilter,
+		Provider: c.ProviderName, Model: settings.Model, Reasoning: settings.Reasoning, Lang: c.Lang,
+	}
 	var sources []mutant.Source
 	err := c.Repo.WithTree(ctx, func(dir string) error {
 		var err error
@@ -40,9 +59,22 @@ func Run(ctx context.Context, c Config) (Report, error) {
 		if err != nil {
 			return err
 		}
-		elapsed, err := baseline(ctx, dir, c.TestCmd, c.Timeout)
+		in.Tests, err = mutant.Companions(ctx, dir, sources)
 		if err != nil {
 			return err
+		}
+		c.base, err = baseline(ctx, dir, c.TestCmd, c.Timeout)
+		rep.BaselineTestsRun = c.base.tests
+		elapsed := c.base.duration
+		if err != nil {
+			return err
+		}
+		if rep.BaselineTestsRun == nil {
+			msg := "Unknown test runner. Cannot verify baseline test count."
+			if c.Lang == "zh" {
+				msg = "未识别测试命令，无法确认基线执行的测试数量。"
+			}
+			rep.Warnings = append(rep.Warnings, msg)
 		}
 		if c.Timeout == 0 {
 			c.Timeout = max(30*time.Second, 5*elapsed)
@@ -52,8 +84,9 @@ func Run(ctx context.Context, c Config) (Report, error) {
 		return nil
 	})
 	if err != nil {
-		return Report{}, err
+		return rep, err
 	}
+	in.Sources = mutant.Excerpts(sources)
 	selected := make(map[string]mutant.Source, len(sources))
 	for _, s := range sources {
 		rep.Files = append(rep.Files, s.Path)
@@ -62,7 +95,7 @@ func Run(ctx context.Context, c Config) (Report, error) {
 	var batch struct {
 		Mutants []mutant.Mutant `json:"mutants"`
 	}
-	req := provider.Request{Name: "mutants", Prompt: mutant.Prompt(sources, c.Count), Schema: mutant.Schema}
+	req := provider.Request{Name: "mutants", Prompt: in.Prompt(), Schema: mutant.Schema}
 	if err := provider.Ask(ctx, c.Provider, req, &batch); err != nil {
 		return Report{}, fmt.Errorf("generate mutants: %w", err)
 	}
@@ -75,22 +108,34 @@ func Run(ctx context.Context, c Config) (Report, error) {
 		return Report{}, err
 	}
 	if !c.NoFilter {
-		if err := review(ctx, c.Provider, sources, rep.Results); err != nil {
+		if err := review(ctx, c.Provider, in, rep.Results); err != nil {
 			return Report{}, fmt.Errorf("skeptic filter: %w", err)
 		}
 	}
+	if c.Prove {
+		for i := range rep.Results {
+			r := &rep.Results[i]
+			if r.Outcome == Survived {
+				if err := c.prove(ctx, in, r, selected[r.File]); err != nil {
+					return Report{}, err
+				}
+			}
+		}
+	}
 	rep.Summary = Summarize(rep.Results)
+	rep.Usage = usage()
+	rep.DurationMS = time.Since(start).Milliseconds()
 	return rep, nil
 }
 
-func review(ctx context.Context, p provider.Provider, sources []mutant.Source, results []Result) error {
+func review(ctx context.Context, p provider.Provider, in mutant.Input, results []Result) error {
 	var survivors []filter.Survivor
 	for _, r := range results {
 		if r.Outcome == Survived {
 			survivors = append(survivors, filter.Survivor{ID: r.ID, Diff: r.Diff})
 		}
 	}
-	reviews, err := filter.Evaluate(ctx, p, sources, survivors)
+	reviews, err := filter.Evaluate(ctx, p, in, survivors)
 	if err != nil {
 		return err
 	}

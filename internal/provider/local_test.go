@@ -35,8 +35,9 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 case "$0" in
-  *claude) printf '{"mutants":[]}' ;;
-  *) echo "diagnostics only" ;;
+  *claude) echo '{"result":"{\"mutants\":[]}","usage":{"input_tokens":30,"output_tokens":5}}' ;;
+  *) echo "diagnostics only"
+     echo '{"type":"turn.completed","usage":{"input_tokens":30,"output_tokens":5}}' ;;
 esac
 `
 			if err := os.WriteFile(filepath.Join(dir, tc.name), []byte(script), 0700); err != nil {
@@ -47,9 +48,13 @@ esac
 			if err != nil {
 				t.Fatal(err)
 			}
-			raw, err := p.Complete(t.Context(), Request{"mutants", "multi\nline", mutant.Schema})
+			ctx, usage := Track(t.Context())
+			raw, err := p.Complete(ctx, Request{"mutants", "multi\nline", mutant.Schema})
 			if err != nil || !json.Valid(raw) {
 				t.Fatalf("%v %s", err, raw)
+			}
+			if u := usage(); u == nil || *u != (Usage{30, 5}) {
+				t.Fatal(u)
 			}
 			read := func(name string) string {
 				b, err := os.ReadFile(filepath.Join(root, name))
@@ -72,10 +77,10 @@ esac
 			if effort == "" {
 				effort = "medium"
 			}
-			if len(args) != 18 {
+			if len(args) != 19 {
 				t.Fatal(args)
 			}
-			want := []string{"exec", "-s", "read-only", "-c", `approval_policy="never"`, "--ephemeral", "--skip-git-repo-check", "--output-schema", args[8], "-o", args[10], "-C", root, "-m", "model-name", "-c", `model_reasoning_effort="` + effort + `"`, "-"}
+			want := []string{"exec", "-s", "read-only", "-c", `approval_policy="never"`, "--ephemeral", "--skip-git-repo-check", "--output-schema", args[8], "-o", args[10], "-C", root, "-m", "model-name", "--json", "-c", `model_reasoning_effort="` + effort + `"`, "-"}
 			if !slices.Equal(args, want) || read("schema") != string(mutant.Schema) {
 				t.Fatalf("args %q want %q", args, want)
 			}

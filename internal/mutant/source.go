@@ -70,7 +70,7 @@ func Select(ctx context.Context, r gitutil.Repo, dir string, sel Selection) ([]S
 		if _, ok := want[p]; len(want) > 0 && !ok {
 			continue
 		}
-		if len(want) == 0 && !isSource(p) {
+		if _, ext := testStem(p); ext != "" || len(want) == 0 && !isSource(p) {
 			continue
 		}
 		info, err := os.Lstat(filepath.Join(dir, p))

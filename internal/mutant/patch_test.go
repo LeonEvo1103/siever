@@ -27,9 +27,9 @@ func TestReplace(t *testing.T) {
 		{"binary", "abc", "a", "\x00", 1, 0, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, line, err := (Source{Path: "a", Text: tt.text}).Replace(Mutant{File: "a", Original: tt.old, Mutated: tt.new, LineHint: tt.hint})
-			if (err == nil) != (tt.line != 0) || line != tt.line || got != tt.want {
-				t.Fatalf("got %q line %d error %v", got, line, err)
+			got, span, err := (Source{Path: "a", Text: tt.text}).Replace(Mutant{File: "a", Original: tt.old, Mutated: tt.new, LineHint: tt.hint})
+			if (err == nil) != (tt.line != 0) || span.StartLine != tt.line || got != tt.want {
+				t.Fatalf("got %q line %d error %v", got, span.StartLine, err)
 			}
 		})
 	}
@@ -48,8 +48,8 @@ func TestChangedHunksOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	prompt := Prompt([]Source{s}, 2)
-	if strings.Contains(prompt, "outside") || strings.Contains(prompt, "other\\n") || !strings.Contains(prompt, `"first_line":5`) {
+	prompt := (Input{Sources: Excerpts([]Source{s}), Count: 2}).Prompt()
+	if !strings.Contains(prompt, "outside") || !strings.Contains(prompt, "other\\n") || !strings.Contains(prompt, `"changed_lines":[[2,3],[5,5]]`) {
 		t.Fatal(prompt)
 	}
 }
@@ -63,5 +63,20 @@ func TestNonTestSources(t *testing.T) {
 		if got := isSource(f); got != want {
 			t.Errorf("%s: %t", f, got)
 		}
+	}
+}
+
+func TestLocateUpperBoundary(t *testing.T) {
+	pos, line, err := locate("X"+strings.Repeat("\n", 21)+"X", "X", 11)
+	if err != nil || pos != 0 || line != 1 {
+		t.Fatal(pos, line, err)
+	}
+}
+
+func TestDeletionBetweenIdenticalLines(t *testing.T) {
+	s := Source{Path: "a", Text: "first\nsame\nsame\nlast\n", Changed: []gitutil.Range{{First: 2, Last: 2}}}
+	_, span, err := s.Replace(Mutant{File: s.Path, Original: "first\nsame\n", Mutated: "first\n"})
+	if err != nil || span != (Span{2, 2}) {
+		t.Fatal(span, err)
 	}
 }

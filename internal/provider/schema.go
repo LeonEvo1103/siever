@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// shape checks the subset used by our two strict schemas. Typed decoding
+// shape checks the subset used by our strict schemas. Typed decoding
 // subsequently checks scalar types and rejects unknown fields.
 type shape struct {
 	Type       string           `json:"type"`

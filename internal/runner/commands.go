@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -36,10 +35,6 @@ func DetectTest(dir string) string {
 	return ""
 }
 
-// Preserve explicit package scopes for simple Go invocations. Avoid guessing
-// how to rewrite flags, environment assignments or shell pipelines.
-var goTestTargets = regexp.MustCompile(`^go test ((?:\.(?:/[A-Za-z0-9_./-]+)?)(?: \.(?:/[A-Za-z0-9_./-]+)?)*)$`)
-
 func commands(dir, test, build string) (string, string, error) {
 	if strings.TrimSpace(test) == "" {
 		test = DetectTest(dir)
@@ -47,34 +42,14 @@ func commands(dir, test, build string) (string, string, error) {
 	if test == "" {
 		return "", "", errors.New("cannot detect test runner; supply --test-cmd")
 	}
-	if strings.TrimSpace(build) == "" && exists(dir, "go.mod") {
-		// Include the mutated package and downstream packages whose tests
-		// might otherwise fail to compile against a changed signature.
-		targets := "./..."
-		if match := goTestTargets.FindStringSubmatch(strings.TrimSpace(test)); match != nil {
-			targets = match[1]
+	if strings.TrimSpace(build) == "" {
+		if g := parseGo(test); g != nil {
+			build = g.build()
+		} else if exists(dir, "go.mod") {
+			build = "go test -run=^$ ./..."
 		}
-		build = "go test -run=^$ " + targets
 	}
 	return test, build, nil
-}
-
-func baseline(ctx context.Context, dir, cmd string, limit time.Duration) (time.Duration, error) {
-	if limit == 0 {
-		limit = 10 * time.Minute
-	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
-	start := time.Now()
-	log, err := process.Shell(ctx, dir, cmd)
-	elapsed := time.Since(start)
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			return 0, fmt.Errorf("baseline timed out after %s: %w", limit, err)
-		}
-		return 0, fmt.Errorf("baseline failed (%s): %w\n%s", cmd, err, log)
-	}
-	return elapsed, nil
 }
 
 // runStep distinguishes a non-zero exit from an infrastructure or cancellation error.

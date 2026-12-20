@@ -18,7 +18,7 @@ import (
 	"siever/internal/runner"
 )
 
-const Version = "v0.1.0"
+const Version = "v0.2.0"
 
 const usage = `siever — semantic mutation testing
 
@@ -90,8 +90,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 type options struct {
 	runner.Config
-	files, base, head, model, reasoning, format, out string
-	diff                                             bool
+	files, base, head, format, out string
+	diff                           bool
 }
 
 func (o *options) bind(f *flag.FlagSet, diff bool) {
@@ -109,8 +109,11 @@ func (o *options) bind(f *flag.FlagSet, diff bool) {
 	f.IntVar(&o.Concurrency, "concurrency", 2, "Maximum concurrent mutation worktrees")
 	f.DurationVar(&o.Timeout, "timeout", 0, "Command timeout, e.g. 45s (auto max(30s, 5×baseline))")
 	f.StringVar(&o.ProviderName, "provider", "", "codex, claude, openai, anthropic, deepseek, openrouter, ollama or mock (default auto)")
-	f.StringVar(&o.model, "model", "", "Provider model override")
-	f.StringVar(&o.reasoning, "reasoning", "", "Reasoning effort for Codex or OpenAI: low, medium, high, xhigh")
+	f.StringVar(&o.Model, "model", "", "Provider model override")
+	f.StringVar(&o.Reasoning, "reasoning", "", "Reasoning effort for Codex or OpenAI: low, medium, high, xhigh")
+	f.BoolVar(&o.Prove, "prove", false, "Verify surviving mutations with generated Go regression tests")
+	f.StringVar(&o.Deps, "deps", "none", "Worktree dependencies: none or link")
+	f.StringVar(&o.Lang, "lang", "en", "Report and prompt language: en or zh")
 	f.BoolVar(&o.NoFilter, "no-filter", false, "Skip skeptic review of survivors")
 	f.StringVar(&o.format, "format", "term", "Report format: term, json or markdown")
 	f.StringVar(&o.out, "out", "", "Write report to file instead of stdout")
@@ -118,11 +121,17 @@ func (o *options) bind(f *flag.FlagSet, diff bool) {
 }
 
 func (o *options) validate() error {
+	if o.Lang != "en" && o.Lang != "zh" {
+		return fmt.Errorf("invalid --lang %q", o.Lang)
+	}
+	if o.Deps != "none" && o.Deps != "link" {
+		return fmt.Errorf("invalid --deps %q", o.Deps)
+	}
 	if !slices.Contains([]string{"term", "json", "markdown"}, o.format) {
 		return fmt.Errorf("invalid --format %q", o.format)
 	}
-	if !slices.Contains([]string{"", "low", "medium", "high", "xhigh"}, o.reasoning) {
-		return fmt.Errorf("invalid --reasoning %q", o.reasoning)
+	if !slices.Contains([]string{"", "low", "medium", "high", "xhigh"}, o.Reasoning) {
+		return fmt.Errorf("invalid --reasoning %q", o.Reasoning)
 	}
 	if o.diff && (o.base == "" || o.head == "") {
 		return errors.New("--base and --head cannot be empty")
@@ -148,7 +157,7 @@ func (o *options) run(ctx context.Context, dir string, stdout io.Writer) error {
 	if o.ProviderName == "" {
 		o.ProviderName = provider.Auto()
 	}
-	o.Provider, err = provider.New(provider.Config{Name: o.ProviderName, Model: o.model, Reasoning: o.reasoning, Root: repo.Root})
+	o.Provider, err = provider.New(provider.Config{Name: o.ProviderName, Model: o.Model, Reasoning: o.Reasoning, Root: repo.Root})
 	if err != nil {
 		return err
 	}

@@ -55,41 +55,65 @@ func locate(text, snippet string, hint int) (int, int, error) {
 	}
 }
 
-func (s Source) Replace(m Mutant) (string, int, error) {
+// Span is the inclusive location in the original snapshot, independent of
+// line_hint and of any unchanged context used to disambiguate the edit.
+type Span struct {
+	StartLine, EndLine int
+}
+
+func (s Source) Replace(m Mutant) (string, Span, error) {
 	if s.Path != m.File {
-		return "", 0, errors.New("file outside selected sources")
+		return "", Span{}, errors.New("file outside selected sources")
 	}
 	if m.Original == m.Mutated || strings.ContainsRune(m.Mutated, 0) {
-		return "", 0, errors.New("unchanged or binary replacement")
+		return "", Span{}, errors.New("unchanged or binary replacement")
 	}
 	i, line, err := locate(s.Text, m.Original, m.LineHint)
 	if err != nil {
-		return "", 0, err
+		return "", Span{}, err
 	}
+	end := i + len(m.Original)
+	// Include partial lines on either side. Removing a newline also changes
+	// the next line if it joins the replacement.
+	left := s.Text[strings.LastIndexByte(s.Text[:i], '\n')+1 : i]
+	tail := s.Text[end:]
+	var right string
+	if !strings.HasSuffix(m.Original, "\n") || ((left != "" || m.Mutated != "") && !strings.HasSuffix(m.Mutated, "\n")) {
+		if n := strings.IndexByte(tail, '\n'); n >= 0 {
+			right = tail[:n+1]
+		} else {
+			right = tail
+		}
+	}
+	lines := func(snippet string) []string {
+		rows := strings.SplitAfter(left+snippet+right, "\n")
+		if rows[len(rows)-1] == "" {
+			rows = rows[:len(rows)-1]
+		}
+		return rows
+	}
+	old, newLines := lines(m.Original), lines(m.Mutated)
+	for len(old) > 0 && len(newLines) > 0 && old[0] == newLines[0] {
+		old, newLines = old[1:], newLines[1:]
+		line++
+	}
+	for len(old) > 0 && len(newLines) > 0 && old[len(old)-1] == newLines[len(newLines)-1] {
+		old, newLines = old[:len(old)-1], newLines[:len(newLines)-1]
+	}
+	span := Span{line, line + max(1, len(old)) - 1}
 	if s.Changed != nil {
-		last := line + strings.Count(strings.TrimSuffix(m.Original, "\n"), "\n")
 		inside := false
 		for _, h := range s.Changed {
-			if line >= h.First && last <= h.Last {
-				// Removing the final newline can join the next unchanged
-				// line to the edited line, even with an in-range original.
-				end := i + len(m.Original)
-				if last == h.Last && end < len(s.Text) && s.Text[end-1] == '\n' {
-					atBoundary := strings.HasSuffix(m.Mutated, "\n") ||
-						(m.Mutated == "" && (i == 0 || s.Text[i-1] == '\n'))
-					if !atBoundary {
-						return "", 0, errors.New("replacement joins a line outside changed hunk")
-					}
-				}
+			if span.StartLine >= h.First && span.EndLine <= h.Last {
 				inside = true
 				break
 			}
 		}
 		if !inside {
-			return "", 0, errors.New("original extends outside changed hunk")
+			return "", Span{}, errors.New("mutation extends outside changed hunk")
 		}
 	}
-	return s.Text[:i] + m.Mutated + s.Text[i+len(m.Original):], line, nil
+	return s.Text[:i] + m.Mutated + tail, span, nil
 }
 
 // Write uses the trusted tracked path and verifies that the isolated checkout

@@ -10,7 +10,7 @@ import (
 
 func TestRoutingAndFlags(t *testing.T) {
 	for _, args := range [][]string{nil, {"unknown"}, {"version", "extra"}, {"challenge", "--missing"}, {"challenge", "stray"},
-		{"challenge", "--format", "html"}, {"challenge", "--files", "a.go,"}, {"challenge", "--reasoning", "max"},
+		{"challenge", "--lang", "fr"}, {"diff", "--deps", "copy"}, {"challenge", "--format", "html"}, {"challenge", "--files", "a.go,"}, {"challenge", "--reasoning", "max"},
 		{"diff", "--base="}, {"diff", "--head="}, {"diff", "--timeout", "foo"}, {"challenge", "--base", "main"}} {
 		var out, stderr bytes.Buffer
 		if code := Run(t.Context(), args, &out, &stderr); code != 2 || stderr.Len() == 0 {

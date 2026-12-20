@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"siever/internal/mutant"
 	"siever/internal/provider"
 )
 
@@ -22,15 +23,15 @@ func TestSkepticMustAccountForEverySurvivor(t *testing.T) {
 		{one}, {one, one}, {one, two, one}, {one, {ID: 4, Reason: "Missing trigger"}},
 		{{ID: 1, Equivalent: true}, two}, {{ID: 3, Equivalent: true, Reason: "Unknown"}, two},
 	} {
-		if _, err := Evaluate(t.Context(), bad, nil, input); err == nil {
+		if _, err := Evaluate(t.Context(), bad, mutant.Input{}, input); err == nil {
 			t.Errorf("accepted %+v", bad)
 		}
 	}
-	got, err := Evaluate(t.Context(), response{two, one}, nil, input)
+	got, err := Evaluate(t.Context(), response{two, one}, mutant.Input{}, input)
 	if err != nil || got[1] != one || got[4] != two {
 		t.Fatal(got, err)
 	}
-	if _, err := Evaluate(t.Context(), nil, nil, nil); err != nil {
+	if _, err := Evaluate(t.Context(), nil, mutant.Input{}, nil); err != nil {
 		t.Error(err)
 	}
 }

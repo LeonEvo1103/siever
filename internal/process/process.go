@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -51,7 +52,14 @@ func (t *Tail) String() string { return strings.TrimSpace(string(t.buf)) }
 
 // Output keeps machine-readable stdout separate from progress and diagnostics.
 func Output(ctx context.Context, dir, input, name string, args ...string) ([]byte, error) {
-	cmd := Command(ctx, dir, name, args...)
+	return output(ctx, Command(ctx, dir, name, args...), input, name)
+}
+
+func ShellOutput(ctx context.Context, dir, script string) ([]byte, error) {
+	return output(ctx, shell(ctx, dir, script), "", "shell")
+}
+
+func output(ctx context.Context, cmd *exec.Cmd, input, name string) ([]byte, error) {
 	cmd.Stdin = strings.NewReader(input)
 	var stdout bytes.Buffer
 	var stderr Tail
@@ -71,9 +79,21 @@ func Output(ctx context.Context, dir, input, name string, args ...string) ([]byt
 
 // Shell runs a user-provided command, including pipelines and environment assignments.
 func Shell(ctx context.Context, dir, script string) (string, error) {
+	return Observe(ctx, dir, script, nil)
+}
+
+// Observe sends complete lines from both streams to visit, including a final
+// unterminated line. os/exec serializes writes to the shared writer.
+func Observe(ctx context.Context, dir, script string, visit func(string)) (string, error) {
 	cmd := shell(ctx, dir, script)
 	var output Tail
-	cmd.Stdout, cmd.Stderr = &output, &output
+	var dst io.Writer = &output
+	if visit != nil {
+		lines := &lineWriter{visit: visit}
+		dst = io.MultiWriter(dst, lines)
+		defer lines.flush()
+	}
+	cmd.Stdout, cmd.Stderr = dst, dst
 	cmd.Stdin = nil
 	err := cmd.Run()
 	if ctx.Err() != nil {
@@ -84,3 +104,28 @@ func Shell(ctx context.Context, dir, script string) (string, error) {
 
 // TempDir creates private staging directories outside the checkout.
 func TempDir() (string, error) { return os.MkdirTemp("", "siever-*") }
+
+type lineWriter struct {
+	pending strings.Builder
+	visit   func(string)
+}
+
+func (w *lineWriter) Write(p []byte) (int, error) {
+	n := len(p)
+	for len(p) > 0 {
+		line, rest, ok := bytes.Cut(p, []byte{'\n'})
+		w.pending.Write(line)
+		if ok {
+			w.flush()
+		}
+		p = rest
+	}
+	return n, nil
+}
+
+func (w *lineWriter) flush() {
+	if w.pending.Len() > 0 {
+		w.visit(strings.TrimSuffix(w.pending.String(), "\r"))
+		w.pending.Reset()
+	}
+}

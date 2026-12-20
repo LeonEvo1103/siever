@@ -8,6 +8,7 @@ import (
 
 	"siever/internal/filter"
 	"siever/internal/mutant"
+	"siever/internal/proof"
 )
 
 func TestStrictSchemas(t *testing.T) {
@@ -41,4 +42,5 @@ func TestStrictSchemas(t *testing.T) {
 	}
 	check(mutant.Schema)
 	check(filter.Schema)
+	check(proof.Schema)
 }

@@ -70,6 +70,7 @@ func Auto() string {
 }
 
 func New(cfg Config) (Provider, error) {
+	cfg = cfg.Defaults()
 	switch cfg.Name {
 	case "":
 		return nil, errors.New("no provider detected; run siever doctor or set --provider")
@@ -100,9 +101,6 @@ func New(cfg Config) (Provider, error) {
 		}
 		if base == "" {
 			base = s.url
-		}
-		if cfg.Model == "" {
-			cfg.Model = s.model
 		}
 		client := &http.Client{Timeout: 5 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		return &remote{Config: cfg, base: base, key: key, client: client}, nil

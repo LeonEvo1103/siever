@@ -64,11 +64,19 @@ func (p *remote) Complete(ctx context.Context, req Request) (json.RawMessage, er
 		return nil, fmt.Errorf("%s returned HTTP %d", p.Name, resp.StatusCode)
 	}
 	var reply struct {
+		Usage *struct {
+			Usage
+			Prompt     int `json:"prompt_tokens"`
+			Completion int `json:"completion_tokens"`
+		}
 		Choices []struct{ Message struct{ Content string } }
 		Content []struct{ Type, Text string }
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&reply); err != nil {
 		return nil, fmt.Errorf("decode %s response: %w", p.Name, err)
+	}
+	if u := reply.Usage; u != nil {
+		record(ctx, &Usage{max(u.Prompt, u.InputTokens), max(u.Completion, u.OutputTokens)})
 	}
 	if p.Name == "anthropic" {
 		var text strings.Builder

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,6 +33,7 @@ const policyTests = `package policy
 import "testing"
 
 func TestBoundary(t *testing.T) {
+	if Fee(0)<0 { t.Fatal("fee must be non-negative") }
 	if !Eligible(18) { t.Fatal("18 must be eligible") }
 }
 `
@@ -126,6 +128,8 @@ func challenge(t *testing.T, dir, command string, args ...string) runner.Report 
 
 func checkOutcomes(t *testing.T, r runner.Report, want ...runner.Outcome) {
 	t.Helper()
+	// Reports prioritize findings. Compare expected outcomes by generation ID.
+	slices.SortFunc(r.Results, func(a, b runner.Result) int { return a.ID - b.ID })
 	var got []runner.Outcome
 	for i, item := range r.Results {
 		got = append(got, item.Outcome)
@@ -205,7 +209,7 @@ func TestDiffUsesHeadAndRejectsOutOfScope(t *testing.T) {
 		other,
 	}, filter.Review{ID: 1, Equivalent: true, Reason: "Must not be reviewed."})
 	r := challenge(t, dir, "diff", "--base", "main", "--head", "feature", "--files", "./pkg/policy.go,pkg/policy_test.go", "--no-filter")
-	checkOutcomes(t, r, runner.Survived, runner.ApplyError, runner.ApplyError, runner.ApplyError)
+	checkOutcomes(t, r, runner.Survived, runner.ApplyError, runner.Survived, runner.ApplyError)
 	if r.Head != head || r.Filtered || r.Results[0].Review != nil || !strings.Contains(r.Results[1].Detail, "hunk") || git(t, dir, "branch", "--show-current") != "main" {
 		t.Fatalf("bad diff report: %+v", r)
 	}

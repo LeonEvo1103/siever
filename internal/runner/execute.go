@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,7 +31,7 @@ func (c Config) execute(ctx context.Context, items []mutant.Mutant, sources map[
 					cancel(err)
 					return
 				}
-				if r.Outcome == ApplyError {
+				if r.Diff == "" {
 					r.Diff = r.ProposedDiff()
 				}
 				r.DurationMS = time.Since(start).Milliseconds()
@@ -56,12 +57,22 @@ func (c Config) one(ctx context.Context, r *Result, sources map[string]mutant.So
 		r.Outcome, r.Detail = ApplyError, "file outside selected sources"
 		return nil
 	}
-	replacement, line, err := src.Replace(r.Mutant)
+	replacement, span, err := src.Replace(r.Mutant)
 	if err != nil {
 		r.Outcome, r.Detail = ApplyError, err.Error()
 		return nil
 	}
-	r.Line = line
+	r.Line, r.EndLine = span.StartLine, span.EndLine
+	if err := src.CheckGuards(replacement); err != nil {
+		r.Outcome, r.Detail = Rejected, err.Error()
+		return nil
+	}
+	if cov := c.base.coverage; cov != nil && strings.HasSuffix(r.File, ".go") {
+		r.Outcome, r.Detail = cov.classify(r.File, span)
+	}
+	if feature := src.InactiveFeature(span, c.TestCmd+" "+c.BuildCmd); feature != "" {
+		r.Outcome, r.Detail = Uncompiled, "inactive Rust feature: "+feature
+	}
 	return c.Repo.WithTree(ctx, func(dir string) error {
 		if err := src.Write(dir, replacement); err != nil {
 			r.Outcome, r.Detail = ApplyError, err.Error()
@@ -73,6 +84,9 @@ func (c Config) one(ctx context.Context, r *Result, sources map[string]mutant.So
 			return err
 		}
 		r.Diff = diff
+		if r.Outcome != "" {
+			return nil
+		}
 		if c.BuildCmd != "" {
 			failed, _, detail, err := runStep(ctx, dir, c.BuildCmd, c.Timeout)
 			if err != nil {

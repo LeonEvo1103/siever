@@ -15,9 +15,10 @@ import (
 )
 
 type Repo struct {
-	Root string
-	Head string // resolved commit, never a moving ref
-	Base string // resolved base commit for three-dot diffs, if requested
+	LinkDeps bool
+	Root     string
+	Head     string // resolved commit, never a moving ref
+	Base     string // resolved base commit for three-dot diffs, if requested
 }
 
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
@@ -75,6 +76,19 @@ func (r Repo) WithTree(ctx context.Context, fn func(string) error) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if r.LinkDeps {
+		links, linkErr := linkDeps(r.Root, dir)
+		defer func() {
+			for _, link := range links {
+				if fi, e := os.Lstat(link); e == nil && fi.Mode()&os.ModeSymlink != 0 {
+					err = errors.Join(err, os.Remove(link))
+				}
+			}
+		}()
+		if linkErr != nil {
+			return linkErr
+		}
+	}
 	return fn(dir)
 }
 
@@ -124,4 +138,9 @@ func Diff(ctx context.Context, dir, path string) (string, error) {
 		return "", errors.New("patch produced no git diff")
 	}
 	return string(b), nil
+}
+
+func IntentToAdd(ctx context.Context, dir, path string) error {
+	_, err := git(ctx, dir, "add", "-N", "--", ":(literal)"+path)
+	return err
 }
