@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -61,10 +62,12 @@ func (r Repo) WithTree(ctx context.Context, fn func(string) error) (err error) {
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
+		makeWritable(dir)
 		_, removeErr := git(cleanup, r.Root, "worktree", "remove", "--force", dir)
 		if added && removeErr != nil {
 			err = errors.Join(err, fmt.Errorf("remove worktree %s: %w", dir, removeErr))
 		}
+		makeWritable(parent)
 		err = errors.Join(err, os.RemoveAll(parent))
 	}()
 	addCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
@@ -143,4 +146,37 @@ func Diff(ctx context.Context, dir, path string) (string, error) {
 func IntentToAdd(ctx context.Context, dir, path string) error {
 	_, err := git(ctx, dir, "add", "-N", "--", ":(literal)"+path)
 	return err
+}
+
+// makeWritable restores owner rwx on directories created with 0000/0555 modes
+// by test suites (e.g., permission-denied fixtures) so worktree cleanup succeeds.
+// Never follows symlinks.
+func makeWritable(root string) {
+	var walk func(string)
+	walk = func(p string) {
+		fi, err := os.Lstat(p)
+		if err != nil || fi.Mode()&os.ModeSymlink != 0 {
+			return
+		}
+		if fi.IsDir() {
+			if fi.Mode().Perm()&0700 != 0700 {
+				_ = os.Chmod(p, fi.Mode().Perm()|0700)
+			}
+			entries, err := os.ReadDir(p)
+			if err != nil {
+				return
+			}
+			for _, e := range entries {
+				if e.Type()&fs.ModeSymlink != 0 {
+					continue
+				}
+				walk(filepath.Join(p, e.Name()))
+			}
+			return
+		}
+		if fi.Mode().Perm()&0200 == 0 {
+			_ = os.Chmod(p, fi.Mode().Perm()|0200)
+		}
+	}
+	walk(root)
 }
