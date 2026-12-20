@@ -1,0 +1,107 @@
+{
+  "mode": "direct",
+  "pr_id": "P14_ai",
+  "repo": "d2lang/d2",
+  "number": 3507,
+  "group": "ai",
+  "base": "aafc470e807e6fc5d97e1f2cfb93215601773cc1",
+  "head": "6286a0176cf226be00556d1c887ea187ff987f29",
+  "prod_files": [
+    "d2renderers/d2svg/d2svg.go",
+    "d2renderers/d2svg/markdown.go"
+  ],
+  "test_cmd": "go test ./d2renderers/d2svg",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 1,
+  "proven_count": 0,
+  "discovery_ms": 50307,
+  "prove_ms": 92378,
+  "total_ms": 145341,
+  "discovery_usage": {
+    "input_tokens": 41673,
+    "output_tokens": 1960
+  },
+  "prove_usage": {
+    "input_tokens": 35114,
+    "output_tokens": 1783
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2678,
+      "title": "单个字素超过可用宽度时渲染崩溃",
+      "severity": "high",
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..a527d5d74 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2676,5 +2676,5 @@ func wrapTooltipLines(text string, maxWidth, maxLines int, measure func(string)\n \t\t\t}\n \t\t\tn := fit(line, maxWidth)\n-\t\t\tend := ends[max(1, n)-1]\n+\t\t\tend := ends[n-1]\n \t\t\tif end == len(line) {\n \t\t\t\tlines = append(lines, line)\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestTooltipWrapping (0.00s)\npanic: runtime error: index out of range [-1] [recovered, repanicked]\n\ngoroutine 225 [running]:\ntesting.tRunner.func1.2({0x1040e41c0, 0x80bbbe3a288})\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/testing/testing.go:2125 +0x1a0\ntesting.tRunner.func1()\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/testing/testing.go:2128 +0x2c8\npanic({0x1040e41c0?, 0x80bbbe3a288?})\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/runtime/panic.go:859 +0x120\ngithub.com/d2lang/d2/d2renderers/d2svg.wrapTooltipLines-range1({0x10322ea61?, 0xd?})\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3421731488/tree/d2renderers/d2svg/d2svg.go:2678 +0x4bc\nstrings.splitSeq.func1(...)\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/strings/iter.go:59\ngithub.com/d2lang/d2/d2renderers/d2svg.wrapTooltipLines({0x10322ea61?, 0x103f79040?}, 0x2d1f92?, 0x0?, 0x0?)\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3421731488/tree/d2renderers/d2svg/d2svg.go:2660 +0x118\ngithub.com/d2lang/d2/d2renderers/d2svg.TestTooltipWrapping(0x80bbba24b48)\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3421731488/tree/d2renderers/d2svg/tooltip_wrap_test.go:28 +0x348\ntesting.tRunner(0x80bbba24b48, 0x1041323a0)\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/testing/testing.go:2195 +0xc4\ncreated by testing.(*T).Run in goroutine 1\n\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/testing/testing.go:2260 +0x3b8\nFAIL\tgithub.com/d2lang/d2/d2renderers/d2svg\t0.681s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "首个字素宽于可用空间时，fit 返回 0。变异后会访问 ends[-1] 并触发 panic。现有 Markdown 测试没有覆盖焦点提示框的独立换行逻辑。",
+        "trigger": "调用 wrapTooltipLines(\"界A\", 1, 3, uniseg.StringWidth)，首个字素的宽度为 2。",
+        "missing_test": "增加窄视口换行测试，断言调用不会 panic，返回的两行依次为「界」和「A」，保证超宽字素完整保留且后续文本继续处理。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2869,
+      "title": "多个提示图标共存时只有最后一个能够显示提示框",
+      "severity": "high",
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..9015f925a 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2867,5 +2867,5 @@ func writeFontCSS(buf *bytes.Buffer, diagramHash, source string, fontFamily *d2f\n \t\tfmt.Fprintf(buf, \".%s .tooltip-trigger{cursor:pointer}\", diagramHash)\n \t\tfor i := 1; i \u003c= n; i++ {\n-\t\t\tfmt.Fprintf(buf, \".%s .tooltip-trigger:nth-child(%d):focus-within~.tooltip-boxes\u003e.focus-tooltip:nth-child(%d){display:inline}\", diagramHash, i, i)\n+\t\t\tfmt.Fprintf(buf, \".%s .tooltip-trigger:nth-child(%d):focus-within+.tooltip-boxes\u003e.focus-tooltip:nth-child(%d){display:inline}\", diagramHash, i, i)\n \t\t}\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestTooltipFocusBoxPaintsAboveLaterIcons (0.01s)\n    tooltip_focus_test.go:273: missing CSS rule .tooltip-trigger:nth-child(1):focus-within~.tooltip-boxes\u003e.focus-tooltip:nth-child(1){display:inline}\n--- FAIL: TestTooltipOpensOnFocus (0.01s)\n    tooltip_focus_test.go:119: missing CSS rule .d2-1660495588 .tooltip-trigger:nth-child(1):focus-within~.tooltip-boxes\u003e.focus-tooltip:nth-child(1){display:inline}\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2renderers/d2svg\t0.812s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "所有触发器都位于 tooltip-boxes 之前，只有最后一个与其直接相邻。将通用兄弟选择器改为相邻兄弟选择器会使此前所有触发器失效。现有测试没有验证多个触发器的焦点选择规则。",
+        "trigger": "同一图层包含两个不同文本的普通提示图标，用户通过键盘聚焦第一个图标。",
+        "missing_test": "渲染包含两个提示图标的 SVG，解析并确认两个触发器均位于 tooltip-boxes 之前，断言生成的 CSS 对索引 1 和 2 均使用通用兄弟选择器 ~，且分别匹配同索引的提示框。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2498,
+      "title": "纯垂直移动后提示图标与点击区域错位",
+      "severity": "medium",
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..bed4d51ec 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2496,5 +2496,5 @@ func addFocusTooltip(targetShape *d2target.Shape, iconX, iconY int, markdown *ma\n \t\ttip.close = \"\u003c/svg\u003e\" + tip.close\n \t}\n-\tif p := targetShape.MotionOffset; p != nil \u0026\u0026 (p.X != 0 || p.Y != 0) {\n+\tif p := targetShape.MotionOffset; p != nil \u0026\u0026 p.X != 0 {\n \t\topen.WriteString(svg.OpenElement(\"g\", motionTranslation(p)))\n \t\ttip.close = \"\u003c/g\u003e\" + tip.close\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "图标本身仍会应用垂直平移，但变异后的焦点覆盖层忽略纯 Y 轴偏移，导致透明点击区域和提示框都停留在原位置。现有排序和 Markdown 测试均未检查移动图形的覆盖层。",
+        "trigger": "带普通提示的图形设置 MotionOffset 为 X=0、Y=60，且 Opacity 为 1。",
+        "missing_test": "渲染纯垂直移动的图形，解析 SVG，断言 appendix-icon、tooltip-trigger 内的圆形和 focus-tooltip 内的矩形均受到相同的 60 单位垂直平移，并且各自只应用一次。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green (run 1/3): expected TestFocusTooltipVerticalMotion to Green\nutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180698+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"TestRenderCodeBlockEscapesIllegalXMLCharacters/shape_nonexistent-lexer\",\"Elapsed\":0.01}\n{\"Time\":\"2026-12-21T00:06:30.180699+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"TestRenderCodeBlockEscapesIllegalXMLCharacters\",\"Output\":\"--- PASS: TestRenderCodeBlockEscapesIllegalXMLCharacters (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180702+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"TestRenderCodeBlockEscapesIllegalXMLCharacters\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:06:30.180703+08:00\",\"Action\":\"run\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText\"}\n{\"Time\":\"2026-12-21T00:06:30.180704+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText\",\"Output\":\"=== RUN   FuzzEscapeCodeText\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180745+08:00\",\"Action\":\"run\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#0\"}\n{\"Time\":\"2026-12-21T00:06:30.180748+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#0\",\"Output\":\"=== RUN   FuzzEscapeCodeText/seed#0\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180751+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#0\",\"Output\":\"--- PASS: FuzzEscapeCodeText/seed#0 (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180752+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#0\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:06:30.180754+08:00\",\"Action\":\"run\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#1\"}\n{\"Time\":\"2026-12-21T00:06:30.180756+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#1\",\"Output\":\"=== RUN   FuzzEscapeCodeText/seed#1\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180759+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#1\",\"Output\":\"--- PASS: FuzzEscapeCodeText/seed#1 (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.18076+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#1\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:06:30.180761+08:00\",\"Action\":\"run\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#2\"}\n{\"Time\":\"2026-12-21T00:06:30.180762+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#2\",\"Output\":\"=== RUN   FuzzEscapeCodeText/seed#2\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180765+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#2\",\"Output\":\"--- PASS: FuzzEscapeCodeText/seed#2 (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180766+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText/seed#2\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:06:30.180768+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText\",\"Output\":\"--- PASS: FuzzEscapeCodeText (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.180769+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Test\":\"FuzzEscapeCodeText\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:06:30.18077+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Output\":\"FAIL\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.181972+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Output\":\"FAIL\\tgithub.com/d2lang/d2/d2renderers/d2svg\\t1.036s\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:06:30.181979+08:00\",\"Action\":\"fail\",\"Package\":\"github.com/d2lang/d2/d2renderers/d2svg\",\"Elapsed\":1.037}"
+      }
+    },
+    {
+      "id": 4,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2598,
+      "title": "视口底部空间不足时提示框覆盖自身图标",
+      "severity": "medium",
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..905f1b6f9 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2596,5 +2596,5 @@ func renderFocusTooltip(targetShape *d2target.Shape, iconX, iconY int, markdown\n \ty := float64(iconY + appendixIconRadius + focusTooltipGap)\n \tif area := markdown.tooltipArea; area != nil {\n-\t\tif y+tooltipHeight \u003e area.bottom {\n+\t\tif y \u003e area.bottom {\n \t\t\ty = float64(iconY-appendixIconRadius-focusTooltipGap) - tooltipHeight\n \t\t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestTooltipFocusBoxStaysInViewport (0.00s)\n    --- FAIL: TestTooltipFocusBoxStaysInViewport/tall (0.01s)\n        tooltip_focus_test.go:165: box (bottom 353) should sit above the icon (top 192)\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2renderers/d2svg\t0.728s\nFAIL",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异只检查提示框起点，忽略框体高度。当起点仍在视口内但底边越界时，后续坐标限制会将提示框向上挤压，可能遮住图标。现有视口测试仅检查 Markdown 内容，没有验证焦点提示框的上下定位。",
+        "trigger": "设置足够高的视口，将 iconY 设为 area.bottom-appendixIconRadius-focusTooltipGap-1，使图标下方仅剩 1 单位的提示框空间，上方空间充足。",
+        "missing_test": "调用 renderFocusTooltip 渲染单行提示，解析矩形的 y 和 height，断言其底边等于 iconY-appendixIconRadius-focusTooltipGap，且顶边位于视口内，确保空间不足时提示框翻转到图标上方。"
+      }
+    }
+  ]
+}

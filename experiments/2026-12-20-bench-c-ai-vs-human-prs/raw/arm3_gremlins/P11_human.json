@@ -1,0 +1,26 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P11_human",
+  "repo": "labstack/echo",
+  "number": 3220,
+  "group": "human",
+  "base": "7af8fac5354e53294c8d14fdd7dd4006dbaffd52",
+  "head": "63e00a99305f22c00e39bfb171dcf265de4f3b65",
+  "prod_files": [
+    "middleware/redirect.go"
+  ],
+  "test_cmd": "go test ./middleware",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 34946,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 35462,
+  "results": null
+}

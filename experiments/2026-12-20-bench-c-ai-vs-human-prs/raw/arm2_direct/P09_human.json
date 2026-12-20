@@ -1,0 +1,127 @@
+{
+  "mode": "direct",
+  "pr_id": "P09_human",
+  "repo": "github/github-mcp-server",
+  "number": 4101,
+  "group": "human",
+  "base": "b47711ba36380e263d7541efd7fca349695e5c80",
+  "head": "e0e4460a44825cbe122cd404af190936e15464f1",
+  "prod_files": [
+    "internal/ghmcp/oauth.go",
+    "internal/oauth/manager.go"
+  ],
+  "test_cmd": "go test ./internal/ghmcp ./internal/oauth",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 4,
+  "discovery_ms": 64190,
+  "prove_ms": 283709,
+  "total_ms": 348572,
+  "discovery_usage": {
+    "input_tokens": 27298,
+    "output_tokens": 2323
+  },
+  "prove_usage": {
+    "input_tokens": 105359,
+    "output_tokens": 2582
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "internal/oauth/manager.go",
+      "line": 173,
+      "title": "旧刷新请求的永久错误可能清除新授权",
+      "severity": "high",
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..64a454e 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -171,5 +171,5 @@ func (m *Manager) accessToken() (string, uint64) {\n \t\t\t// source only on terminal grant/client errors so transient failures can\n \t\t\t// recover if the token endpoint comes back.\n-\t\t\tif m.tokenGeneration == generation {\n+\t\t\tif m.tokenGeneration \u003e= generation {\n \t\t\t\tif isTerminalRefreshError(err) {\n \t\t\t\t\tm.source = nil\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "旧请求返回永久授权错误时，变异条件允许它清除重新授权后安装的新 token source，导致已经成功登录的会话再次失效。所给测试片段未覆盖刷新失败与重新授权交错完成的情况。",
+        "trigger": "阻塞旧 token source 的刷新请求，完成新授权并递增 tokenGeneration，再让旧请求返回 invalid_grant。",
+        "missing_test": "使用 channel 控制旧刷新请求的完成顺序，通过 complete 安装新的有效令牌，然后释放旧请求并返回 oauth2.RetrieveError。断言旧调用最终返回新令牌，后续 AccessToken 调用仍能取得新令牌。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/oauth/manager_test.go b/internal/oauth/manager_test.go\nindex 9ac9b3e..e1cb7ed 100644\n--- a/internal/oauth/manager_test.go\n+++ b/internal/oauth/manager_test.go\n@@ -486,5 +486,10 @@ func TestRefreshCoordinationAndRecovery(t *testing.T) {\n \n \t\tm.mu.Lock()\n-\t\tm.source = staleSource\n+\t\tm.source = \u0026scriptedTokenSource{\n+\t\t\tonCall: func(int32) (*oauth2.Token, error) {\n+\t\t\t\t_, _ = staleSource.Token()\n+\t\t\t\treturn nil, \u0026oauth2.RetrieveError{ErrorCode: \"invalid_grant\"}\n+\t\t\t},\n+\t\t}\n \t\tm.status = statusInProgress\n \t\tm.flowID = \"existing-flow\"\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "internal/oauth/manager.go",
+      "line": 164,
+      "title": "旧刷新完成时可能错误清除新一代正在进行的刷新",
+      "severity": "high",
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..5cc0f27 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -162,5 +162,5 @@ func (m *Manager) accessToken() (string, uint64) {\n \n \t\tm.mu.Lock()\n-\t\tif m.refreshing == flight {\n+\t\tif m.refreshing != nil {\n \t\t\tm.refreshing = nil\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会让旧请求清除属于新一代的 refreshFlight，使重试调用无法加入已经进行中的刷新，产生重复刷新请求。所给测试片段未验证两代刷新同时进行时的请求合并行为。",
+        "trigger": "旧刷新尚未结束时替换 token source，启动并阻塞新一代刷新，然后释放旧刷新，使旧调用进入重试。",
+        "missing_test": "使用两个可阻塞的 TokenSource 和原子计数器控制两代刷新。通过 onRefreshJoin 确认旧调用重试时加入新刷新，再释放新请求。断言新 source 的 Token 方法仅调用一次，两个调用都返回新令牌，并为同步等待设置超时。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/oauth/manager_test.go b/internal/oauth/manager_test.go\nindex 9ac9b3e..c562417 100644\n--- a/internal/oauth/manager_test.go\n+++ b/internal/oauth/manager_test.go\n@@ -715,2 +715,44 @@ func TestAuthenticateSingleFlight(t *testing.T) {\n \tassert.Equal(t, []string{\"authorization_code\"}, f.recordedGrants())\n }\n+\n+func TestStaleRefreshJoinsNewGeneration(t *testing.T) {\n+\tstale := \u0026blockingTokenSource{entered: make(chan struct{}), release: make(chan struct{})}\n+\tretried := make(chan struct{})\n+\tm := \u0026Manager{source: stale, onRefreshJoin: func() { close(retried) }}\n+\tresult := make(chan string, 1)\n+\tgo func() { result \u003c- m.AccessToken() }()\n+\tselect {\n+\tcase \u003c-stale.entered:\n+\tcase \u003c-time.After(5 * time.Second):\n+\t\tclose(stale.release)\n+\t\tt.Fatal(\"stale refresh did not start\")\n+\t}\n+\n+\tfresh := \u0026scriptedTokenSource{onCall: func(call int32) (*oauth2.Token, error) {\n+\t\tif call == 1 {\n+\t\t\tclose(stale.release)\n+\t\t\tselect {\n+\t\t\tcase \u003c-retried:\n+\t\t\tcase \u003c-time.After(5 * time.Second):\n+\t\t\t\tt.Error(\"stale caller did not retry\")\n+\t\t\t}\n+\t\t} else {\n+\t\t\tclose(retried)\n+\t\t}\n+\t\treturn \u0026oauth2.Token{AccessToken: \"fresh\"}, nil\n+\t}}\n+\tm.mu.Lock()\n+\tm.source = fresh\n+\tm.tokenGeneration++\n+\tm.refreshing = nil\n+\tm.mu.Unlock()\n+\n+\tassert.Equal(t, \"fresh\", m.AccessToken())\n+\tselect {\n+\tcase token := \u003c-result:\n+\t\tassert.Equal(t, \"fresh\", token)\n+\tcase \u003c-time.After(5 * time.Second):\n+\t\tt.Fatal(\"stale caller did not return\")\n+\t}\n+\tassert.Equal(t, int32(1), fresh.calls.Load(), \"both callers must share the new refresh\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "internal/oauth/manager.go",
+      "line": 223,
+      "title": "携带 OAuth 错误码的 403 限流响应可能导致永久丢失刷新能力",
+      "severity": "high",
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..ee2a1cb 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -221,5 +221,5 @@ func isTerminalRefreshError(err error) bool {\n \t\tre.Response.StatusCode == http.StatusRequestTimeout ||\n \t\tre.Response.StatusCode == http.StatusTooManyRequests ||\n-\t\t(re.Response.StatusCode == http.StatusForbidden \u0026\u0026 re.Response.Header.Get(\"Retry-After\") != \"\")) {\n+\t\t(re.Response.StatusCode == http.StatusForbidden \u0026\u0026 re.ErrorCode == \"\" \u0026\u0026 re.Response.Header.Get(\"Retry-After\") != \"\")) {\n \t\treturn false\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Retry-After 表明该响应允许稍后重试。变异会将同时携带非空错误码的 403 响应归为永久错误，清除 token source，迫使用户重新登录。所给测试片段只展示了成功刷新的路径。",
+        "trigger": "首次刷新返回 HTTP 403、Retry-After 为 60、ErrorCode 为 rate_limit_exceeded 的 oauth2.RetrieveError，下一次刷新可以成功。",
+        "missing_test": "构造顺序返回限流错误和有效令牌的 TokenSource。断言第一次 AccessToken 返回空字符串，第二次取得有效令牌，且 Token 方法共调用两次，无需重新授权。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/oauth/manager_test.go b/internal/oauth/manager_test.go\nindex 9ac9b3e..b7a070b 100644\n--- a/internal/oauth/manager_test.go\n+++ b/internal/oauth/manager_test.go\n@@ -405,4 +405,5 @@ func TestIsTerminalRefreshError(t *testing.T) {\n \t\t{\"rate limited\", retrieveError(http.StatusTooManyRequests, \"\"), false},\n \t\t{\"forbidden with retry-after\", retrieveError(http.StatusForbidden, \"\", \"Retry-After\", \"60\"), false},\n+\t\t{\"forbidden with retry-after and rate limit code\", retrieveError(http.StatusForbidden, \"rate_limit_exceeded\", \"Retry-After\", \"60\"), false},\n \t\t{\"forbidden without retry-after\", retrieveError(http.StatusForbidden, \"\"), true},\n \t\t{\"server failure\", retrieveError(http.StatusInternalServerError, \"\"), false},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "internal/ghmcp/oauth.go",
+      "line": 219,
+      "title": "授权已经完成时恢复工具调用可能吞掉下游错误",
+      "severity": "medium",
+      "diff": "diff --git a/internal/ghmcp/oauth.go b/internal/ghmcp/oauth.go\nindex c5fcc06..d59a6bb 100644\n--- a/internal/ghmcp/oauth.go\n+++ b/internal/ghmcp/oauth.go\n@@ -217,5 +217,6 @@ func resumeMultiRoundTripAuthorization(ctx context.Context, mgr oauthAuthenticat\n \t\tif !mgr.Cancel(flowID) {\n \t\t\tif mgr.HasToken() {\n-\t\t\t\treturn next(ctx, req)\n+\t\t\t\tresult, _ := next(ctx, req)\n+\t\t\t\treturn result, nil\n \t\t\t}\n \t\t\treturn expiredAuthorizationResult(), nil\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "当迟到的拒绝响应无法取消已完成的授权时，处理器会继续执行工具。变异会丢弃工具返回的错误，使调用方无法获知实际执行失败。所给测试片段未验证该恢复分支的错误传播。",
+        "trigger": "response.Action 为 decline，Cancel 返回 false，HasToken 返回 true，随后 next 返回一个非空错误。",
+        "missing_test": "直接调用 resumeMultiRoundTripAuthorization，使用模拟认证器和返回哨兵错误的工具处理器。断言 next 恰好执行一次，返回错误满足 errors.Is(err, sentinelErr)，并且没有调用 AwaitToken。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/ghmcp/oauth_test.go b/internal/ghmcp/oauth_test.go\nindex c11d4f2..d9ede68 100644\n--- a/internal/ghmcp/oauth_test.go\n+++ b/internal/ghmcp/oauth_test.go\n@@ -759,2 +759,16 @@ func TestCreateGitHubClientsTokenProvider(t *testing.T) {\n \tassert.Equal(t, \"Bearer refreshed-token\", gotAuth, \"refreshed provider token used\")\n }\n+\n+func TestResumeMultiRoundTripAuthorizationLateDeclinePropagatesToolError(t *testing.T) {\n+\tfake := \u0026fakeAuthenticator{cancelResult: false, tokenOnCancel: true}\n+\tcalls := 0\n+\tnext := func(context.Context, *mcp.CallToolRequest) (*mcp.CallToolResult, error) {\n+\t\tcalls++\n+\t\treturn nil, assert.AnError\n+\t}\n+\n+\t_, err := resumeMultiRoundTripAuthorization(context.Background(), fake, next, \u0026mcp.CallToolRequest{}, \"flow-1\", \u0026mcp.ElicitResult{Action: \"decline\"}, discardLogger())\n+\tassert.ErrorIs(t, err, assert.AnError)\n+\tassert.Equal(t, 1, calls)\n+\tassert.Zero(t, fake.awaitCalls)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

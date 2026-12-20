@@ -1,0 +1,105 @@
+{
+  "mode": "direct",
+  "pr_id": "P01_human",
+  "repo": "gohugoio/hugo",
+  "number": 15772,
+  "group": "human",
+  "base": "f7023a9687eee6e6c784037aa811152ca59616c6",
+  "head": "c0a538442f4e16e3ca5b037ec40c26ac9b610736",
+  "prod_files": [
+    "helpers/docshelper.go",
+    "markup/highlight/chromalexers/chromalexers.go",
+    "markup/highlight/chromastyles.go",
+    "markup/highlight/config.go",
+    "markup/highlight/highlight.go"
+  ],
+  "test_cmd": "go test ./helpers ./markup/highlight ./markup/highlight/chromalexers",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 2,
+  "discovery_ms": 41869,
+  "prove_ms": 375602,
+  "total_ms": 420377,
+  "discovery_usage": {
+    "input_tokens": 27439,
+    "output_tokens": 1596
+  },
+  "prove_usage": {
+    "input_tokens": 65728,
+    "output_tokens": 1632
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "markup/highlight/config.go",
+      "line": 98,
+      "title": "自定义行号锚点中的特殊字符被重复转义",
+      "severity": "medium",
+      "diff": "diff --git a/markup/highlight/config.go b/markup/highlight/config.go\nindex 92515c4a..ab7c91c8 100644\n--- a/markup/highlight/config.go\n+++ b/markup/highlight/config.go\n@@ -96,5 +96,5 @@ func (cfg Config) toHTMLOptions() ([]html.Option, error) {\n \n \tif cfg.LineAnchors != \"\" {\n-\t\tlineAnchors = cfg.LineAnchors + \"-\"\n+\t\tlineAnchors = strings.ReplaceAll(cfg.LineAnchors, \"\u0026\", \"\u0026amp;\") + \"-\"\n \t}\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Chroma v3 负责 HTML 属性转义。提前转义 \u0026 会导致生成的锚点与用户指定的前缀不一致。现有测试仅验证空前缀的行号链接。",
+        "trigger": "启用 LineNos 和 AnchorLineNos，设置 LineAnchors 为 R\u0026D，渲染包含两行的代码。",
+        "missing_test": "新增端到端高亮测试，断言第二行包含 id=\"R\u0026amp;D-2\" 和 href=\"#R\u0026amp;D-2\"，且输出不包含 \u0026amp;amp;。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/markup/highlight/highlight_integration_test.go b/markup/highlight/highlight_integration_test.go\nindex 47e341ac..16dbbeed 100644\n--- a/markup/highlight/highlight_integration_test.go\n+++ b/markup/highlight/highlight_integration_test.go\n@@ -229,5 +229,7 @@ aaa\n \t)\n \n-\tf = strings.ReplaceAll(files, \"#LINENOS\", `linenos = \"inline\"`)\n+\tf = strings.ReplaceAll(files, \"#LINENOS\", `linenos = \"inline\"\n+anchorLineNos = true\n+lineAnchors = \"R\u0026D\"`)\n \tb = hugolib.Test(t, f)\n \tb.AssertFileContent(\"public/index.html\",\n@@ -235,4 +237,7 @@ aaa\n \t\t`! \u003ctable class=\"lntable\"\u003e`,\n \t\t`42`,\n+\t\t`id=\"R\u0026amp;D-42\"`,\n+\t\t`href=\"#R\u0026amp;D-42\"`,\n+\t\t`! \u0026amp;amp;`,\n \t)\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "markup/highlight/highlight.go",
+      "line": 223,
+      "title": "词法分析前丢失代码首行缩进",
+      "severity": "high",
+      "diff": "diff --git a/markup/highlight/highlight.go b/markup/highlight/highlight.go\nindex 015f095b..58fcb4d9 100644\n--- a/markup/highlight/highlight.go\n+++ b/markup/highlight/highlight.go\n@@ -221,5 +221,5 @@ func highlight(fw hugio.FlexiWriter, code, lang string, attributes []attributes.\n \tlexer = chroma.Coalesce(lexer)\n \n-\titerator, err := lexer.Tokenise(code)\n+\titerator, err := lexer.Tokenise(strings.TrimLeft(code, \" \\t\"))\n \tif err != nil {\n \t\treturn 0, 0, err\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "删除首行前导空白会改变代码片段的原始结构，尤其影响依赖缩进的 Python 代码。现有高亮测试中的输入均未覆盖首行带缩进的情况。",
+        "trigger": "使用 Python 词法分析器高亮以四个空格开头的代码片段 \"    if ready:\\n        run()\"。",
+        "missing_test": "关闭行号并渲染该片段，提取 code 元素的文本内容，断言首行保留四个空格，第二行保留八个空格。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/markup/highlight/highlight_test.go b/markup/highlight/highlight_test.go\nindex 6546e2e7..3db76d3a 100644\n--- a/markup/highlight/highlight_test.go\n+++ b/markup/highlight/highlight_test.go\n@@ -48,4 +48,9 @@ User-Agent: foo\n \t\tresult, _ := h.Highlight(`echo \"Hugo Rocks!\"`, \"bash\", \"\")\n \t\tc.Assert(result, qt.Equals, `\u003cdiv class=\"highlight\"\u003e\u003cpre tabindex=\"0\" class=\"chroma\"\u003e\u003ccode class=\"language-bash\" data-lang=\"bash\"\u003e\u003cspan class=\"line\"\u003e\u003cspan class=\"cl\"\u003e\u003cspan class=\"nb\"\u003eecho\u003c/span\u003e \u003cspan class=\"s2\"\u003e\u0026#34;Hugo Rocks!\u0026#34;\u003c/span\u003e\u003c/span\u003e\u003c/span\u003e\u003c/code\u003e\u003c/pre\u003e\u003c/div\u003e`)\n+\t\tresult, err := h.Highlight(\"    if ready:\\n        run()\", \"python\", \"linenos=false\")\n+\t\tc.Assert(err, qt.IsNil)\n+\t\tc.Assert(result, qt.Contains, \"\u003e    \u003c\")\n+\t\tc.Assert(result, qt.Contains, \"\u003e        \u003c\")\n+\n \t\tresult, _ = h.Highlight(`echo \"Hugo Rocks!\"`, \"unknown\", \"\")\n \t\tc.Assert(result, qt.Equals, `\u003cpre tabindex=\"0\"\u003e\u003ccode class=\"language-unknown\" data-lang=\"unknown\"\u003eecho \u0026#34;Hugo Rocks!\u0026#34;\u003c/code\u003e\u003c/pre\u003e`)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "helpers/docshelper.go",
+      "line": 34,
+      "title": "文档中的所有主题错误地共用同一套模式和配对信息",
+      "severity": "medium",
+      "diff": "diff --git a/helpers/docshelper.go b/helpers/docshelper.go\nindex 2b371668..8ddf2122 100644\n--- a/helpers/docshelper.go\n+++ b/helpers/docshelper.go\n@@ -32,5 +32,5 @@ func init() {\n \n \t\tfor _, name := range styles.Names() {\n-\t\t\tstyle := styles.Get(name)\n+\t\t\tstyle := styles.Get(\"monokai\")\n \n \t\t\tstyleInfos = append(styleInfos, styleInfo{\n",
+      "status": "INCONCLUSIVE",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "主题名称仍然正确，但 Mode 和 Counterpart 均来自 monokai，导致文档错误描述其他主题。现有 TestDocProvider 仅检查 cast 字段是否存在。",
+        "trigger": "生成包含浅色和深色主题的 Chroma 文档数据。",
+        "missing_test": "读取 DocProvider 中的 chroma.styles，按名称逐项与 styles.Get(name) 比较 Mode().String() 和 Counterpart，并确认覆盖至少两种不同模式。"
+      },
+      "proof": {
+        "status": "INCONCLUSIVE",
+        "diff": "",
+        "detail": "Red (run 3/3): timeout"
+      }
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "head": "ef167717a1104b3f898ac8f4a0d9c99b0077a704",
+  "base": "8249bd442f2cde1c5d92d096d6feb67fb9979cfb",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 3057,
+  "duration_ms": 173726,
+  "usage": {
+    "input_tokens": 82735,
+    "output_tokens": 3188
+  },
+  "filtered": true,
+  "files": [
+    "middleware/cache/config.go",
+    "middleware/session/middleware.go",
+    "middleware/session/session.go",
+    "middleware/session/store.go"
+  ],
+  "test_cmd": "go test ./middleware/cache ./middleware/session",
+  "build_cmd": "go test -run=^$ ./middleware/cache ./middleware/session",
+  "baseline_ms": 10417,
+  "timeout_ms": 52085,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 0,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 2,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 1,
+    "proven": 1,
+    "valid": 1,
+    "score": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "middleware/session/middleware.go",
+      "line_hint": 840,
+      "original": "\tid := outer.Session.ID() // before valuesMu, which is never held around the lock of a session\n\tvaluesMu.Lock()\n\tdefer valuesMu.Unlock()\n\tfiber.StoreInContext(c, sessionIDContextKey, id)",
+      "mutated": "\tvaluesMu.Lock()\n\tdefer valuesMu.Unlock()",
+      "category": "state_restoration",
+      "severity": "medium",
+      "title": "Fail to restore the outer session ID after nested middleware",
+      "explanation": "When nested session middleware finishes, the outer middleware reference is restored without its session ID. Subsequent logging and context lookups can report a missing or incorrect session ID.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/session/middleware_test.go b/middleware/session/middleware_test.go\nindex 3f5283b0..3cca3f2b 100644\n--- a/middleware/session/middleware_test.go\n+++ b/middleware/session/middleware_test.go\n@@ -3387,2 +3387,14 @@ func Test_Session_Middleware_ReleasePanicLeavesTheLockFree(t *testing.T) {\n \trequire.Equal(t, []any{\"k\"}, got, \"the recovering middleware could not read the session: the release left the lock held\")\n }\n+\n+func Test_Session_RestoreMiddlewareContext_RestoresOuterSessionID(t *testing.T) {\n+\tt.Parallel()\n+\tc := apptest.Ctx(t, fiber.New())\n+\touter := &Middleware{Session: &Session{id: \"outer\"}}\n+\tc.Locals(sessionIDContextKey, \"inner\")\n+\n+\trestoreMiddlewareContext(c, outer)\n+\n+\trequire.Same(t, outer, c.Locals(middlewareContextKey))\n+\trequire.Equal(t, outer.Session.ID(), c.Locals(sessionIDContextKey))\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 840,
+      "end_line": 843,
+      "outcome": "SURVIVED",
+      "duration_ms": 11335,
+      "diff": "diff --git a/middleware/session/middleware.go b/middleware/session/middleware.go\nindex e4160916..cac89cde 100644\n--- a/middleware/session/middleware.go\n+++ b/middleware/session/middleware.go\n@@ -838,8 +838,6 @@ func restoreMiddlewareContext(c fiber.Ctx, outer *Middleware) {\n \t\treturn\n \t}\n-\tid := outer.Session.ID() // before valuesMu, which is never held around the lock of a session\n \tvaluesMu.Lock()\n \tdefer valuesMu.Unlock()\n-\tfiber.StoreInContext(c, sessionIDContextKey, id)\n \tfiber.StoreInContext(c, middlewareContextKey, outer)\n }\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "restoreMiddlewareContext originally restores both the outer middleware and its current session ID. The patch restores only the middleware, leaving sessionIDContextKey stale or unset. Consumers such as the session logger can therefore observe an ID inconsistent with the active middleware.",
+        "trigger": "Register nested session middleware with distinct stores and cookie names. Send a request that creates different outer and inner session IDs, then inspect the request locals after the inner middleware returns while the outer middleware remains active.",
+        "missing_test": "Capture the outer middleware and its session ID before calling c.Next(). After the inner middleware returns, assert require.Same(t, outer, FromContext(c)) and require.Equal(t, outer.Session.ID(), c.Locals(sessionIDContextKey)). Ensure the inner session ID differs from the outer ID."
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/session/session.go",
+      "line_hint": 769,
+      "original": "\t\t\tvaluesMu.Unlock()",
+      "mutated": "\t\t\tvaluesMu.Unlock()\n\t\t\treturn",
+      "category": "premature_return",
+      "severity": "high",
+      "title": "Stop propagating session IDs after the first header extractor",
+      "explanation": "Returning immediately after processing a header skips every remaining extractor. Applications configured with a header followed by a cookie or another header will fail to deliver the session ID through those additional channels.",
+      "outcome": "APPLY_ERROR",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,2 @@\n-\t\t\tvaluesMu.Unlock()\n+\t\t\tvaluesMu.Unlock()\n+\t\t\treturn\n",
+      "detail": "mutation extends outside changed hunk"
+    },
+    {
+      "id": 3,
+      "file": "middleware/session/store.go",
+      "line_hint": 927,
+      "original": "func cacheNewID(c fiber.Ctx, s *Store, ident *sessionIdentity) {\n\tvaluesMu.Lock()\n\tdefer valuesMu.Unlock()\n\tcacheID(c, s, ident)\n}",
+      "mutated": "func cacheNewID(c fiber.Ctx, s *Store, ident *sessionIdentity) {\n\tvaluesMu.Lock()\n\tdefer valuesMu.Unlock()\n\tif requestIDs(c) == nil {\n\t\tcacheID(c, s, ident)\n\t}\n}",
+      "category": "incorrect_deduplication",
+      "severity": "high",
+      "title": "Cache only the first newly issued session ID per request",
+      "explanation": "The deduplication check treats the request as having a single session store. Once one store caches an ID, another store cannot record its newly issued ID, so repeated lookups can create additional sessions and lose continuity within the same request.",
+      "line": 931,
+      "end_line": 931,
+      "outcome": "REJECTED",
+      "duration_ms": 2,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,5 +1,7 @@\n-func cacheNewID(c fiber.Ctx, s *Store, ident *sessionIdentity) {\n-\tvaluesMu.Lock()\n-\tdefer valuesMu.Unlock()\n-\tcacheID(c, s, ident)\n-}\n+func cacheNewID(c fiber.Ctx, s *Store, ident *sessionIdentity) {\n+\tvaluesMu.Lock()\n+\tdefer valuesMu.Unlock()\n+\tif requestIDs(c) == nil {\n+\t\tcacheID(c, s, ident)\n+\t}\n+}\n",
+      "detail": "new if/else guard branch"
+    },
+    {
+      "id": 4,
+      "file": "middleware/session/store.go",
+      "line_hint": 937,
+      "original": "\tif entry := requestIDs(c).of(s); entry != nil && entry.id != old {",
+      "mutated": "\tif entry := requestIDs(c).of(s); entry == nil || entry.id != old {",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "Require an existing cache entry before recording a regenerated session ID",
+      "explanation": "Regenerating or resetting a session loaded from an incoming request can occur without a previously cached ID. The modified condition skips recording the replacement ID in that case, so subsequent store lookups cannot recover the regenerated session through the request cache.",
+      "outcome": "APPLY_ERROR",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,1 @@\n-\tif entry := requestIDs(c).of(s); entry != nil && entry.id != old {\n+\tif entry := requestIDs(c).of(s); entry == nil || entry.id != old {\n",
+      "detail": "mutation extends outside changed hunk"
+    }
+  ]
+}

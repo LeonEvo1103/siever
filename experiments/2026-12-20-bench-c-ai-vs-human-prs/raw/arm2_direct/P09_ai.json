@@ -1,0 +1,120 @@
+{
+  "mode": "direct",
+  "pr_id": "P09_ai",
+  "repo": "github/github-mcp-server",
+  "number": 3355,
+  "group": "ai",
+  "base": "85b0399bf214f24f5028d9cedecdd020f646c822",
+  "head": "38cb0c445dd90d5151001aca07bd33f68017e484",
+  "prod_files": [
+    "pkg/github/pullrequests.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 63457,
+  "prove_ms": 131578,
+  "total_ms": 195815,
+  "discovery_usage": {
+    "input_tokens": 26216,
+    "output_tokens": 2508
+  },
+  "prove_usage": {
+    "input_tokens": 86658,
+    "output_tokens": 1497
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/github/pullrequests.go",
+      "line": 2266,
+      "title": "作者为空时可能误选其他人的待提交评审",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go\nindex 19885ca..b1a855b 100644\n--- a/pkg/github/pullrequests.go\n+++ b/pkg/github/pullrequests.go\n@@ -2264,5 +2264,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.\n \n \t\tfor _, review := range getPendingReviewsQuery.Repository.PullRequest.Reviews.Nodes {\n-\t\t\tif review.Author.id() == getViewerQuery.Viewer.ID {\n+\t\t\tif review.Author.id() == nil || review.Author.id() == getViewerQuery.Viewer.ID {\n \t\t\t\treviewID := review.ID\n \t\t\t\treturn \u0026reviewID, nil\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "GraphQL 返回的评审作者可能为 null。变异后，无法确认作者身份的评审会被当作当前用户的评审，导致后续提交、删除或评论操作使用错误的评审 ID。现有测试未覆盖空作者节点。",
+        "trigger": "当前用户 ID 为 U1，查询结果依次包含作者为 null 的评审 R1 和作者为 U1 的评审 R2。",
+        "missing_test": "模拟上述查询结果并调用 DeletePendingPullRequestReview，断言删除请求的 pullRequestReviewId 为 R2。再覆盖仅存在空作者评审的情况，断言返回工具错误且没有发送 mutation。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/pullrequests_test.go b/pkg/github/pullrequests_test.go\nindex 8bca934..1d259f4 100644\n--- a/pkg/github/pullrequests_test.go\n+++ b/pkg/github/pullrequests_test.go\n@@ -4134,9 +4134,12 @@ func TestGetPendingPullRequestReviewForViewerPaginates(t *testing.T) {\n \n \t\t\tassert.Equal(t, \"cursor-1\", request.Variables[\"after\"])\n-\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(pendingReviewsResponse(\n-\t\t\t\t[]pendingReviewQueryReview{{id: \"PR_viewer\", authorID: \"U_viewer\"}},\n-\t\t\t\tfalse,\n-\t\t\t\t\"\",\n-\t\t\t)))\n+\t\t\t_, err := w.Write([]byte(`{\"data\":{\"repository\":{\"pullRequest\":{\"reviews\":{\n+\t\t\t\t\"nodes\":[\n+\t\t\t\t\t{\"id\":\"PR_unknown\",\"author\":null},\n+\t\t\t\t\t{\"id\":\"PR_viewer\",\"author\":{\"userId\":\"U_viewer\"}}\n+\t\t\t\t],\n+\t\t\t\t\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":\"\"}\n+\t\t\t}}}}}`))\n+\t\t\trequire.NoError(t, err)\n \t\tdefault:\n \t\t\tt.Fatalf(\"unexpected GraphQL query: %s\", request.Query)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/github/pullrequests.go",
+      "line": 2237,
+      "title": "查询可能混入已提交的历史评审",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go\nindex 19885ca..c0244e8 100644\n--- a/pkg/github/pullrequests.go\n+++ b/pkg/github/pullrequests.go\n@@ -2235,5 +2235,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.\n \t\t\"name\":   githubv4.String(repo),\n \t\t\"prNum\":  githubv4.Int(pullNumber),\n-\t\t\"states\": []githubv4.PullRequestReviewState{githubv4.PullRequestReviewStatePending},\n+\t\t\"states\": []githubv4.PullRequestReviewState{githubv4.PullRequestReviewStatePending, githubv4.PullRequestReviewStateCommented},\n \t}\n \n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: ubmitPendingPullRequestReview/successful_review_submission\n--- FAIL: TestDeletePendingPullRequestReview (0.00s)\n    --- FAIL: TestDeletePendingPullRequestReview/successful_review_deletion (0.00s)\n        pullrequests_test.go:4099: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2309997484/tree/pkg/github/pullrequests_test.go:4099\n            \tError:      \tNot equal: \n            \t            \texpected: \"pending pull request review successfully deleted\"\n            \t            \tactual  : \"failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \\\"variable does not match\\\\n\\\"\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-pending pull request review successfully deleted\n            \t            \t+failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \"variable does not match\\n\"\n            \tTest:       \tTestDeletePendingPullRequestReview/successful_review_deletion\n--- FAIL: TestAddPullRequestReviewCommentToPendingReview (0.00s)\n    --- FAIL: TestAddPullRequestReviewCommentToPendingReview/selects_viewer_pending_review_by_ID (0.00s)\n        pullrequests_test.go:3899: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2309997484/tree/pkg/github/pullrequests_test.go:3899\n            \tError:      \tNot equal: \n            \t            \texpected: \"failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \\\"variable does not match\\\\n\\\"\"\n            \t            \tactual  : \"pull request review comment successfully added to pending review\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \"variable does not match\\n\"\n            \t            \t+pull request review comment successfully added to pending review\n            \tTest:       \tTestAddPullRequestReviewCommentToPendingReview/selects_viewer_pending_review_by_ID\n    --- FAIL: TestAddPullRequestReviewCommentToPendingReview/thread_ID_is_nil_-_invalid_line_number (0.00s)\n        pullrequests_test.go:3894: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2309997484/tree/pkg/github/pullrequests_test.go:3894\n            \tError:      \t\"failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \\\"variable does not match\\\\n\\\"\" does not contain \"Failed to add comment to pending review\"\n            \tTest:       \tTestAddPullRequestReviewCommentToPendingReview/thread_ID_is_nil_-_invalid_line_number\n    --- FAIL: TestAddPullRequestReviewCommentToPendingReview/successful_line_comment_with_string_pullNumber_and_line (0.00s)\n        pullrequests_test.go:3899: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2309997484/tree/pkg/github/pullrequests_test.go:3899\n            \tError:      \tNot equal: \n            \t            \texpected: \"failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \\\"variable does not match\\\\n\\\"\"\n            \t            \tactual  : \"pull request review comment successfully added to pending review\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-failed to get pending pull request reviews: non-200 OK status code: 400 Bad Request body: \"variable does not match\\n\"\n            \t            \t+pull request review comment successfully added to pending review\n            \tTest:       \tTestAddPullRequestReviewCommentToPendingReview/successful_line_comment_with_string_pullNumber_and_line\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/pkg/github\t0.598s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "新实现完全依赖 GraphQL 的 states 参数过滤评审状态，客户端只比较作者 ID。扩大查询范围会使当前用户之前已提交的评审抢先匹配，重新引入本次重构要解决的问题。所提供的测试未验证该过滤条件。",
+        "trigger": "同一用户在同一个 PR 上先有一条 COMMENTED 评审，随后又创建了一条 PENDING 评审。",
+        "missing_test": "使用能够检查 GraphQL 请求变量的模拟服务，断言 states 严格等于 [\"PENDING\"]。根据请求的过滤条件返回相应评审，调用 SubmitPendingPullRequestReview 并断言最终提交的是 PENDING 评审 ID。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/github/pullrequests.go",
+      "line": 2272,
+      "title": "超过两页时可能提前终止评审查找",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go\nindex 19885ca..15dd3cd 100644\n--- a/pkg/github/pullrequests.go\n+++ b/pkg/github/pullrequests.go\n@@ -2270,5 +2270,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.\n \t\t}\n \n-\t\tif !getPendingReviewsQuery.Repository.PullRequest.Reviews.PageInfo.HasNextPage {\n+\t\tif !getPendingReviewsQuery.Repository.PullRequest.Reviews.PageInfo.HasNextPage || vars[\"after\"] != (*githubv4.String)(nil) {\n \t\t\treturn nil, utils.NewToolResultError(\"No pending review found for the viewer\")\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异后，只要已经使用过分页游标，当前页未命中就会立即返回错误，即使服务端明确表示还有下一页。单页和两页成功场景都无法识别这一回归。",
+        "trigger": "前两页均只有其他作者的评审，hasNextPage 均为 true，当前用户的待提交评审位于第三页。",
+        "missing_test": "模拟三页结果，前两页分别返回游标 C1 和 C2，第三页返回当前用户的评审 R3。断言三次查询的 after 依次为 null、C1、C2，最终只执行一次 mutation，且使用 R3。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/pullrequests_test.go b/pkg/github/pullrequests_test.go\nindex 8bca934..b867cae 100644\n--- a/pkg/github/pullrequests_test.go\n+++ b/pkg/github/pullrequests_test.go\n@@ -4133,5 +4133,15 @@ func TestGetPendingPullRequestReviewForViewerPaginates(t *testing.T) {\n \t\t\t}\n \n-\t\t\tassert.Equal(t, \"cursor-1\", request.Variables[\"after\"])\n+\t\t\tif queryNumber == 2 {\n+\t\t\t\tassert.Equal(t, \"cursor-1\", request.Variables[\"after\"])\n+\t\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(pendingReviewsResponse(\n+\t\t\t\t\t[]pendingReviewQueryReview{{id: \"PR_other2\", authorID: \"U_other2\"}},\n+\t\t\t\t\ttrue,\n+\t\t\t\t\t\"cursor-2\",\n+\t\t\t\t)))\n+\t\t\t\treturn\n+\t\t\t}\n+\n+\t\t\tassert.Equal(t, \"cursor-2\", request.Variables[\"after\"])\n \t\t\trequire.NoError(t, json.NewEncoder(w).Encode(pendingReviewsResponse(\n \t\t\t\t[]pendingReviewQueryReview{{id: \"PR_viewer\", authorID: \"U_viewer\"}},\n@@ -4150,5 +4160,5 @@ func TestGetPendingPullRequestReviewForViewerPaginates(t *testing.T) {\n \trequire.NotNil(t, reviewID)\n \tassert.Equal(t, githubv4.ID(\"PR_viewer\"), *reviewID)\n-\tassert.Equal(t, int32(2), reviewQueries.Load())\n+\tassert.Equal(t, int32(3), reviewQueries.Load())\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/github/pullrequests.go",
+      "line": 2258,
+      "title": "GraphQL 返回部分数据和错误时仍可能执行写操作",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go\nindex 19885ca..0e32425 100644\n--- a/pkg/github/pullrequests.go\n+++ b/pkg/github/pullrequests.go\n@@ -2256,5 +2256,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.\n \t\t}\n \n-\t\tif err := client.Query(ctx, \u0026getPendingReviewsQuery, vars); err != nil {\n+\t\tif err := client.Query(ctx, \u0026getPendingReviewsQuery, vars); err != nil \u0026\u0026 len(getPendingReviewsQuery.Repository.PullRequest.Reviews.Nodes) == 0 {\n \t\t\treturn nil, ghErrors.NewGitHubGraphQLErrorResponse(ctx,\n \t\t\t\t\"failed to get pending pull request reviews\",\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "GraphQL 响应可以同时包含 data 和 errors。变异后，只要客户端已经解析出评审节点，就会忽略查询错误并继续执行写操作。普通的空数据失败测试无法覆盖这一情况。",
+        "trigger": "评审查询返回 HTTP 200，data 中包含当前用户的评审节点，同时 errors 中包含字段解析错误。",
+        "missing_test": "构造同时包含匹配评审节点和 GraphQL errors 的响应，调用 DeletePendingPullRequestReview，断言返回结果的 IsError 为 true，并通过请求计数确认没有发送删除 mutation。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/pullrequests_test.go b/pkg/github/pullrequests_test.go\nindex 8bca934..a96d42e 100644\n--- a/pkg/github/pullrequests_test.go\n+++ b/pkg/github/pullrequests_test.go\n@@ -4951,2 +4951,28 @@ func TestResolveReviewThread(t *testing.T) {\n \t}\n }\n+\n+func TestDeletePendingPullRequestReviewRejectsPartialGraphQLError(t *testing.T) {\n+\tvar requests atomic.Int32\n+\ttransport := NewMockRoundTripper().OnRequest(http.MethodPost, \"/graphql\", func(w http.ResponseWriter, _ *http.Request) {\n+\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n+\t\tswitch requests.Add(1) {\n+\t\tcase 1:\n+\t\t\t_, _ = w.Write([]byte(`{\"data\":{\"viewer\":{\"id\":\"U_viewer\"}}}`))\n+\t\tcase 2:\n+\t\t\tresponse := pendingReviewsResponse([]pendingReviewQueryReview{{id: \"PR_viewer\", authorID: \"U_viewer\"}}, false, \"\")\n+\t\t\tresponse[\"errors\"] = []map[string]string{{\"message\": \"failed to resolve review field\"}}\n+\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(response))\n+\t\tdefault:\n+\t\t\t_, _ = w.Write([]byte(`{\"data\":{}}`))\n+\t\t}\n+\t})\n+\n+\tclient := githubv4.NewClient(\u0026http.Client{Transport: transport})\n+\tresult, err := DeletePendingPullRequestReview(context.Background(), client, PullRequestReviewWriteParams{\n+\t\tOwner: \"owner\", Repo: \"repo\", PullNumber: 42,\n+\t})\n+\trequire.NoError(t, err)\n+\trequire.NotNil(t, result)\n+\tassert.True(t, result.IsError)\n+\tassert.Equal(t, int32(2), requests.Load(), \"the delete mutation must not be sent after a review query error\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

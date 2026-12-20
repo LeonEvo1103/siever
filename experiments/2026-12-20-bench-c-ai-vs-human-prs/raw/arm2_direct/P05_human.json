@@ -1,0 +1,118 @@
+{
+  "mode": "direct",
+  "pr_id": "P05_human",
+  "repo": "XTLS/Xray-core",
+  "number": 7596,
+  "group": "human",
+  "base": "9e3b7b3054d574af3a2bb1aa4127947a1eaacce0",
+  "head": "d0a99089d135baefd4dc83d57244ca0b407e6d56",
+  "prod_files": [
+    "transport/internet/system_dialer.go"
+  ],
+  "test_cmd": "go test ./transport/internet",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 0,
+  "discovery_ms": 37393,
+  "prove_ms": 84651,
+  "total_ms": 122788,
+  "discovery_usage": {
+    "input_tokens": 22691,
+    "output_tokens": 1441
+  },
+  "prove_usage": {
+    "input_tokens": 82650,
+    "output_tokens": 2008
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "transport/internet/system_dialer.go",
+      "line": 197,
+      "title": "未验证重新绑定期间原套接字必须保持打开",
+      "severity": "high",
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..d2d70df 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -195,6 +195,6 @@ func avoidDarwinTunUDPPort(ctx context.Context, packetConn net.PacketConn, rebin\n \t\treturn packetConn, nil\n \t}\n-\tnext, err := rebind()\n \tpacketConn.Close()\n+\tnext, err := rebind()\n \treturn next, err\n }\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "提前关闭原套接字会释放冲突端口，内核可能再次分配同一端口，导致规避 UDP 回环的机制失效。现有 DNS 测试没有验证套接字操作顺序。",
+        "trigger": "TUN UDP 入站源端口为 50000，出站套接字绑定 0.0.0.0:50000，触发重新绑定。",
+        "missing_test": "使用记录关闭状态的模拟 PacketConn 调用 avoidDarwinTunUDPPort，在 rebind 回调内断言原套接字仍然打开，返回不同端口的新套接字。断言回调仅执行一次、原套接字随后恰好关闭一次，并且返回的新套接字保持打开。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    },
+    {
+      "id": 2,
+      "file": "transport/internet/system_dialer.go",
+      "line": 197,
+      "title": "未覆盖重新绑定失败时的错误传播与资源释放",
+      "severity": "high",
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..bcf807f 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -195,7 +195,7 @@ func avoidDarwinTunUDPPort(ctx context.Context, packetConn net.PacketConn, rebin\n \t\treturn packetConn, nil\n \t}\n-\tnext, err := rebind()\n+\tnext, _ := rebind()\n \tpacketConn.Close()\n-\treturn next, err\n+\treturn next, nil\n }\n \n",
+      "status": "REJECTED",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "吞掉重新绑定错误会使 Dial 将失败视为成功，可能返回内部 PacketConn 为空的包装对象，导致后续读写异常。现有测试没有模拟第二次绑定失败。",
+        "trigger": "TUN UDP 源端口与通配地址套接字端口相同，rebind 返回 nil 和一个预设错误。",
+        "missing_test": "构造端口冲突并让 rebind 返回 nil 和哨兵错误，断言辅助函数返回 nil、保留原始错误、仅尝试一次重新绑定，并且原套接字恰好关闭一次。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    },
+    {
+      "id": 3,
+      "file": "transport/internet/system_dialer.go",
+      "line": 194,
+      "title": "未验证端口不冲突时保留原 UDP 套接字",
+      "severity": "high",
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..e964e46 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -192,5 +192,5 @@ func avoidDarwinTunUDPPort(ctx context.Context, packetConn net.PacketConn, rebin\n \t}\n \taddr, ok := packetConn.LocalAddr().(*net.UDPAddr)\n-\tif !ok || !addr.IP.IsUnspecified() || addr.Port != int(inbound.Source.Port) {\n+\tif !ok || !addr.IP.IsUnspecified() {\n \t\treturn packetConn, nil\n \t}\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "删除端口比较会使所有符合入站条件的通配地址套接字都重新绑定，改变正常连接的源端口，并可能因额外绑定失败而中断原本可用的连接。现有 DNS 测试没有构造 TUN 入站上下文。",
+        "trigger": "TUN UDP 入站源端口为 50000，出站套接字绑定 0.0.0.0:50001。",
+        "missing_test": "构造源端口与本地端口不同的 TUN UDP 上下文，分别覆盖 IPv4 和 IPv6 通配地址。让 rebind 在被调用时立即使测试失败，断言返回原套接字、错误为 nil 且未调用 Close。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    },
+    {
+      "id": 4,
+      "file": "transport/internet/system_dialer.go",
+      "line": 108,
+      "title": "未覆盖 Darwin 首次绑定失败时的安全退出",
+      "severity": "high",
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..c6fb4f9 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -106,5 +106,5 @@ func (d *DefaultSystemDialer) Dial(ctx context.Context, src net.Address, dest ne\n \t\t\tpacketConn, err = lc.ListenPacket(ctx, network, srcAddr.String())\n \t\t}\n-\t\tif err == nil \u0026\u0026 runtime.GOOS == \"darwin\" {\n+\t\tif runtime.GOOS == \"darwin\" {\n \t\t\tpacketConn, err = avoidDarwinTunUDPPort(ctx, packetConn, func() (net.PacketConn, error) {\n \t\t\t\treturn lc.ListenPacket(ctx, srcAddr.Network(), srcAddr.String())\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "移除首次绑定成功的判断后，符合条件的 TUN UDP 请求会将空 PacketConn 传入辅助函数，在调用 LocalAddr 时触发 panic，覆盖原本应返回的绑定错误。现有测试没有覆盖该平台的首次绑定失败路径。",
+        "trigger": "在 Darwin 上使用具有非零源端口的 TUN UDP 上下文调用 Dial，并使首次 ListenPacket 失败。",
+        "missing_test": "添加 Darwin 专用测试，临时注册返回哨兵错误的出站控制器，并在测试结束时恢复 Controllers。使用有效的 UDP 目标及 TUN 入站上下文调用 Dial，断言没有 panic、返回连接为 nil、错误包含预设失败原因，且控制器仅调用一次。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "openat transport/internet/system_dialer_darwin_test.go: file exists"
+      }
+    }
+  ]
+}

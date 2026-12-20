@@ -1,0 +1,109 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P15_ai",
+  "repo": "d2lang/d2",
+  "number": 3492,
+  "group": "ai",
+  "base": "bd6a54e80ec7ca7b0c90ecb2d6dd6552c09d4c80",
+  "head": "fad28b7e58f72a41d28d083e5eb20e10772adcb9",
+  "prod_files": [
+    "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+    "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go"
+  ],
+  "test_cmd": "go test ./d2layouts/d2talalayout/internal/routing",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_lived": 4,
+  "proposed_count": 3,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 56520,
+  "prove_ms": 214044,
+  "total_ms": 357667,
+  "discovery_usage": {
+    "input_tokens": 27050,
+    "output_tokens": 1645
+  },
+  "prove_usage": {
+    "input_tokens": 75170,
+    "output_tokens": 4431
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 274,
+      "title": "\u72ed\u7a84\u7aef\u53e3\u69fd\u7684\u53ef\u8fbe\u533a\u95f4\u53cd\u8f6c\uff0c\u5bfc\u81f4\u76f4\u7ebf\u8fde\u63a5\u51fa\u73b0\u591a\u4f59\u6298\u5f2f",
+      "severity": "medium",
+      "source_id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#30",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_channels.go b/d2layouts/d2talalayout/internal/routing/nested_channels.go\nindex 522d78b70..b96e5012c 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_channels.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_channels.go\n@@ -272,5 +272,5 @@ func allocateNestedTracks(g *layoutgraph.Graph, tracks []*nestedTrack, labels *n\n \t\t\t\t}\n \t\t\t\tslot := [2]float64{slotLo, slotHi}\n-\t\t\t\treach := [2]float64{l + min((h-l)/2, loNear), h - min((h-l)/2, hiNear)}\n+\t\t\t\treach := [2]float64{l + min((h-l)*2, loNear), h - min((h-l)/2, hiNear)}\n \t\t\t\tp.Y = min(slot[1], max(slot[0], p.Y))\n \t\t\t\tif out {\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "\u5f53\u69fd\u5bbd\u5c0f\u4e8e\u4e24\u500d\u5185\u7f29\u91cf\u65f6\uff0c\u539f\u5b9e\u73b0\u5c06\u53ef\u8fbe\u8fb9\u754c\u9650\u5236\u5728\u69fd\u4e2d\u70b9\u3002\u53d8\u5f02\u4f1a\u4f7f\u4e0b\u754c\u8d8a\u8fc7\u4e2d\u70b9\uff0c\u9020\u6210\u53ef\u8fbe\u533a\u95f4\u53cd\u8f6c\uff0c\u963b\u6b62\u539f\u672c\u53ef\u884c\u7684\u76f4\u7ebf\u5bf9\u9f50\u3002",
+        "trigger": "\u5bc6\u96c6\u65e0\u7bad\u5934\u6247\u51fa\u7684\u4e2d\u95f4\u69fd\u5bbd\u5c0f\u4e8e\u4e24\u500d slotMargin\uff0c\u4e24\u7aef\u666e\u901a\u69fd\u4e0d\u76f8\u4ea4\uff0c\u7aef\u53e3\u8ddd\u79bb\u5c0f\u4e8e fanMarkerPitch\uff0c\u4e14\u5bf9\u7aef\u6269\u5c55\u533a\u95f4\u5305\u542b\u8be5\u69fd\u4e2d\u70b9\u3002",
+        "missing_test": "\u6784\u9020\u4e0a\u8ff0\u5bc6\u96c6\u6247\u51fa\uff0c\u5173\u95ed alignPorts\uff0c\u8c03\u7528 allocateNestedTracks\uff0c\u65ad\u8a00\u76ee\u6807\u8fde\u63a5\u4e24\u7aef\u7684\u6a2a\u5411\u5750\u6807\u5747\u4e3a\u72ed\u7a84\u69fd\u4e2d\u70b9\u3002\u589e\u52a0\u955c\u50cf\u7528\u4f8b\u8986\u76d6\u53e6\u4e00\u4fa7\u8fb9\u754c\u3002"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_channels_test.go b/d2layouts/d2talalayout/internal/routing/nested_channels_test.go\nindex b3577ae29..36c0fc9c3 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_channels_test.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_channels_test.go\n@@ -289,2 +289,24 @@ func TestNestedChannelsAvoidSiblingModifierExtrusion(t *testing.T) {\n \t}\n }\n+\n+func TestNestedChannelsNarrowMiddleSlot(t *testing.T) {\n+\tfor _, mirror := range []float64{1, -1} {\n+\t\tg, add := corridorFixture()\n+\t\tfrom := add(0, 0, 40, 4)\n+\t\tvar tracks []*nestedTrack\n+\t\tfor _, y := range []float64{-60, 2 + mirror*6, 60} {\n+\t\t\tto := add(100, y-15, 40, 30)\n+\t\t\te := g.Connect(from, to)\n+\t\t\te.SourceArrowhead, e.TargetArrowhead = layoutgraph.NoArrowhead, layoutgraph.NoArrowhead\n+\t\t\ttracks = append(tracks, &nestedTrack{edge: e, from: from, to: to, dir: geo.Right})\n+\t\t}\n+\t\tif err := allocateNestedTracks(g, tracks, nil, false, nil); err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t\t// The one-pixel middle slot permits a straight connection only at its midpoint.\n+\t\tmiddle := tracks[1]\n+\t\tif middle.fromPort.Y != 2 || middle.toPort.Y != 2 {\n+\t\t\tt.Fatalf(\"mirror=%g: got port coordinates %g and %g, want both at 2\", mirror, middle.fromPort.Y, middle.toPort.Y)\n+\t\t}\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 67,
+      "title": "\u6070\u597d\u6ee1\u8db3\u5b8c\u6574\u7aef\u53e3\u95f4\u8ddd\u65f6\u9519\u8bef\u653e\u5bbd\u6247\u51fa\u95f4\u8ddd",
+      "severity": "medium",
+      "source_id": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go:alignNestedPorts:CONDITIONALS_BOUNDARY#3",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\nindex 024a5ccdd..633741ea7 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n@@ -65,5 +65,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {\n \t\tfor _, r := range owners {\n \t\t\tsort.SliceStable(r.list, func(i, j int) bool { return *r.list[i].p < *r.list[j].p })\n-\t\t\tif room := r.span / float64(len(r.list)+1); room < fanMarkerPitch {\n+\t\t\tif room := r.span / float64(len(r.list)+1); room <= fanMarkerPitch {\n \t\t\t\t// On a short or crowded face, half a pitch at the corners will do.\n \t\t\t\t// Source tails have no arrowheads, so half a pitch between them will\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "room \u6070\u7b49\u4e8e fanMarkerPitch \u65f6\uff0c\u53d8\u5f02\u4f1a\u5c06\u65e0\u7bad\u5934\u7aef\u53e3\u7684\u6700\u5c0f\u95f4\u8ddd\u51cf\u534a\uff0c\u4f7f\u539f\u672c\u5e94\u4fdd\u6301\u5b8c\u6574\u95f4\u8ddd\u7684\u7aef\u53e3\u8fc7\u5ea6\u9760\u8fd1\u3002",
+        "trigger": "\u8bbe P \u4e3a fanMarkerPitch\uff0c\u65e0\u7bad\u5934\u6e90\u9762\u8de8\u5ea6\u4e3a 3P\uff0c\u4e24\u4e2a\u7aef\u53e3\u5206\u522b\u4f4d\u4e8e P \u548c 2P\uff0c\u7b2c\u4e00\u4e2a\u5df2\u56fa\u5b9a\uff0c\u7b2c\u4e8c\u4e2a\u5bf9\u7aef\u7684\u53ef\u884c\u533a\u95f4\u4e0a\u754c\u4e3a 1.75P\u3002",
+        "missing_test": "\u76f4\u63a5\u6d4b\u8bd5 alignNestedPorts\uff0c\u786e\u4fdd\u7b2c\u4e8c\u4e2a\u5bf9\u7aef\u7684\u53ef\u884c\u533a\u95f4\u5305\u542b 1.75P\uff0c\u65ad\u8a00\u56fa\u5b9a\u7aef\u53e3\u4fdd\u6301\u4e0d\u52a8\uff0c\u7b2c\u4e8c\u4e2a\u6e90\u7aef\u53e3\u4ecd\u4f4d\u4e8e 2P\uff0c\u4e24\u8005\u95f4\u8ddd\u81f3\u5c11\u4e3a P\u3002"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/arrowhead_dedup_and_label_boxes_test.go b/d2layouts/d2talalayout/internal/routing/arrowhead_dedup_and_label_boxes_test.go\nindex c3f2f4783..fe39fefd2 100644\n--- a/d2layouts/d2talalayout/internal/routing/arrowhead_dedup_and_label_boxes_test.go\n+++ b/d2layouts/d2talalayout/internal/routing/arrowhead_dedup_and_label_boxes_test.go\n@@ -283,2 +283,28 @@ func TestExistingIconWithoutTextIsARouteObstacle(t *testing.T) {\n \trequire.Equal(t, []geo.Box{*geo.NewBox(geo.NewPoint(34, 24), 32, 32)}, index.edgeLabelBoxes())\n }\n+\n+func TestAlignNestedPortsPreservesExactPitch(t *testing.T) {\n+\tp := float64(fanMarkerPitch)\n+\tg, add := corridorFixture()\n+\tsrc := add(0, 0, 3*p, 3*p)\n+\ta := add(6*p, 0, 2*p, 2*p)\n+\tb := add(10*p, 1.25*p, p, p)\n+\ttracks := []*nestedTrack{\n+\t\t{from: src, to: a, edge: g.Connect(src, a)},\n+\t\t{from: src, to: b, edge: g.Connect(src, b)},\n+\t}\n+\tfor _, tr := range tracks {\n+\t\ttr.edge.SourceArrowhead = layoutgraph.NoArrowhead\n+\t\ttr.fromPort = tr.face(src, true, 0.5)\n+\t\ttr.toPort = tr.face(tr.to, false, 0.5)\n+\t}\n+\ttracks[0].fromPort.Y, tracks[0].toPort.Y = p, p\n+\ttracks[1].fromPort.Y, tracks[1].toPort.Y = 2*p, 1.75*p\n+\n+\tguard, err := newRouteWorkGuard(t.Context(), t.Name(), maxRouteStageWorkUnits)\n+\trequire.NoError(t, err)\n+\trequire.NoError(t, alignNestedPorts(tracks, guard))\n+\tassert.Equal(t, p, tracks[0].fromPort.Y)\n+\tassert.Equal(t, 2*p, tracks[1].fromPort.Y)\n+\tassert.GreaterOrEqual(t, tracks[1].fromPort.Y-tracks[0].fromPort.Y, p)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 74,
+      "title": "\u6070\u597d\u6ee1\u8db3\u534a\u95f4\u8ddd\u65f6\u9519\u8bef\u7f29\u5c0f\u65e0\u7bad\u5934\u7aef\u53e3\u7684\u89d2\u90e8\u7559\u767d",
+      "severity": "medium",
+      "source_id": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go:alignNestedPorts:CONDITIONALS_BOUNDARY#4",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\nindex 024a5ccdd..5d54036d7 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n@@ -72,5 +72,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {\n \t\t\t\tif !r.marked {\n \t\t\t\t\tr.pitch = fanMarkerPitch / 2\n-\t\t\t\t\tif room < r.pitch {\n+\t\t\t\t\tif room <= r.pitch {\n \t\t\t\t\t\tr.margin = layoutgraph.MinPortClearance / 4\n \t\t\t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "room \u6070\u7b49\u4e8e\u534a\u4e2a fanMarkerPitch \u65f6\uff0c\u539f\u5b9e\u73b0\u4ecd\u4fdd\u7559\u534a\u95f4\u8ddd\u7684\u89d2\u90e8\u7559\u767d\u3002\u53d8\u5f02\u63d0\u524d\u91c7\u7528\u66f4\u5c0f\u7684 MinPortClearance/4\uff0c\u5141\u8bb8\u5916\u4fa7\u7aef\u53e3\u8fc7\u5ea6\u9760\u8fd1\u8282\u70b9\u89d2\u90e8\u3002",
+        "trigger": "\u8bbe Q \u4e3a fanMarkerPitch/2\uff0c\u65e0\u7bad\u5934\u6e90\u9762\u8de8\u5ea6\u4e3a 4Q\uff0c\u4e09\u4e2a\u7aef\u53e3\u4f4d\u4e8e Q\u30012Q\u30013Q\uff0c\u540e\u4e24\u4e2a\u5df2\u56fa\u5b9a\uff0c\u7b2c\u4e00\u4e2a\u5bf9\u7aef\u7684\u53ef\u884c\u533a\u95f4\u4e0a\u754c\u4ecb\u4e8e MinPortClearance/4 \u4e0e Q \u4e4b\u95f4\u3002",
+        "missing_test": "\u6784\u9020\u8be5\u8fb9\u754c\u6761\u4ef6\u5e76\u8c03\u7528 alignNestedPorts\uff0c\u65ad\u8a00\u7b2c\u4e00\u4e2a\u6e90\u7aef\u53e3\u4ecd\u8ddd\u89d2\u90e8\u81f3\u5c11 Q\uff0c\u4e0d\u80fd\u4e3a\u5b9e\u73b0\u76f4\u7ebf\u5bf9\u9f50\u800c\u4fb5\u5165\u89d2\u90e8\u7559\u767d\uff0c\u540c\u65f6\u9a8c\u8bc1\u5176\u4f59\u56fa\u5b9a\u7aef\u53e3\u4fdd\u6301\u4e0d\u53d8\u3002"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/arrow_turn_room_test.go b/d2layouts/d2talalayout/internal/routing/arrow_turn_room_test.go\nindex 0fbe2ef22..8a5161e43 100644\n--- a/d2layouts/d2talalayout/internal/routing/arrow_turn_room_test.go\n+++ b/d2layouts/d2talalayout/internal/routing/arrow_turn_room_test.go\n@@ -108,2 +108,31 @@ func TestArrowTurnRoomPreservesOccupiedStripAndFixedCoordinates(t *testing.T) {\n \t}\n }\n+\n+func TestAlignNestedPortsPreservesHalfPitchCornerMargin(t *testing.T) {\n+\tg, add := corridorFixture()\n+\tq := float64(fanMarkerPitch) / 2\n+\tsrc := add(0, 0, 60, 4*q)\n+\tvar tracks []*nestedTrack\n+\tfor i, y := range []float64{(q + layoutgraph.MinPortClearance/4) / 2, 2 * q, 3 * q} {\n+\t\tdst := add(140, y-q/2, 60, q)\n+\t\te := g.Connect(src, dst)\n+\t\te.SourceArrowhead = layoutgraph.NoArrowhead\n+\t\ttr := &nestedTrack{edge: e, from: src, to: dst}\n+\t\ttr.fromPort = tr.face(src, true, float64(i+1)/4)\n+\t\ttr.toPort = tr.face(dst, false, 0.5)\n+\t\ttracks = append(tracks, tr)\n+\t}\n+\tguard, err := newRouteWorkGuard(t.Context(), t.Name(), maxRouteStageWorkUnits)\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tif err := alignNestedPorts(tracks, guard); err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tfor i, tr := range tracks {\n+\t\twant := float64(i+1) * q\n+\t\tif tr.fromPort.Y != want || (i > 0 && tr.toPort.Y != want) {\n+\t\t\tt.Fatalf(\"track %d: port coordinates = (%v, %v), want source at %v and fixed ports unchanged\", i, tr.fromPort.Y, tr.toPort.Y, want)\n+\t\t}\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ],
+  "gremlins_ms": 85223
+}

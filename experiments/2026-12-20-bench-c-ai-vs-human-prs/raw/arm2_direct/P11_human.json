@@ -1,0 +1,98 @@
+{
+  "mode": "direct",
+  "pr_id": "P11_human",
+  "repo": "labstack/echo",
+  "number": 3220,
+  "group": "human",
+  "base": "7af8fac5354e53294c8d14fdd7dd4006dbaffd52",
+  "head": "63e00a99305f22c00e39bfb171dcf265de4f3b65",
+  "prod_files": [
+    "middleware/redirect.go"
+  ],
+  "test_cmd": "go test ./middleware",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 48605,
+  "prove_ms": 13578,
+  "total_ms": 62501,
+  "discovery_usage": {
+    "input_tokens": 21276,
+    "output_tokens": 1662
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "title": "移除 www 前缀后未拒绝仅剩端口的主机名",
+      "severity": "high",
+      "diff": "diff --git a/middleware/redirect.go b/middleware/redirect.go\nindex 45f0bd0..d5ea3d5 100644\n--- a/middleware/redirect.go\n+++ b/middleware/redirect.go\n@@ -178,5 +178,5 @@ func stripWWWPrefix(host string) string {\n func isValidRedirectHost(host string) bool {\n \thost = stripWWWPrefix(host)\n-\tif host == \"\" || host[0] == ':' || host[0] == '.' {\n+\tif host == \"\" || host[0] == '.' {\n \t\treturn false\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was https://:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/https-non-www/www.:80\n    --- FAIL: TestRedirectMalformedHost/non-www/www.:80 (0.00s)\n        redirect_test.go:363: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:363\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 301\n            \tTest:       \tTestRedirectMalformedHost/non-www/www.:80\n        redirect_test.go:365: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was http://:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/non-www/www.:80\n    --- FAIL: TestRedirectMalformedHost/https/:80 (0.00s)\n        redirect_test.go:363: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:363\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 301\n            \tTest:       \tTestRedirectMalformedHost/https/:80\n        redirect_test.go:365: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was https://:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/https/:80\n    --- FAIL: TestRedirectMalformedHost/https-www/:80 (0.00s)\n        redirect_test.go:363: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:363\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 301\n            \tTest:       \tTestRedirectMalformedHost/https-www/:80\n        redirect_test.go:365: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was https://www.:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/https-www/:80\n    --- FAIL: TestRedirectMalformedHost/https-non-www/:80 (0.00s)\n        redirect_test.go:363: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:363\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 301\n            \tTest:       \tTestRedirectMalformedHost/https-non-www/:80\n        redirect_test.go:365: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was https://:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/https-non-www/:80\n    --- FAIL: TestRedirectMalformedHost/www/:80 (0.00s)\n        redirect_test.go:363: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:363\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 301\n            \tTest:       \tTestRedirectMalformedHost/www/:80\n        redirect_test.go:365: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3027942756/tree/middleware/redirect_test.go:365\n            \tError:      \tShould be empty, but was http://www.:80/attacker.com/login\n            \tTest:       \tTestRedirectMalformedHost/www/:80\n{\"time\":\"2026-12-21T00:02:12.895761+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\n{\"time\":\"2026-12-21T00:02:12.89579+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5/middleware\t1.475s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "删除冒号检查后，移除 www 前缀可能产生缺少主机名的重定向地址。现有测试仅使用正常主机名，无法发现该回归。",
+        "trigger": "对 Host 为 www.:8080 的 HTTP 请求执行 HTTPSNonWWWRedirect。",
+        "missing_test": "构造 Host 为 www.:8080、路径为 / 的请求，断言中间件返回 echo.ErrBadRequest，响应没有 Location，且未调用下游处理器。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/redirect.go",
+      "line": 156,
+      "title": "绝对形式的请求目标在重定向时丢失查询参数",
+      "severity": "high",
+      "diff": "diff --git a/middleware/redirect.go b/middleware/redirect.go\nindex 45f0bd0..27645f3 100644\n--- a/middleware/redirect.go\n+++ b/middleware/redirect.go\n@@ -154,5 +154,5 @@ func (config RedirectConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n \t\t\turi := req.RequestURI\n \t\t\tif uri == \"\" || uri[0] != '/' {\n-\t\t\t\turi = req.URL.RequestURI()\n+\t\t\t\turi = req.URL.EscapedPath()\n \t\t\t}\n \t\t\t// The host already anchors this absolute URL, so preserve leading path\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestRedirectRequestTarget (0.00s)\n    --- FAIL: TestRedirectRequestTarget/#00 (0.00s)\n        redirect_test.go:407: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1217966103/tree/middleware/redirect_test.go:407\n            \tError:      \tNot equal: \n            \t            \texpected: \"https://example.com/files/a%2Fb?x=1\"\n            \t            \tactual  : \"https://example.com/files/a%2Fb\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-https://example.com/files/a%2Fb?x=1\n            \t            \t+https://example.com/files/a%2Fb\n            \tTest:       \tTestRedirectRequestTarget/#00\n    --- FAIL: TestRedirectRequestTarget/http://example.com/files/a%2Fb?x=1 (0.00s)\n        redirect_test.go:407: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1217966103/tree/middleware/redirect_test.go:407\n            \tError:      \tNot equal: \n            \t            \texpected: \"https://example.com/files/a%2Fb?x=1\"\n            \t            \tactual  : \"https://example.com/files/a%2Fb\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-https://example.com/files/a%2Fb?x=1\n            \t            \t+https://example.com/files/a%2Fb\n            \tTest:       \tTestRedirectRequestTarget/http://example.com/files/a%2Fb?x=1\n{\"time\":\"2026-12-21T00:02:16.08111+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\n{\"time\":\"2026-12-21T00:02:16.081161+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5/middleware\t1.470s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "EscapedPath 仅返回转义后的路径，会丢弃整个查询字符串。现有 HTTPS 重定向测试只断言根路径，无法区分这两种实现。",
+        "trigger": "使用 httptest.NewRequest 创建目标为 http://labstack.com/a%2Fb?x=1\u0026x=2 的 GET 请求，并执行 HTTPSRedirect。",
+        "missing_test": "保留绝对形式的 RequestURI，断言响应状态为 301，Location 精确等于 https://labstack.com/a%2Fb?x=1\u0026x=2，验证转义路径及重复查询参数完整保留。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/redirect.go",
+      "line": 144,
+      "title": "安全 WebSocket 请求被错误识别为明文请求",
+      "severity": "high",
+      "diff": "diff --git a/middleware/redirect.go b/middleware/redirect.go\nindex 45f0bd0..abbaf64 100644\n--- a/middleware/redirect.go\n+++ b/middleware/redirect.go\n@@ -142,5 +142,5 @@ func (config RedirectConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n \t\t\t\tscheme = \"http\"\n \t\t\tcase \"wss\":\n-\t\t\t\tscheme = \"https\"\n+\t\t\t\tscheme = \"http\"\n \t\t\t}\n \t\t\thost := req.Host\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestRedirectWWWCaseAndWebSocketScheme (0.00s)\n    --- FAIL: TestRedirectWWWCaseAndWebSocketScheme/wss (0.00s)\n        redirect_test.go:445: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3224505295/tree/middleware/redirect_test.go:445\n            \tError:      \tNot equal: \n            \t            \texpected: \"https://example.com/docs\"\n            \t            \tactual  : \"http://example.com/docs\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-https://example.com/docs\n            \t            \t+http://example.com/docs\n            \tTest:       \tTestRedirectWWWCaseAndWebSocketScheme/wss\n    --- FAIL: TestRedirectWWWCaseAndWebSocketScheme/already_secure (0.00s)\n        redirect_test.go:445: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3224505295/tree/middleware/redirect_test.go:445\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"https://example.com/docs\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+https://example.com/docs\n            \tTest:       \tTestRedirectWWWCaseAndWebSocketScheme/already_secure\n{\"time\":\"2026-12-21T00:02:19.602602+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\n{\"time\":\"2026-12-21T00:02:19.602756+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5/middleware\t1.948s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "将 wss 映射为 http 会导致 HTTPSRedirect 对已经安全的 WebSocket 请求再次发送重定向，可能中断握手。现有 HTTPS 测试仅覆盖普通 HTTP 和 HTTPS。",
+        "trigger": "构造使 c.Scheme() 返回 wss 的安全 WebSocket 升级请求，Host 为 labstack.com，执行 HTTPSRedirect。",
+        "missing_test": "使用 TLS 请求并设置 WebSocket 升级头，确认 c.Scheme() 为 wss，断言下游处理器执行一次、响应保持下游状态码且没有 Location。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/redirect.go",
+      "line": 198,
+      "title": "HTTP 升级到 HTTPS 时重复添加混合大小写的 www 前缀",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/redirect.go b/middleware/redirect.go\nindex 45f0bd0..d3f1e2b 100644\n--- a/middleware/redirect.go\n+++ b/middleware/redirect.go\n@@ -196,5 +196,5 @@ var redirectHTTPSWWW = func(scheme, host, uri string) (bool, string) {\n \t// Redirect if not HTTPS OR missing www prefix (needs either fix)\n \tif scheme != \"https\" || !hasWWWPrefix(host) {\n-\t\thost = stripWWWPrefix(host) // Remove www if present to avoid duplication\n+\t\thost = strings.TrimPrefix(host, www) // Remove www if present to avoid duplication\n \t\treturn true, \"https://www.\" + host + uri\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestRedirectWWWCaseAndWebSocketScheme (0.00s)\n    --- FAIL: TestRedirectWWWCaseAndWebSocketScheme/avoid_duplicate (0.00s)\n        redirect_test.go:445: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-790486548/tree/middleware/redirect_test.go:445\n            \tError:      \tNot equal: \n            \t            \texpected: \"https://www.example.com/docs\"\n            \t            \tactual  : \"https://www.WWW.example.com/docs\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-https://www.example.com/docs\n            \t            \t+https://www.WWW.example.com/docs\n            \tTest:       \tTestRedirectWWWCaseAndWebSocketScheme/avoid_duplicate\n{\"time\":\"2026-12-21T00:02:23.36623+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\n{\"time\":\"2026-12-21T00:02:23.366299+08:00\",\"level\":\"ERROR\",\"msg\":\"echo: response already written to client\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5/middleware\t1.596s\nFAIL",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "strings.TrimPrefix 区分大小写，无法移除已有的 WwW. 前缀，导致重定向指向错误的子域名。现有 HTTPSWWWRedirect 测试仅覆盖小写 www 前缀。",
+        "trigger": "对 Host 为 WwW.labstack.com:8080 的 HTTP 请求执行 HTTPSWWWRedirect。",
+        "missing_test": "构造路径为 /docs 的 HTTP 请求，断言状态码为 301，Location 精确等于 https://www.labstack.com:8080/docs，确保只保留一个 www 前缀并保留端口。"
+      }
+    }
+  ]
+}

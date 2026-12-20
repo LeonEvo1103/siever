@@ -1,0 +1,28 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P05_ai",
+  "repo": "XTLS/Xray-core",
+  "number": 7316,
+  "group": "ai",
+  "base": "967ade1e03f4c9458240a44e6247045da171869b",
+  "head": "556767e40baa142641838158d6cba743c879e5c3",
+  "prod_files": [
+    "transport/internet/xdrive/local.go",
+    "transport/internet/xdrive/local_other.go",
+    "transport/internet/xdrive/local_windows.go"
+  ],
+  "test_cmd": "go test ./transport/internet/xdrive",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 39599,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 44657,
+  "results": null
+}

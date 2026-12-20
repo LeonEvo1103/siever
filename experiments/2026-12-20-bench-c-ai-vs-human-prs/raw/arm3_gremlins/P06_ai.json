@@ -1,0 +1,29 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P06_ai",
+  "repo": "gofiber/fiber",
+  "number": 4933,
+  "group": "ai",
+  "base": "8249bd442f2cde1c5d92d096d6feb67fb9979cfb",
+  "head": "ef167717a1104b3f898ac8f4a0d9c99b0077a704",
+  "prod_files": [
+    "middleware/cache/config.go",
+    "middleware/session/middleware.go",
+    "middleware/session/session.go",
+    "middleware/session/store.go"
+  ],
+  "test_cmd": "go test ./middleware/cache ./middleware/session",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 26642,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 28495,
+  "results": null
+}

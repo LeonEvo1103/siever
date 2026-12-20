@@ -1,0 +1,121 @@
+{
+  "head": "cc07fa957464a7c288859083b3008ca970c68a6e",
+  "base": "78c3d9543be665b4bb9ed5ece3ac829108e3efa5",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 1541,
+  "duration_ms": 95120,
+  "usage": {
+    "input_tokens": 63423,
+    "output_tokens": 1524
+  },
+  "filtered": true,
+  "files": [
+    "json.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 3004,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 75
+  },
+  "results": [
+    {
+      "id": 4,
+      "file": "json.go",
+      "line_hint": 59,
+      "original": "\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {",
+      "mutated": "\tif err := json.Unmarshal(buf.Bytes(), &target); err != nil {",
+      "category": "data_binding",
+      "severity": "high",
+      "title": "Silently preserve existing destination values for JSON null",
+      "explanation": "Passing the address of the local interface introduces an extra level of indirection. For a destination pointing to an initialized map or slice, a top-level JSON null can clear the local interface while leaving the caller's destination unchanged. Deserialization reports success even though the requested value was never cleared.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..596ec4e 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -91,4 +91,10 @@ func TestDefaultJSONCodec_Decode(t *testing.T) {\n \t}\n \n+\terr = deserializeJSON(e, \"42\", 0)\n+\tif assert.IsType(t, &HTTPError{}, err) {\n+\t\tassert.Equal(t, http.StatusBadRequest, err.(*HTTPError).Code)\n+\t\tassert.EqualError(t, errors.Unwrap(err), \"json: Unmarshal(non-pointer int)\")\n+\t}\n+\n \tvar userUnmarshalSyntaxError = user{}\n \treq = httptest.NewRequest(http.MethodPost, \"/\", strings.NewReader(invalidContent))\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 59,
+      "end_line": 59,
+      "outcome": "SURVIVED",
+      "duration_ms": 3250,
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..6b112df 100644\n--- a/json.go\n+++ b/json.go\n@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n-\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {\n+\tif err := json.Unmarshal(buf.Bytes(), &target); err != nil {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "Passing &target gives json.Unmarshal a valid pointer to the local interface variable. For a non-pointer destination, the original returns a wrapped json.InvalidUnmarshalError, while the patch silently decodes into the local interface and returns nil. The existing tests use non-nil pointer destinations and miss this distinction.",
+        "trigger": "deserializeJSON(New(), \"42\", 0)",
+        "missing_test": "Pass the non-pointer integer 0 as the destination with body \"42\". Assert that the returned error is an *HTTPError with Code == http.StatusBadRequest and wraps a *json.InvalidUnmarshalError. The patch returns nil."
+      }
+    },
+    {
+      "id": 1,
+      "file": "json.go",
+      "line_hint": 59,
+      "original": "\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {",
+      "mutated": "\tif err := json.NewDecoder(buf).Decode(target); err != nil {",
+      "category": "input_validation",
+      "severity": "high",
+      "title": "Accept trailing content after the first JSON value",
+      "explanation": "A single streaming Decode call stops after the first complete JSON value. Requests containing additional JSON values or trailing garbage can succeed, allowing handlers to process malformed request bodies.",
+      "line": 59,
+      "end_line": 59,
+      "outcome": "KILLED",
+      "duration_ms": 3602,
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..8fd9c65 100644\n--- a/json.go\n+++ b/json.go\n@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n-\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {\n+\tif err := json.NewDecoder(buf).Decode(target); err != nil {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n",
+      "detail": "exit status 1\nMessages:   \tbody \"{\\\"id\\\":1,\\\"name\\\":\\\"Jon Snow\\\"} trailing garbage\" should be rejected\n    json_test.go:127: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2541238639/tree/json_test.go:127\n        \tError:      \tAn error is expected but got nil.\n        \tTest:       \tTestDefaultJSONCodec_Decode_RejectsTrailingData\n        \tMessages:   \tbody \"{\\\"id\\\":1,\\\"name\\\":\\\"Jon Snow\\\"},\" should be rejected\n{\"time\":\"2026-12-20T23:37:30.615212+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.615239+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50814\"}\n{\"time\":\"2026-12-20T23:37:30.618673+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.618691+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50818\"}\n{\"time\":\"2026-12-20T23:37:30.619567+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.619579+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50822\"}\n{\"time\":\"2026-12-20T23:37:30.772558+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.772568+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50827\"}\n{\"time\":\"2026-12-20T23:37:30.77403+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.774037+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50828\"}\n{\"time\":\"2026-12-20T23:37:30.77467+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.774676+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50829\"}\n{\"time\":\"2026-12-20T23:37:30.7749+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.774914+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:50830\"}\n{\"time\":\"2026-12-20T23:37:30.775222+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.775229+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:50832\"}\n{\"time\":\"2026-12-20T23:37:30.775717+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.775735+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:50834\"}\n{\"time\":\"2026-12-20T23:37:30.776048+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:30.776056+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:50836\"}\n{\"time\":\"2026-12-20T23:37:31.177938+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:31.177944+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50852\"}\n{\"time\":\"2026-12-20T23:37:31.1926+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:31.192609+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50855\"}\n{\"time\":\"2026-12-20T23:37:31.198874+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:50857: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t1.235s\nFAIL"
+    },
+    {
+      "id": 2,
+      "file": "json.go",
+      "line_hint": 56,
+      "original": "\tif _, err := buf.ReadFrom(c.Request().Body); err != nil {\n\t\treturn ErrBadRequest.Wrap(err)\n\t}",
+      "mutated": "\tif _, err := buf.ReadFrom(c.Request().Body); err != nil {\n\t\treturn err\n\t}",
+      "category": "error_handling",
+      "severity": "medium",
+      "title": "Lose HTTP 400 classification for request body read failures",
+      "explanation": "Returning the underlying reader error directly removes the HTTP bad-request classification. Interrupted reads and body-limit failures can consequently reach error handlers as generic errors and produce incorrect HTTP responses.",
+      "line": 57,
+      "end_line": 57,
+      "outcome": "KILLED",
+      "duration_ms": 2383,
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..eaa65d3 100644\n--- a/json.go\n+++ b/json.go\n@@ -55,5 +55,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t}()\n \tif _, err := buf.ReadFrom(c.Request().Body); err != nil {\n-\t\treturn ErrBadRequest.Wrap(err)\n+\t\treturn err\n \t}\n \tif err := json.Unmarshal(buf.Bytes(), target); err != nil {\n",
+      "detail": "exit status 1\n{\"time\":\"2026-12-20T23:37:29.980484+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:29.980548+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50775\"}\n--- FAIL: TestDefaultJSONCodec_Decode_BodyReadError (0.00s)\n    json_test.go:213: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2890065236/tree/json_test.go:213\n        \tError:      \tObject expected to be of type *echo.HTTPError, but was *errors.errorString\n        \tTest:       \tTestDefaultJSONCodec_Decode_BodyReadError\npanic: interface conversion: error is *errors.errorString, not *echo.HTTPError [recovered, repanicked]\n\ngoroutine 8 [running]:\ntesting.tRunner.func1.2({0x105066100, 0x3b7e4fe83c0})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1974 +0x1a0\ntesting.tRunner.func1()\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1977 +0x318\npanic({0x105066100?, 0x3b7e4fe83c0?})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/runtime/panic.go:860 +0x12c\ngithub.com/labstack/echo/v5.TestDefaultJSONCodec_Decode_BodyReadError(0x3b7e5050488)\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2890065236/tree/json_test.go:214 +0x228\ntesting.tRunner(0x3b7e5050488, 0x105114188)\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2036 +0xc4\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2101 +0x3a8\nFAIL\tgithub.com/labstack/echo/v5\t0.498s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "json.go",
+      "line_hint": 48,
+      "original": "\tbuf := jsonBufPool.Get().(*bytes.Buffer)\n\tbuf.Reset()",
+      "mutated": "\tbuf := jsonBufPool.Get().(*bytes.Buffer)",
+      "category": "state_management",
+      "severity": "high",
+      "title": "Retain previous request data when reusing JSON buffers",
+      "explanation": "ReadFrom appends to the existing buffer contents. When a pooled buffer is reused, a valid request can fail because its JSON follows the previous payload in the buffer. The failure depends on buffer reuse and can appear intermittently under normal traffic.",
+      "line": 49,
+      "end_line": 49,
+      "outcome": "KILLED",
+      "duration_ms": 2973,
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..7d204a3 100644\n--- a/json.go\n+++ b/json.go\n@@ -47,5 +47,4 @@ func (d DefaultJSONSerializer) Serialize(c *Context, target any, indent string)\n func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \tbuf := jsonBufPool.Get().(*bytes.Buffer)\n-\tbuf.Reset()\n \tdefer func() {\n \t\t// Do not return oversized buffers to the pool — they would pin memory.\n",
+      "detail": "exit status 1\n+++ Actual\n        \t            \t@@ -1,4 +1,4 @@\n        \t            \t (echo.user) {\n        \t            \t- ID: (int) 63,\n        \t            \t- Name: (string) (len=64) \"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"\n        \t            \t+ ID: (int) 0,\n        \t            \t+ Name: (string) \"\"\n        \t            \t }\n        \tTest:       \tTestDefaultJSONCodec_Decode_PooledBufferConcurrent\n{\"time\":\"2026-12-20T23:37:32.381326+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.381339+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50869\"}\n{\"time\":\"2026-12-20T23:37:32.381993+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.382002+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50873\"}\n{\"time\":\"2026-12-20T23:37:32.38285+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.382859+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50877\"}\n{\"time\":\"2026-12-20T23:37:32.534956+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.534964+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50883\"}\n{\"time\":\"2026-12-20T23:37:32.536151+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.536156+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50884\"}\n{\"time\":\"2026-12-20T23:37:32.536642+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.536645+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50885\"}\n{\"time\":\"2026-12-20T23:37:32.536762+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.53677+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:50886\"}\n{\"time\":\"2026-12-20T23:37:32.537006+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.537012+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:50888\"}\n{\"time\":\"2026-12-20T23:37:32.537215+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.537222+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:50890\"}\n{\"time\":\"2026-12-20T23:37:32.537395+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.537401+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:50892\"}\n{\"time\":\"2026-12-20T23:37:32.940627+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.940634+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50899\"}\n{\"time\":\"2026-12-20T23:37:32.954611+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.2.0). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.2.0\"}\n{\"time\":\"2026-12-20T23:37:32.954618+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:50904\"}\n{\"time\":\"2026-12-20T23:37:32.960465+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:50906: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t0.986s\nFAIL"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+Starting...
+Warning: --diff without --fail-on: the run can pass while changed mutants time out or error
+Gathering files diff...
+Gathering coverage... done in 14.719760292s
+       SKIPPED CONDITIONALS_NEGATION at registry.go:346:19 [internal/skills/registry/registry.go:FindByID:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:407:14 [internal/skills/registry/registry.go:AgentHost.InstallDir:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:413:61 [internal/skills/registry/registry.go:AgentHost.InstallDir:CONDITIONALS_NEGATION#3]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:412:11 [internal/skills/registry/registry.go:AgentHost.InstallDir:CONDITIONALS_NEGATION#2]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:431:14 [internal/skills/registry/registry.go:ScopeLabels:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:417:14 [internal/skills/registry/registry.go:AgentHost.InstallDir:CONDITIONALS_NEGATION#4]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:446:9 [internal/skills/registry/registry.go:RepoNameFromRemote:CONDITIONALS_NEGATION#2]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:442:12 [internal/skills/registry/registry.go:RepoNameFromRemote:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at registry.go:450:9 [internal/skills/registry/registry.go:RepoNameFromRemote:CONDITIONALS_NEGATION#3]
+
+Mutation testing completed in 1 millisecond 259 microseconds
+Killed: 0, Lived: 0, Not covered: 0
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 9, Errored: 0
+Test efficacy: 0.00% (0/0)
+Mutator coverage: 0.00% (0/0)
+No mutant was tested.

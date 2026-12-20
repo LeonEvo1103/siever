@@ -1,0 +1,121 @@
+{
+  "mode": "direct",
+  "pr_id": "P02_human",
+  "repo": "traefik/traefik",
+  "number": 12534,
+  "group": "human",
+  "base": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+  "head": "dc6d54532d57315e111093600c5a75ec2a594526",
+  "prod_files": [
+    "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+    "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+  ],
+  "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 32488,
+  "prove_ms": 326864,
+  "total_ms": 370053,
+  "discovery_usage": {
+    "input_tokens": 29150,
+    "output_tokens": 1284
+  },
+  "prove_usage": {
+    "input_tokens": 86956,
+    "output_tokens": 3327
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+      "line": 27,
+      "title": "缺少 rewrite-target 注解解析测试",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/annotations.go b/pkg/provider/kubernetes/ingress-nginx/annotations.go\nindex 60401399..bd3248e1 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/annotations.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/annotations.go\n@@ -25,5 +25,5 @@ type ingressConfig struct {\n \n \tUseRegex      *bool   `annotation:\"nginx.ingress.kubernetes.io/use-regex\"`\n-\tRewriteTarget *string `annotation:\"nginx.ingress.kubernetes.io/rewrite-target\"`\n+\tRewriteTarget *string `annotation:\"nginx.ingress.kubernetes.io/rewrite-path\"`\n \n \tAffinity              *string `annotation:\"nginx.ingress.kubernetes.io/affinity\"`\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "compile error: ok  \tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t0.904s [no tests to run]",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "注解名称错误会导致合法的 rewrite-target 被静默忽略，所有依赖该注解的路径重写均失效。现有 Test_parseIngressConfig 的 all fields set 用例没有包含该注解。",
+        "trigger": "Ingress 同时设置 use-regex=true 和 rewrite-target=/$2。",
+        "missing_test": "在 Test_parseIngressConfig 中加入两个注解，断言 UseRegex 为 ptr.To(true)，RewriteTarget 为 ptr.To(\"/$2\")，确保捕获组引用被原样保留。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 491,
+      "title": "缺少同一 Ingress 多路径独立重写测试",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..ef3366a2 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -489,5 +489,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration\n \t\t\t\t}\n \n-\t\t\t\tif err := p.applyMiddlewares(ingress.Namespace, routerKey, pa.Path, ingressConfig, hasTLS, rt, conf); err != nil {\n+\t\t\t\tif err := p.applyMiddlewares(ingress.Namespace, routerKey, rule.HTTP.Paths[0].Path, ingressConfig, hasTLS, rt, conf); err != nil {\n \t\t\t\t\tlogger.Error().Err(err).Msg(\"Error applying middlewares\")\n \t\t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会让所有路径使用第一条路径的正则表达式，导致后续路由虽然匹配请求，却无法正确重写路径。现有测试未验证多个重写路由与各自正则表达式的对应关系。",
+        "trigger": "同一 HTTP 规则包含 /foo(/|$)(.*) 和 /bar(/|$)(.*) 两条路径，配置 use-regex=true 和 rewrite-target=/$2。",
+        "missing_test": "在 TestLoadIngresses 中构造包含两条正则路径的 Ingress，断言两个路由分别引用独立的重写中间件，各自的 ReplacePathRegex.Regex 等于对应路径，Replacement 均为 /$2。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 115693ca..8022a50d 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -1110,2 +1110,85 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestLoadConfigurationRewriteTargetPerPath(t *testing.T) {\n+\tobjects := k8s.MustParseYaml([]byte(`\n+apiVersion: networking.k8s.io/v1\n+kind: IngressClass\n+metadata:\n+  name: nginx\n+spec:\n+  controller: k8s.io/ingress-nginx\n+---\n+apiVersion: v1\n+kind: Service\n+metadata:\n+  name: whoami\n+  namespace: default\n+spec:\n+  ports:\n+    - name: http\n+      port: 80\n+      targetPort: 80\n+      protocol: TCP\n+---\n+apiVersion: discovery.k8s.io/v1\n+kind: EndpointSlice\n+metadata:\n+  name: whoami\n+  namespace: default\n+  labels:\n+    kubernetes.io/service-name: whoami\n+addressType: IPv4\n+ports:\n+  - name: http\n+    port: 80\n+    protocol: TCP\n+endpoints:\n+  - addresses: [\"10.10.0.1\"]\n+    conditions:\n+      ready: true\n+---\n+apiVersion: networking.k8s.io/v1\n+kind: Ingress\n+metadata:\n+  name: rewrite\n+  namespace: default\n+  annotations:\n+    nginx.ingress.kubernetes.io/use-regex: \"true\"\n+    nginx.ingress.kubernetes.io/rewrite-target: \"/$2\"\n+spec:\n+  ingressClassName: nginx\n+  rules:\n+    - host: rewrite.localhost\n+      http:\n+        paths:\n+          - path: /foo(/|$)(.*)\n+            pathType: ImplementationSpecific\n+            backend:\n+              service: {name: whoami, port: {number: 80}}\n+          - path: /bar(/|$)(.*)\n+            pathType: ImplementationSpecific\n+            backend:\n+              service: {name: whoami, port: {number: 80}}\n+`))\n+\tclient := newClient(kubefake.NewClientset(objects...))\n+\teventCh, err := client.WatchAll(t.Context(), \"\", \"\")\n+\trequire.NoError(t, err)\n+\t\u003c-eventCh\n+\n+\tp := Provider{k8sClient: client}\n+\tp.SetDefaults()\n+\tconf := p.loadConfiguration(t.Context())\n+\n+\tfor _, tc := range []struct{ router, path string }{\n+\t\t{\"default-rewrite-rule-0-path-0\", \"/foo(/|$)(.*)\"},\n+\t\t{\"default-rewrite-rule-0-path-1\", \"/bar(/|$)(.*)\"},\n+\t} {\n+\t\trouter := conf.HTTP.Routers[tc.router]\n+\t\trequire.NotNil(t, router)\n+\t\trequire.Equal(t, []string{tc.router + \"-rewrite-target\"}, router.Middlewares)\n+\t\tmiddleware := conf.HTTP.Middlewares[router.Middlewares[0]]\n+\t\trequire.NotNil(t, middleware)\n+\t\tassert.Equal(t, \u0026dynamic.ReplacePathRegex{Regex: tc.path, Replacement: \"/$2\"}, middleware.ReplacePathRegex)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 850,
+      "title": "缺少未启用正则时禁止重写的测试",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..b38127ac 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -848,5 +848,5 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo\n \n func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {\n-\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {\n+\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {\n \t\treturn\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异将缺省的 use-regex 解释为 true，使仅配置 rewrite-target 的 Ingress 意外启用正则重写。现有无注解用例会因 RewriteTarget 为 nil 提前返回，无法检测这一回归。",
+        "trigger": "Ingress 设置 rewrite-target=/backend，但省略 use-regex。",
+        "missing_test": "为 applyRewriteTargetConfiguration 增加表驱动测试，分别传入 UseRegex 为 nil、ptr.To(false) 和 ptr.To(true) 的配置，并设置非空 RewriteTarget。断言前两种情况均不注册、不挂载重写中间件，仅第三种情况启用重写。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 115693ca..3196a11a 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -1110,2 +1110,15 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestApplyRewriteTargetConfigurationWithoutUseRegex(t *testing.T) {\n+\tcfg := ingressConfig{RewriteTarget: ptr.To(\"/backend\")}\n+\trt := \u0026dynamic.Router{}\n+\tconf := \u0026dynamic.Configuration{\n+\t\tHTTP: \u0026dynamic.HTTPConfiguration{Middlewares: map[string]*dynamic.Middleware{}},\n+\t}\n+\n+\tapplyRewriteTargetConfiguration(\"/frontend\", \"router\", cfg, rt, conf)\n+\n+\tassert.Empty(t, conf.HTTP.Middlewares)\n+\tassert.Empty(t, rt.Middlewares)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 862,
+      "title": "缺少路径重写与已有中间件共存测试",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..0d9ee737 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -860,5 +860,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig\n \t}\n \n-\trt.Middlewares = append(rt.Middlewares, rewriteTargetMiddlewareName)\n+\trt.Middlewares = []string{rewriteTargetMiddlewareName}\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会覆盖路由此前挂载的中间件，导致认证、来源限制或 CORS 等已有配置失效。现有单独验证其他注解的用例不会进入重写分支，因此无法发现中间件链被覆盖。",
+        "trigger": "同一个 Ingress 同时启用 CORS、use-regex=true 和有效的 rewrite-target。",
+        "missing_test": "在 TestLoadIngresses 中增加同时配置 CORS 和路径重写的用例，断言路由的 Middlewares 按顺序保留 CORS 中间件并追加 rewrite-target，且两个名称均能在 HTTP.Middlewares 中找到对应配置。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 115693ca..00d46807 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -1110,2 +1110,14 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestApplyRewriteTargetConfigurationPreservesMiddlewares(t *testing.T) {\n+\trt := \u0026dynamic.Router{Middlewares: []string{\"router-cors\"}}\n+\tconf := \u0026dynamic.Configuration{HTTP: \u0026dynamic.HTTPConfiguration{\n+\t\tMiddlewares: map[string]*dynamic.Middleware{},\n+\t}}\n+\tcfg := ingressConfig{UseRegex: ptr.To(true), RewriteTarget: ptr.To(\"/$1\")}\n+\n+\tapplyRewriteTargetConfiguration(\"/api/(.*)\", \"router\", cfg, rt, conf)\n+\n+\tassert.Equal(t, []string{\"router-cors\", \"router-rewrite-target\"}, rt.Middlewares)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "head": "d298dbd5dfd410a99707ecd958c59ad29bacfe33",
+  "base": "480a182e9388133e1948c8f3fd75619f81a6a9a0",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 70,
+  "duration_ms": 165541,
+  "usage": {
+    "input_tokens": 102432,
+    "output_tokens": 4675
+  },
+  "filtered": true,
+  "files": [
+    "pkg/cmd/auth/logout/logout.go"
+  ],
+  "test_cmd": "go test ./pkg/cmd/auth/logout",
+  "build_cmd": "go test -run=^$ ./pkg/cmd/auth/logout",
+  "baseline_ms": 11239,
+  "timeout_ms": 56195,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line_hint": 86,
+      "original": "\t\t\topts.Context = cmd.Context()",
+      "mutated": "\t\t\topts.Context = context.Background()",
+      "category": "context propagation",
+      "severity": "medium",
+      "title": "Logout ignores command cancellation and caller deadlines",
+      "explanation": "Using a background context disconnects revocation and refresh requests from the caller's cancellation signal and deadline. A canceled command can continue processing authentication requests until the internal timeout expires.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/cmd/auth/logout/logout_test.go b/pkg/cmd/auth/logout/logout_test.go\nindex b62bdcd08..1f810d696 100644\n--- a/pkg/cmd/auth/logout/logout_test.go\n+++ b/pkg/cmd/auth/logout/logout_test.go\n@@ -140,6 +140,9 @@ func Test_NewCmdLogout(t *testing.T) {\n \t\t\tcmd.SetErr(&bytes.Buffer{})\n \n-\t\t\t_, err = cmd.ExecuteC()\n+\t\t\tctx, cancel := context.WithCancel(context.Background())\n+\t\t\tcancel()\n+\t\t\terr = cmd.ExecuteContext(ctx)\n \t\t\trequire.NoError(t, err)\n+\t\t\trequire.ErrorIs(t, gotOpts.Context.Err(), context.Canceled)\n \n \t\t\trequire.Equal(t, tt.wants.Hostname, gotOpts.Hostname)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 86,
+      "end_line": 86,
+      "outcome": "SURVIVED",
+      "duration_ms": 3733,
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..21d0c6fbe 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -84,5 +84,5 @@ func NewCmdLogout(f *cmdutil.Factory, runF func(*LogoutOptions) error) *cobra.Co\n \t\t`),\n \t\tRunE: func(cmd *cobra.Command, args []string) error {\n-\t\t\topts.Context = cmd.Context()\n+\t\t\topts.Context = context.Background()\n \t\t\tif runF != nil {\n \t\t\t\treturn runF(opts)\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Replacing cmd.Context() with context.Background() discards caller cancellation, deadlines, and context values. The revocation timeout subsequently derives from this detached context. Existing command tests never assert context propagation.",
+        "trigger": "Execute the logout command with an already canceled context and a runF callback that inspects opts.Context.Err().",
+        "missing_test": "Call cmd.ExecuteContext(ctx) with a canceled context and capture opts.Context in runF. Assert require.ErrorIs(t, gotOpts.Context.Err(), context.Canceled). The patch returns nil from Context.Err()."
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line_hint": 244,
+      "original": "\t\t\tif errors.Is(err, authflow.ErrTokenNotFound) && credential.IsRefreshable() {",
+      "mutated": "\t\t\tif err == authflow.ErrTokenNotFound && credential.IsRefreshable() {",
+      "category": "error classification",
+      "severity": "high",
+      "title": "Wrapped token-not-found errors bypass refresh recovery",
+      "explanation": "Direct equality fails to recognize a wrapped ErrTokenNotFound. When revocation returns that error with additional context, refreshable credentials never reach the refresh-and-retry path, and logout fails despite an available recovery mechanism.",
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green compile check: exit status 1\n# github.com/cli/cli/v2/pkg/cmd/auth/logout [github.com/cli/cli/v2/pkg/cmd/auth/logout.test]\npkg/cmd/auth/logout/logout_wrapped_error_test.go:23:18: undefined: ghmock.AuthConfigMock\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/auth/logout [build failed]\nFAIL"
+      },
+      "line": 244,
+      "end_line": 244,
+      "outcome": "SURVIVED",
+      "duration_ms": 2744,
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..0690715dc 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -242,5 +242,5 @@ func logoutWithRevocation(opts *LogoutOptions, authCfg gh.AuthConfig, hostname,\n \t\t\tdefer cancel()\n \t\t\terr = authflow.RevokeToken(ctx, client, hostname, credential.Token)\n-\t\t\tif errors.Is(err, authflow.ErrTokenNotFound) && credential.IsRefreshable() {\n+\t\t\tif err == authflow.ErrTokenNotFound && credential.IsRefreshable() {\n \t\t\t\trefreshClient := *client\n \t\t\t\ttransport := client.Transport\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Direct equality rejects wrapped ErrTokenNotFound errors that errors.Is recognizes. The supplied source does not establish that authflow.RevokeToken always returns the bare sentinel, so equivalence cannot be proven. A wrapped sentinel would suppress credential refresh and the revocation retry.",
+        "trigger": "Use a refreshable OAuth credential and have the initial RevokeToken call return fmt.Errorf(\"revocation failed: %w\", authflow.ErrTokenNotFound). Let refresh, saving, and replacement revocation succeed.",
+        "missing_test": "Exercise logoutWithRevocation with a wrapped ErrTokenNotFound at the revocation boundary. Assert that refresh occurs exactly once, the replacement credentials are saved, revocation is retried with the replacement access token, and logout succeeds. The patch instead returns a revocation error without refreshing."
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line_hint": 193,
+      "original": "\t\tfmt.Fprintf(opts.IO.ErrOut, \"%s Failed to remove credentials from git credential helper: %v\\n\",\n\t\t\tcs.WarningIcon(), err)",
+      "mutated": "\t\treturn fmt.Errorf(\"failed to remove credentials from git credential helper: %w\", err)",
+      "category": "error handling",
+      "severity": "high",
+      "title": "Git credential cleanup failure incorrectly fails completed logout",
+      "explanation": "A Git credential helper failure now produces a nonzero exit after local logout has already completed. Automation may retry an operation that already succeeded, and users lose the logout confirmation and account-switch notification.",
+      "line": 193,
+      "end_line": 194,
+      "outcome": "KILLED",
+      "duration_ms": 4203,
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..ec644ded9 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -191,6 +191,5 @@ func logoutRun(opts *LogoutOptions) error {\n \tcredentialUpdater := &gitcredentials.Updater{GitClient: opts.GitClient}\n \tif err := credentialUpdater.RejectExisting(hostname); err != nil {\n-\t\tfmt.Fprintf(opts.IO.ErrOut, \"%s Failed to remove credentials from git credential helper: %v\\n\",\n-\t\t\tcs.WarningIcon(), err)\n+\t\treturn fmt.Errorf(\"failed to remove credentials from git credential helper: %w\", err)\n \t}\n \n",
+      "detail": "exit status 1\n--- FAIL: Test_logoutRun_tty (0.01s)\n    --- FAIL: Test_logoutRun_tty/credential_helper_failure_warns_after_local-only_logout (0.00s)\n        logout_test.go:505: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2227703901/tree/pkg/cmd/auth/logout/logout_test.go:505\n            \tError:      \tReceived unexpected error:\n            \t            \tfailed to remove credentials from git credential helper: failed to run git: git credential reject exited with status 1\n            \tTest:       \tTest_logoutRun_tty/credential_helper_failure_warns_after_local-only_logout\n--- FAIL: Test_logoutRun_nontty (0.03s)\n    --- FAIL: Test_logoutRun_nontty/credential_helper_failure_warns_after_revocation_and_local_logout (0.00s)\n        logout_test.go:1271: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2227703901/tree/pkg/cmd/auth/logout/logout_test.go:1271\n            \tError:      \tReceived unexpected error:\n            \t            \tfailed to remove credentials from git credential helper: failed to run git: git credential reject exited with status 1\n            \tTest:       \tTest_logoutRun_nontty/credential_helper_failure_warns_after_revocation_and_local_logout\nFAIL\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/auth/logout\t0.284s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line_hint": 299,
+      "original": "\tif err != nil && !localLogoutStarted {",
+      "mutated": "\tif err != nil && localLogoutStarted {",
+      "category": "state transition",
+      "severity": "high",
+      "title": "Logout recovery guidance is applied to the wrong failure phase",
+      "explanation": "Inverting the phase check suppresses retry guidance for failures before local logout, including the instruction to sign in again when refreshed credentials cannot be saved. Failures after local logout begins instead receive an unsupported assurance that local credentials were kept.",
+      "line": 299,
+      "end_line": 299,
+      "outcome": "KILLED",
+      "duration_ms": 2652,
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..e8f733f65 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -297,5 +297,5 @@ func logoutWithRevocation(opts *LogoutOptions, authCfg gh.AuthConfig, hostname,\n \t\treturn nil\n \t})\n-\tif err != nil && !localLogoutStarted {\n+\tif err != nil && localLogoutStarted {\n \t\tif saveErr != nil {\n \t\t\tlogin := shellquote.Join(\"gh\", \"auth\", \"login\", \"--hostname\", hostname)\n",
+      "detail": "exit status 1\noriginal_pair\n    --- FAIL: Test_logoutRun_nontty/a_rejected_refresh_retains_the_original_pair_without_exposing_credentials (0.00s)\n        logout_test.go:1254: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3958910318/tree/pkg/cmd/auth/logout/logout_test.go:1254\n            \tError:      \tError message not equal:\n            \t            \texpected: \"could not refresh token for revocation: refresh token is invalid or expired\\nLocal credentials were kept.\\nRetry, or log out locally without revoking:\\n  gh auth logout --hostname github.com --user monalisa --no-revoke\"\n            \t            \tactual  : \"could not refresh token for revocation: refresh token is invalid or expired\"\n            \tTest:       \tTest_logoutRun_nontty/a_rejected_refresh_retains_the_original_pair_without_exposing_credentials\n    --- FAIL: Test_logoutRun_nontty/a_failed_replacement_save_revokes_the_unsaved_pair_and_reports_reauthentication (0.00s)\n        logout_test.go:1249: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3958910318/tree/pkg/cmd/auth/logout/logout_test.go:1249\n            \tError:      \tExpect \"could not save refreshed credentials: open /var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/Test_logoutRun_nonttya_failed_replacement_save_revokes_the_unsa2974769891/001/config.yml: is a directory\" to match \"(?s)^could not save refreshed credentials: .*config\\.yml.*Sign in again with:\\n  gh auth login --hostname github.com$\"\n            \tTest:       \tTest_logoutRun_nontty/a_failed_replacement_save_revokes_the_unsaved_pair_and_reports_reauthentication\n    --- FAIL: Test_logoutRun_nontty/an_unsaved_replacement_cleanup_failure_reports_both_errors (0.00s)\n        logout_test.go:1249: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3958910318/tree/pkg/cmd/auth/logout/logout_test.go:1249\n            \tError:      \tExpect \"could not save refreshed credentials: open /var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/Test_logoutRun_nonttyan_unsaved_replacement_cleanup_failure_rep3717081992/001/config.yml: is a directory\n            \t            \tcould not revoke unsaved replacement: HTTP 500 (Internal Server Error)\" to match \"(?s)^could not save refreshed credentials: .*config\\.yml.*could not revoke unsaved replacement: HTTP 500.*Sign in again with:\\n  gh auth login --hostname github.com$\"\n            \tTest:       \tTest_logoutRun_nontty/an_unsaved_replacement_cleanup_failure_reports_both_errors\n    --- FAIL: Test_logoutRun_nontty/refresh_does_not_follow_redirects (0.00s)\n        logout_test.go:1254: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3958910318/tree/pkg/cmd/auth/logout/logout_test.go:1254\n            \tError:      \tError message not equal:\n            \t            \texpected: \"could not refresh token for revocation\\nLocal credentials were kept.\\nRetry, or log out locally without revoking:\\n  gh auth logout --hostname github.com --user monalisa --no-revoke\"\n            \t            \tactual  : \"could not refresh token for revocation\"\n            \tTest:       \tTest_logoutRun_nontty/refresh_does_not_follow_redirects\n    --- FAIL: Test_logoutRun_nontty/reports_revocation_even_when_local_configuration_cannot_be_written (0.00s)\n        logout_test.go:1249: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3958910318/tree/pkg/cmd/auth/logout/logout_test.go:1249\n            \tError:      \tExpect \"open /var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/Test_logoutRun_nonttyreports_revocation_even_when_local_configu2490465749/001/config.yml: is a directory\n            \t            \tLocal credentials were kept.\n            \t            \tRetry, or log out locally without revoking:\n            \t            \t  gh auth logout --hostname github.com --user monalisa --no-revoke\" to match \"^[^\\r\\n]*config\\.yml[^\\r\\n]*$\"\n            \tTest:       \tTest_logoutRun_nontty/reports_revocation_even_when_local_configuration_cannot_be_written\nFAIL\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/auth/logout\t0.329s\nFAIL"
+    }
+  ]
+}

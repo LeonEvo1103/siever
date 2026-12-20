@@ -1,0 +1,148 @@
+{
+  "head": "39f61ef3ba3bb1360717b89783ce1cadade08928",
+  "base": "2e1ed480a17f5839468dddc4bdf26373a67ce60a",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 1613,
+  "duration_ms": 127683,
+  "usage": {
+    "input_tokens": 113176,
+    "output_tokens": 2231
+  },
+  "filtered": true,
+  "files": [
+    "echo.go",
+    "rfc9457.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 2378,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 3,
+    "valid": 4,
+    "score": 25
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "rfc9457.go",
+      "line_hint": 77,
+      "original": "\t\tcase errors.As(err, &pe):\n\t\tcase errors.As(err, &pder):\n\t\t\tif pe = pder.ProblemError(); pe == nil {\n\t\t\t\tpe = &ProblemError{}\n\t\t\t}",
+      "mutated": "\t\tcase errors.As(err, &pder):\n\t\t\tif pe = pder.ProblemError(); pe == nil {\n\t\t\t\tpe = &ProblemError{}\n\t\t\t}\n\t\tcase errors.As(err, &pe):",
+      "category": "error_precedence",
+      "severity": "high",
+      "title": "Custom error conversion overrides explicit problem details",
+      "explanation": "When a custom ProblemErrorer wraps a *ProblemError, the handler now prioritizes the custom conversion. Clients can receive a different status, problem type, or detail than the explicitly supplied problem specifies.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..d72685c 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -117,4 +117,14 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n \t\t},\n+\t\t{\n+\t\t\tname:       \"ok, *ProblemError takes precedence over ProblemErrorer\",\n+\t\t\twhenMethod: http.MethodGet,\n+\t\t\twhenError: errors.Join(\n+\t\t\t\t&ProblemError{Status: http.StatusNotFound},\n+\t\t\t\t&customProblemErrorer{pe: &ProblemError{Status: http.StatusForbidden}},\n+\t\t\t),\n+\t\t\texpectStatus: http.StatusNotFound,\n+\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404}` + \"\\n\",\n+\t\t},\n \t\t{\n \t\t\tname:         \"ok, custom error implements ProblemErrorer\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 77,
+      "end_line": 81,
+      "outcome": "SURVIVED",
+      "duration_ms": 3676,
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..dee7495 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -75,9 +75,9 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\tvar pder ProblemErrorer\n \t\tswitch {\n-\t\tcase errors.As(err, &pe):\n \t\tcase errors.As(err, &pder):\n \t\t\tif pe = pder.ProblemError(); pe == nil {\n \t\t\t\tpe = &ProblemError{}\n \t\t\t}\n+\t\tcase errors.As(err, &pe):\n \t\tdefault:\n \t\t\tpe = &ProblemError{}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Reversing the errors.As checks changes precedence when the error tree contains both a *ProblemError and a ProblemErrorer. The original selects the explicit *ProblemError, while the patch selects the provider's result.",
+        "trigger": "Pass errors.Join(&ProblemError{Status: 404}, &customProblemErrorer{pe: &ProblemError{Status: 403}}) to the handler for a GET request.",
+        "missing_test": "Assert that rec.Code is 404 and the JSON body contains status 404 and title \"Not Found\". The patch returns 403 instead."
+      }
+    },
+    {
+      "id": 2,
+      "file": "rfc9457.go",
+      "line_hint": 85,
+      "original": "\t\t\tvar sc HTTPStatusCoder\n\t\t\tif errors.As(err, &sc) {",
+      "mutated": "\t\t\tif sc, ok := err.(HTTPStatusCoder); ok {",
+      "category": "wrapped_error_handling",
+      "severity": "high",
+      "title": "Wrapped HTTP status codes fall back to 500",
+      "explanation": "A direct type assertion only examines the outermost error. Wrapping an HTTPStatusCoder with contextual information causes its status to be lost, turning expected client errors into internal server errors and potentially triggering inappropriate retries.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..aeb13a0 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -63,4 +63,10 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error\"}` + \"\\n\",\n \t\t},\n+\t\t{\n+\t\t\tname:         \"ok, expose error = false, wrapped HTTPError\",\n+\t\t\twhenError:    fmt.Errorf(\"operation failed: %w\", &HTTPError{Code: http.StatusNotFound, Message: \"missing\"}),\n+\t\t\texpectStatus: http.StatusNotFound,\n+\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"missing\"}` + \"\\n\",\n+\t\t},\n \t\t{\n \t\t\tname:         \"ok, expose error = false, HTTPError\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 85,
+      "end_line": 86,
+      "outcome": "SURVIVED",
+      "duration_ms": 3395,
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..580a50f 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -83,6 +83,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t\tpe = &ProblemError{}\n \n-\t\t\tvar sc HTTPStatusCoder\n-\t\t\tif errors.As(err, &sc) {\n+\t\t\tif sc, ok := err.(HTTPStatusCoder); ok {\n \t\t\t\tpe.Status = sc.StatusCode()\n \t\t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "The direct type assertion only examines the outer error. The original errors.As traverses wrapped errors to find an HTTPStatusCoder. Losing that lookup causes wrapped HTTP errors to default to 500 even though their message is still recovered.",
+        "trigger": "Pass fmt.Errorf(\"operation failed: %w\", &HTTPError{Code: 404, Message: \"missing\"}) to ProblemDetailsHTTPErrorHandler(false) for a GET request.",
+        "missing_test": "Assert that rec.Code is 404 and the JSON body contains status 404, title \"Not Found\", and detail \"missing\". The patch returns status 500 and title \"Internal Server Error\"."
+      }
+    },
+    {
+      "id": 3,
+      "file": "rfc9457.go",
+      "line_hint": 117,
+      "original": "\t\tc.Response().Header().Set(HeaderContentType, MIMEApplicationProblemJSON)",
+      "mutated": "\t\tc.Response().Header().Add(HeaderContentType, MIMEApplicationProblemJSON)",
+      "category": "response_header_state",
+      "severity": "medium",
+      "title": "Existing content types conflict with problem responses",
+      "explanation": "If middleware or an earlier handler already selected a content type before returning an error, Add preserves that value alongside the problem media type. Clients that use the first value can interpret the JSON problem document using the wrong format.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..9b7bc4f 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -149,6 +149,11 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\treq := httptest.NewRequest(method, \"/path\", nil)\n \t\t\trec := httptest.NewRecorder()\n+\t\t\tif method == http.MethodHead {\n+\t\t\t\trec.Header().Set(HeaderContentType, MIMETextPlain)\n+\t\t\t}\n \t\t\te.ServeHTTP(rec, req)\n \n+\t\t\tassert.Equal(t, []string{MIMEApplicationProblemJSON}, rec.Result().Header.Values(HeaderContentType))\n+\n \t\t\tassert.Equal(t, tc.expectStatus, rec.Code)\n \t\t\tassert.Equal(t, tc.expectBody, rec.Body.String())\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 117,
+      "end_line": 117,
+      "outcome": "SURVIVED",
+      "duration_ms": 2808,
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..84c93f9 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -115,5 +115,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t}\n \n-\t\tc.Response().Header().Set(HeaderContentType, MIMEApplicationProblemJSON)\n+\t\tc.Response().Header().Add(HeaderContentType, MIMEApplicationProblemJSON)\n \n \t\tvar cErr error\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Header.Set replaces existing Content-Type values, whereas Header.Add preserves them and appends another value. An uncommitted response can already have a Content-Type set by middleware or a handler.",
+        "trigger": "Set c.Response().Header().Set(HeaderContentType, MIMETextPlain) on an uncommitted HEAD response, then invoke ProblemDetailsHTTPErrorHandler(false) with errors.New(\"failure\").",
+        "missing_test": "Assert that rec.Result().Header.Values(HeaderContentType) equals []string{MIMEApplicationProblemJSON}. The patch retains text/plain as the first value and appends application/problem+json."
+      }
+    },
+    {
+      "id": 4,
+      "file": "rfc9457.go",
+      "line_hint": 121,
+      "original": "\t\t\tcErr = c.NoContent(pe.Status)",
+      "mutated": "\t\t\tcErr = c.NoContent(http.StatusNoContent)",
+      "category": "http_status_handling",
+      "severity": "high",
+      "title": "HEAD requests report failures as successful responses",
+      "explanation": "Every error handled for a HEAD request returns 204 regardless of the actual problem status. Availability probes and resource existence checks can consequently report success for missing resources or server failures.",
+      "line": 121,
+      "end_line": 121,
+      "outcome": "KILLED",
+      "duration_ms": 2827,
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..a847561 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -119,5 +119,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\tvar cErr error\n \t\tif c.Request().Method == http.MethodHead { // Issue #608\n-\t\t\tcErr = c.NoContent(pe.Status)\n+\t\t\tcErr = c.NoContent(http.StatusNoContent)\n \t\t} else {\n \t\t\tcErr = c.JSON(pe.Status, pe)\n",
+      "detail": "exit status 1\nHandler/ok,_http.HEAD,_expose_error_=_true,_plain_error (0.00s)\n        rfc9457_test.go:153: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2100395752/tree/rfc9457_test.go:153\n            \tError:      \tNot equal: \n            \t            \texpected: 500\n            \t            \tactual  : 204\n            \tTest:       \tTestProblemDetailsHTTPErrorHandler/ok,_http.HEAD,_expose_error_=_true,_plain_error\n{\"time\":\"2026-12-20T23:36:33.764332+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.764343+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64571\"}\n{\"time\":\"2026-12-20T23:36:33.764845+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.764852+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64575\"}\n{\"time\":\"2026-12-20T23:36:33.765316+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.765321+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64579\"}\n{\"time\":\"2026-12-20T23:36:33.917606+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.917613+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64584\"}\n{\"time\":\"2026-12-20T23:36:33.918732+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.918737+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64585\"}\n{\"time\":\"2026-12-20T23:36:33.91926+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.919263+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64586\"}\n{\"time\":\"2026-12-20T23:36:33.919376+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.919384+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:64587\"}\n{\"time\":\"2026-12-20T23:36:33.91961+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.919615+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:64589\"}\n{\"time\":\"2026-12-20T23:36:33.919794+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.9198+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:64591\"}\n{\"time\":\"2026-12-20T23:36:33.919965+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:33.919969+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:64593\"}\n{\"time\":\"2026-12-20T23:36:34.323011+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:34.323018+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64613\"}\n{\"time\":\"2026-12-20T23:36:34.336509+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.3.1). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.3.1\"}\n{\"time\":\"2026-12-20T23:36:34.336515+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:64616\"}\n{\"time\":\"2026-12-20T23:36:34.343243+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:64618: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t0.879s\nFAIL"
+    }
+  ]
+}

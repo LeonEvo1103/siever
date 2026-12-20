@@ -1,0 +1,79 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P08_human",
+  "repo": "gofiber/fiber",
+  "number": 4869,
+  "group": "human",
+  "base": "99f4873c9514213f8ecad1a69202c6ea4ff7d2d8",
+  "head": "2696a098d623e199a81e11408cc9f7c9bef9da3c",
+  "prod_files": [
+    "binder/form.go",
+    "binder/mapping.go"
+  ],
+  "test_cmd": "go test ./binder",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_lived": 5,
+  "proposed_count": 2,
+  "survived_existing": 1,
+  "proven_count": 1,
+  "discovery_ms": 21849,
+  "prove_ms": 24385,
+  "total_ms": 62955,
+  "discovery_usage": {
+    "input_tokens": 23829,
+    "output_tokens": 477
+  },
+  "prove_usage": {
+    "input_tokens": 27281,
+    "output_tokens": 164
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "title": "multipart \u5b57\u6bb5\u540d\u5f52\u4e00\u5316\u540e\u53ef\u80fd\u8986\u76d6\u5df2\u6709\u503c",
+      "severity": "high",
+      "source_id": "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#2",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..d91a6876 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1116,5 +1116,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \t\treturn err\n \t}\n-\tif _, filed := d.values[key]; !filed && len(values) > 0 &&\n+\tif _, filed := d.values[key]; !filed || len(values) > 0 &&\n \t\t(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {\n \t\t// Clipped, so that a later append for the same key copies the slice.\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: (len=4) \"eric\",\n        \t            \t+([]string) (len=2) {\n        \t            \t+ (string) (len=9) \"john,eric\",\n        \t            \t  (string) (len=3) \"doe\"\n        \tTest:       \tTest_FormBinder_BindMultipart\n--- FAIL: Test_FormSources_Bind (0.00s)\n    --- FAIL: Test_FormSources_Bind/multipart (0.00s)\n        scenarios_test.go:177: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3298242143/tree/binder/scenarios_test.go:177\n            \tError:      \tNot equal: \n            \t            \texpected: binder.User{Name:\"john\", Names:[]string{\"john\", \"doe\"}, Posts:[]binder.Post{binder.Post{Title:\"post1\"}, binder.Post{Title:\"post2\"}, binder.Post{Title:\"post3\"}}, Age:42}\n            \t            \tactual  : binder.User{Name:\"john\", Names:[]string{\"john,doe\"}, Posts:[]binder.Post{binder.Post{Title:\"post1\"}, binder.Post{Title:\"post2\"}, binder.Post{Title:\"post3\"}}, Age:42}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -2,5 +2,4 @@\n            \t            \t  Name: (string) (len=4) \"john\",\n            \t            \t- Names: ([]string) (len=2) {\n            \t            \t-  (string) (len=4) \"john\",\n            \t            \t-  (string) (len=3) \"doe\"\n            \t            \t+ Names: ([]string) (len=1) {\n            \t            \t+  (string) (len=8) \"john,doe\"\n            \t            \t  },\n            \tTest:       \tTest_FormSources_Bind/multipart\n--- FAIL: Test_PairSources_Splitting_ElementWhitespace (0.00s)\n    --- FAIL: Test_PairSources_Splitting_ElementWhitespace/multipart (0.00s)\n        scenarios_test.go:74: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3298242143/tree/binder/scenarios_test.go:74\n            \tError:      \tNot equal: \n            \t            \texpected: []string{\"a\", \" b\"}\n            \t            \tactual  : []string{\"a, b\"}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1,4 +1,3 @@\n            \t            \t-([]string) (len=2) {\n            \t            \t- (string) (len=1) \"a\",\n            \t            \t- (string) (len=2) \" b\"\n            \t            \t+([]string) (len=1) {\n            \t            \t+ (string) (len=4) \"a, b\"\n            \t            \t }\n            \tTest:       \tTest_PairSources_Splitting_ElementWhitespace/multipart\n--- FAIL: Test_PairSources_Bind (0.00s)\n    --- FAIL: Test_PairSources_Bind/multipart (0.00s)\n        scenarios_test.go:37: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3298242143/tree/binder/scenarios_test.go:37\n            \tError:      \tNot equal: \n            \t            \texpected: binder.pairUser{Name:\"john\", Names:[]string{\"john\", \"doe\"}, Posts:[]string{\"post1\", \"post2\", \"post3\"}, Age:42}\n            \t            \tactual  : binder.pairUser{Name:\"john\", Names:[]string{\"john,doe\"}, Posts:[]string{\"post1,post2,post3\"}, Age:42}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -2,10 +2,7 @@\n            \t            \t  Name: (string) (len=4) \"john\",\n            \t            \t- Names: ([]string) (len=2) {\n            \t            \t-  (string) (len=4) \"john\",\n            \t            \t-  (string) (len=3) \"doe\"\n            \t            \t+ Names: ([]string) (len=1) {\n            \t            \t+  (string) (len=8) \"john,doe\"\n            \t            \t  },\n            \t            \t- Posts: ([]string) (len=3) {\n            \t            \t-  (string) (len=5) \"post1\",\n            \t            \t-  (string) (len=5) \"post2\",\n            \t            \t-  (string) (len=5) \"post3\"\n            \t            \t+ Posts: ([]string) (len=1) {\n            \t            \t+  (string) (len=17) \"post1,post2,post3\"\n            \t            \t  },\n            \tTest:       \tTest_PairSources_Bind/multipart\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/binder\t0.340s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "\u53d8\u5f02\u5c06\u9996\u4e2a && \u6539\u4e3a ||\uff0c\u4f7f\u5df2\u5b58\u5728\u7684\u952e\u5728\u65e0\u9700\u62c6\u5206\u65f6\u4e5f\u80fd\u76f4\u63a5\u8d4b\u503c\u3002\u4e0d\u540c\u5b57\u6bb5\u540d\u5f52\u4e00\u5316\u4e3a\u540c\u4e00\u4e2a\u952e\u65f6\uff0c\u5148\u524d\u7ed1\u5b9a\u7684\u503c\u4f1a\u4e22\u5931\u3002",
+        "trigger": "\u5411\u5305\u542b Tags []string \u5b57\u6bb5\u7684\u7ed3\u6784\u4f53\u7ed1\u5b9a multipart \u8868\u5355\uff0c\u540c\u65f6\u63d0\u4ea4 tags=a \u548c tags[]=b\uff0c\u5173\u95ed EnableSplitting\u3002",
+        "missing_test": "\u901a\u8fc7 FormBinding.Bind \u7ed1\u5b9a\u4e0a\u8ff0\u8bf7\u6c42\uff0c\u65ad\u8a00\u65e0\u9519\u8bef\uff0c\u5e76\u4f7f\u7528 require.ElementsMatch \u9a8c\u8bc1 Tags \u540c\u65f6\u5305\u542b a \u548c b\uff0c\u907f\u514d\u4f9d\u8d56 map \u904d\u5386\u987a\u5e8f\u3002"
+      }
+    },
+    {
+      "id": 2,
+      "file": "binder/mapping.go",
+      "line": 1131,
+      "title": "\u4ee5\u9017\u53f7\u5f00\u5934\u7684 multipart \u503c\u53ef\u80fd\u8df3\u8fc7\u62c6\u5206",
+      "severity": "medium",
+      "source_id": "binder/mapping.go:hasComma:CONDITIONALS_BOUNDARY#1",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..8ee29446 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1129,5 +1129,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \n func hasComma(s string) bool {\n-\treturn strings.IndexByte(s, ',') >= 0\n+\treturn strings.IndexByte(s, ',') > 0\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "\u53d8\u5f02\u5c06\u9017\u53f7\u4f4d\u7f6e\u5224\u65ad\u4ece >= 0 \u6539\u4e3a > 0\uff0c\u5bfc\u81f4\u9996\u4e2a\u9017\u53f7\u4f4d\u4e8e\u7d22\u5f15 0 \u65f6\u88ab\u5ffd\u7565\u3002bindValues \u4f1a\u76f4\u63a5\u4fdd\u5b58\u539f\u59cb\u5b57\u7b26\u4e32\uff0c\u8df3\u8fc7\u5207\u7247\u5b57\u6bb5\u7684\u62c6\u5206\u903b\u8f91\u3002",
+        "trigger": "\u5f00\u542f EnableSplitting\uff0c\u5411\u7ed3\u6784\u4f53\u7684 tags \u5207\u7247\u5b57\u6bb5\u63d0\u4ea4\u5355\u4e2a multipart \u503c \",red,blue\"\u3002",
+        "missing_test": "\u4f7f\u7528 bindMap \u6a21\u5f0f\u8c03\u7528 bindValues\uff0c\u4f20\u5165\u5e26 form:\"tags\" \u6807\u7b7e\u7684 []string \u5b57\u6bb5\uff0c\u65ad\u8a00 d.values[\"tags\"] \u7b49\u4e8e []string{\"\", \"red\", \"blue\"}\uff0c\u8986\u76d6\u5f00\u5934\u9017\u53f7\u53ca\u7a7a\u5143\u7d20\u4fdd\u7559\u884c\u4e3a\u3002"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/mapping_test.go b/binder/mapping_test.go\nindex 8bedd22f..f43eff88 100644\n--- a/binder/mapping_test.go\n+++ b/binder/mapping_test.go\n@@ -1394,2 +1394,12 @@ func Test_FormBinder_NestedElementBytes(t *testing.T) {\n \t})\n }\n+\n+func Test_BindData_BindValuesLeadingComma(t *testing.T) {\n+\tt.Parallel()\n+\tvar out struct {\n+\t\tTags []string `form:\"tags\"`\n+\t}\n+\tdata := &bindData{values: make(map[string][]string), mode: bindMap}\n+\trequire.NoError(t, data.bindValues(\"form\", &out, \"tags\", []string{\",red,blue\"}, true))\n+\trequire.Equal(t, []string{\"\", \"red\", \"blue\"}, data.values[\"tags\"])\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ],
+  "gremlins_ms": 16108
+}

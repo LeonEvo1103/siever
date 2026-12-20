@@ -1,0 +1,122 @@
+{
+  "head": "e0e4460a44825cbe122cd404af190936e15464f1",
+  "base": "b47711ba36380e263d7541efd7fca349695e5c80",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 142,
+  "duration_ms": 140609,
+  "usage": {
+    "input_tokens": 76851,
+    "output_tokens": 1936
+  },
+  "filtered": true,
+  "files": [
+    "internal/ghmcp/oauth.go",
+    "internal/oauth/manager.go"
+  ],
+  "test_cmd": "go test ./internal/ghmcp ./internal/oauth",
+  "build_cmd": "go test -run=^$ ./internal/ghmcp ./internal/oauth",
+  "baseline_ms": 14693,
+  "timeout_ms": 73465,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 3,
+    "score": 66.66666666666667
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "internal/oauth/manager.go",
+      "line_hint": 204,
+      "original": "\t\tm.refreshErrLogged = false\n\t\tflight.token = tok.AccessToken",
+      "mutated": "\t\tm.refreshErrLogged = false",
+      "category": "concurrency",
+      "severity": "high",
+      "title": "Fail to distribute a successful refresh result to concurrent callers",
+      "explanation": "The caller performing the refresh receives the valid access token, but callers waiting on the same refresh observe an empty result. Concurrent tool requests can consequently report authorization failures despite a successful refresh.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/oauth/manager_test.go b/internal/oauth/manager_test.go\nindex 9ac9b3e..da37dff 100644\n--- a/internal/oauth/manager_test.go\n+++ b/internal/oauth/manager_test.go\n@@ -424,4 +424,27 @@ func TestIsTerminalRefreshError(t *testing.T) {\n \n func TestRefreshCoordinationAndRecovery(t *testing.T) {\n+\tt.Run(\"concurrent callers share a successful refresh\", func(t *testing.T) {\n+\t\tentered := make(chan struct{})\n+\t\tjoined := make(chan struct{})\n+\t\tsrc := &scriptedTokenSource{\n+\t\t\tonCall: func(int32) (*oauth2.Token, error) {\n+\t\t\t\tclose(entered)\n+\t\t\t\t<-joined\n+\t\t\t\treturn &oauth2.Token{AccessToken: \"refreshed-token\"}, nil\n+\t\t\t},\n+\t\t}\n+\t\tm := &Manager{\n+\t\t\tsource:        src,\n+\t\t\tonRefreshJoin: func() { close(joined) },\n+\t\t}\n+\n+\t\tfirst := make(chan string, 1)\n+\t\tgo func() { first <- m.AccessToken() }()\n+\t\t<-entered\n+\t\tassert.Equal(t, \"refreshed-token\", m.AccessToken())\n+\t\tassert.Equal(t, \"refreshed-token\", <-first)\n+\t\tassert.Equal(t, int32(1), src.calls.Load())\n+\t})\n+\n \tt.Run(\"concurrent refresh coordinates terminal retirement without holding manager lock\", func(t *testing.T) {\n \t\tf := newFakeGitHub(t)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 205,
+      "end_line": 205,
+      "outcome": "SURVIVED",
+      "duration_ms": 16574,
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..d45aae2 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -203,5 +203,4 @@ func (m *Manager) accessToken() (string, uint64) {\n \t\t}\n \t\tm.refreshErrLogged = false\n-\t\tflight.token = tok.AccessToken\n \t\tm.mu.Unlock()\n \t\tclose(flight.done)\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Removing the assignment leaves flight.token empty after a successful refresh. The initiating caller still receives tok.AccessToken, but concurrent callers waiting on flight.done return an empty string when the generation remains unchanged.",
+        "trigger": "Start two concurrent AccessToken() calls with a blocking token source. Wait until onRefreshJoin confirms the second caller joined the first refresh, then release the source with a valid token and no generation change.",
+        "missing_test": "Use a blocking fake token source and onRefreshJoin to synchronize two callers. Assert that both return the same nonempty refreshed token and that Token() was called exactly once. The patch causes the joining caller to return an empty string."
+      }
+    },
+    {
+      "id": 1,
+      "file": "internal/ghmcp/oauth.go",
+      "line_hint": 218,
+      "original": "\t\t\tif mgr.HasToken() {\n\t\t\t\treturn next(ctx, req)\n\t\t\t}",
+      "mutated": "\t\t\tif mgr.HasToken() {\n\t\t\t\treturn &mcp.CallToolResult{}, nil\n\t\t\t}",
+      "category": "control_flow",
+      "severity": "high",
+      "title": "Silently skip tool execution when authorization completes before cancellation",
+      "explanation": "When cancellation fails because authorization has already completed, a valid token should allow the pending tool call to proceed. The mutation returns an empty successful result, leaving the requested operation unexecuted.",
+      "line": 219,
+      "end_line": 219,
+      "outcome": "KILLED",
+      "duration_ms": 15841,
+      "diff": "diff --git a/internal/ghmcp/oauth.go b/internal/ghmcp/oauth.go\nindex c5fcc06..23da053 100644\n--- a/internal/ghmcp/oauth.go\n+++ b/internal/ghmcp/oauth.go\n@@ -217,5 +217,5 @@ func resumeMultiRoundTripAuthorization(ctx context.Context, mgr oauthAuthenticat\n \t\tif !mgr.Cancel(flowID) {\n \t\t\tif mgr.HasToken() {\n-\t\t\t\treturn next(ctx, req)\n+\t\t\t\treturn &mcp.CallToolResult{}, nil\n \t\t\t}\n \t\t\treturn expiredAuthorizationResult(), nil\n",
+      "detail": "exit status 1\n--- FAIL: TestOAuthMiddlewareMultiRoundTrip (0.00s)\n    --- FAIL: TestOAuthMiddlewareMultiRoundTrip/declined_elicitation_racing_with_token_completion_still_runs_the_tool (0.00s)\n        oauth_test.go:595: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-988606266/tree/internal/ghmcp/oauth_test.go:490\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-988606266/tree/internal/ghmcp/oauth_test.go:595\n            \tError:      \t\"[]\" should have 1 item(s), but has 0\n            \tTest:       \tTestOAuthMiddlewareMultiRoundTrip/declined_elicitation_racing_with_token_completion_still_runs_the_tool\n    --- FAIL: TestOAuthMiddlewareMultiRoundTrip/declined_elicitation_after_token_obtained_still_runs_the_tool (0.00s)\n        oauth_test.go:575: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-988606266/tree/internal/ghmcp/oauth_test.go:490\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-988606266/tree/internal/ghmcp/oauth_test.go:575\n            \tError:      \t\"[]\" should have 1 item(s), but has 0\n            \tTest:       \tTestOAuthMiddlewareMultiRoundTrip/declined_elicitation_after_token_obtained_still_runs_the_tool\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/v2/internal/ghmcp\t2.045s\nok  \tgithub.com/github/github-mcp-server/v2/internal/oauth\t4.447s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "internal/oauth/manager.go",
+      "line_hint": 221,
+      "original": "\t\tre.Response.StatusCode == http.StatusRequestTimeout ||\n\t\tre.Response.StatusCode == http.StatusTooManyRequests ||",
+      "mutated": "\t\tre.Response.StatusCode == http.StatusRequestTimeout ||",
+      "category": "error_classification",
+      "severity": "high",
+      "title": "Treat refresh rate limiting as permanent authorization failure",
+      "explanation": "An HTTP 429 response without an OAuth error code falls through to the generic client-error classification. The manager retires the token source, forcing users to authorize again even after the rate limit expires.",
+      "line": 222,
+      "end_line": 222,
+      "outcome": "KILLED",
+      "duration_ms": 8756,
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..c3a5ab1 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -220,5 +220,4 @@ func isTerminalRefreshError(err error) bool {\n \tif re.Response != nil && (re.Response.StatusCode >= http.StatusInternalServerError ||\n \t\tre.Response.StatusCode == http.StatusRequestTimeout ||\n-\t\tre.Response.StatusCode == http.StatusTooManyRequests ||\n \t\t(re.Response.StatusCode == http.StatusForbidden && re.Response.Header.Get(\"Retry-After\") != \"\")) {\n \t\treturn false\n",
+      "detail": "exit status 1\nok  \tgithub.com/github/github-mcp-server/v2/internal/ghmcp\t0.471s\n--- FAIL: TestIsTerminalRefreshError (0.00s)\n    --- FAIL: TestIsTerminalRefreshError/rate_limited (0.00s)\n        manager_test.go:420: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3182193568/tree/internal/oauth/manager_test.go:420\n            \tError:      \tNot equal: \n            \t            \texpected: false\n            \t            \tactual  : true\n            \tTest:       \tTestIsTerminalRefreshError/rate_limited\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/v2/internal/oauth\t3.676s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "internal/oauth/manager.go",
+      "line_hint": 199,
+      "original": "\t\tif m.tokenGeneration != generation {\n\t\t\tm.mu.Unlock()\n\t\t\tclose(flight.done)\n\t\t\tcontinue\n\t\t}",
+      "mutated": "\t\tif m.tokenGeneration != generation {\n\t\t\tm.mu.Unlock()\n\t\t\tclose(flight.done)\n\t\t\treturn \"\", generation\n\t\t}",
+      "category": "state_transition",
+      "severity": "medium",
+      "title": "Report authorization failure when a newer session replaces an in-flight refresh",
+      "explanation": "If reauthorization replaces the token source while an earlier refresh succeeds, the original caller returns an empty token instead of retrying against the new generation. Its tool request can fail even though the replacement session is already authorized.",
+      "line": 202,
+      "end_line": 202,
+      "outcome": "UNCOVERED",
+      "duration_ms": 210,
+      "diff": "diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go\nindex ef3b5de..cc04d19 100644\n--- a/internal/oauth/manager.go\n+++ b/internal/oauth/manager.go\n@@ -200,5 +200,5 @@ func (m *Manager) accessToken() (string, uint64) {\n \t\t\tm.mu.Unlock()\n \t\t\tclose(flight.done)\n-\t\t\tcontinue\n+\t\t\treturn \"\", generation\n \t\t}\n \t\tm.refreshErrLogged = false\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    }
+  ]
+}

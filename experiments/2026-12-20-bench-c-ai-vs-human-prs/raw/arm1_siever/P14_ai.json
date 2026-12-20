@@ -1,0 +1,122 @@
+{
+  "head": "6286a0176cf226be00556d1c887ea187ff987f29",
+  "base": "aafc470e807e6fc5d97e1f2cfb93215601773cc1",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 527,
+  "duration_ms": 167573,
+  "usage": {
+    "input_tokens": 110481,
+    "output_tokens": 3023
+  },
+  "filtered": true,
+  "files": [
+    "d2renderers/d2svg/d2svg.go",
+    "d2renderers/d2svg/markdown.go"
+  ],
+  "test_cmd": "go test ./d2renderers/d2svg",
+  "build_cmd": "go test -run=^$ ./d2renderers/d2svg",
+  "baseline_ms": 27672,
+  "timeout_ms": 138361,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 3,
+    "score": 66.66666666666667
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line_hint": 2498,
+      "original": "\tif p := targetShape.MotionOffset; p != nil && (p.X != 0 || p.Y != 0) {\n\t\topen.WriteString(svg.OpenElement(\"g\", motionTranslation(p)))",
+      "mutated": "\tif p := targetShape.MotionOffset; p != nil && (p.X != 0 && p.Y != 0) {\n\t\topen.WriteString(svg.OpenElement(\"g\", motionTranslation(p)))",
+      "category": "logic_inversion",
+      "severity": "high",
+      "title": "Ignore single-axis motion when positioning focus tooltips",
+      "explanation": "Purely horizontal or vertical movement leaves the focus target and tooltip box at their original coordinates while the visible icon moves. Users can tap the displayed icon without opening its tooltip.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2renderers/d2svg/focus_tooltip_motion_test.go b/d2renderers/d2svg/focus_tooltip_motion_test.go\nnew file mode 100644\nindex 000000000..3a2ee864a\n--- /dev/null\n+++ b/d2renderers/d2svg/focus_tooltip_motion_test.go\n@@ -0,0 +1,30 @@\n+package d2svg\n+\n+import (\n+\t\"strings\"\n+\t\"testing\"\n+\n+\t\"github.com/d2lang/d2/d2target\"\n+\t\"github.com/d2lang/d2/internal/svg\"\n+\t\"github.com/d2lang/d2/lib/geo\"\n+)\n+\n+func TestFocusTooltipSingleAxisMotion(t *testing.T) {\n+\tfor _, p := range []*geo.Point{{X: 30}, {Y: 30}} {\n+\t\ts := &d2target.Shape{}\n+\t\ts.Tooltip = \"Details\"\n+\t\ts.Opacity = 1\n+\t\ts.MotionOffset = p\n+\t\tmd := newMarkdownRenderer(nil, nil, nil)\n+\t\tif err := addFocusTooltip(s, 100, 60, md); err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t\tvar out strings.Builder\n+\t\twriteFocusTooltips(&out, md.focusTips)\n+\t\ttrigger, boxes, _ := strings.Cut(out.String(), `class=\"tooltip-boxes\"`)\n+\t\twant := svg.OpenElement(\"g\", motionTranslation(p))\n+\t\tif !strings.Contains(trigger, want) || !strings.Contains(boxes, want) {\n+\t\t\tt.Errorf(\"offset (%v, %v): expected both trigger and box to inherit %s, got %s\", p.X, p.Y, want, out.String())\n+\t\t}\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 2498,
+      "end_line": 2498,
+      "outcome": "SURVIVED",
+      "duration_ms": 17274,
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..9e6900c98 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2496,5 +2496,5 @@ func addFocusTooltip(targetShape *d2target.Shape, iconX, iconY int, markdown *ma\n \t\ttip.close = \"</svg>\" + tip.close\n \t}\n-\tif p := targetShape.MotionOffset; p != nil && (p.X != 0 || p.Y != 0) {\n+\tif p := targetShape.MotionOffset; p != nil && (p.X != 0 && p.Y != 0) {\n \t\topen.WriteString(svg.OpenElement(\"g\", motionTranslation(p)))\n \t\ttip.close = \"</g>\" + tip.close\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "The changed guard skips translation whenever exactly one offset component is zero. addAppendixItems still translates the visible icon for either nonzero component, leaving the focus trigger and tooltip box misaligned with the icon.",
+        "trigger": "Render a shape with Tooltip=\"Details\", TooltipPosition=\"\", Opacity=1, and MotionOffset=&geo.Point{X: 30, Y: 0}.",
+        "missing_test": "Add table-driven rendering cases for offsets (30, 0) and (0, 30). Assert that the tooltip-trigger circle and focus-tooltip box each inherit the same motionTranslation transform as the visible appendix icon. The patch omits both overlay transforms."
+      }
+    },
+    {
+      "id": 1,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line_hint": 2483,
+      "original": "\tbox, err := renderFocusTooltip(targetShape, iconX, iconY, markdown)\n\tif err != nil {\n\t\treturn err\n\t}",
+      "mutated": "\tbox, err := renderFocusTooltip(targetShape, iconX, iconY, markdown)\n\tif err != nil {\n\t\treturn nil\n\t}",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Silently discard focus tooltip rendering failures",
+      "explanation": "When text measurement initialization fails, rendering reports success and skips registering the focus tooltip. The visible icon remains, leaving keyboard and touch users without access to its overlay.",
+      "line": 2485,
+      "end_line": 2485,
+      "outcome": "UNCOVERED",
+      "duration_ms": 1051,
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..fc31cef00 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2483,5 +2483,5 @@ func addFocusTooltip(targetShape *d2target.Shape, iconX, iconY int, markdown *ma\n \tbox, err := renderFocusTooltip(targetShape, iconX, iconY, markdown)\n \tif err != nil {\n-\t\treturn err\n+\t\treturn nil\n \t}\n \ttip := focusTip{\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 3,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line_hint": 2867,
+      "original": "\t\tfmt.Fprintf(buf, \".%s .tooltip-trigger{cursor:pointer}\", diagramHash)\n\t\tfor i := 1; i <= n; i++ {",
+      "mutated": "\t\tfmt.Fprintf(buf, \".%s .tooltip-trigger{cursor:pointer}\", diagramHash)\n\t\tfor i := 1; i < n; i++ {",
+      "category": "off_by_one",
+      "severity": "high",
+      "title": "Omit the final tooltip activation rule",
+      "explanation": "The stylesheet skips the final one-based trigger index. In a standalone diagram, the last tooltip remains hidden when focused, and diagrams with a single tooltip receive no activation rule at all.",
+      "line": 2868,
+      "end_line": 2868,
+      "outcome": "KILLED",
+      "duration_ms": 18252,
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..ba1d65689 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -2866,5 +2866,5 @@ func writeFontCSS(buf *bytes.Buffer, diagramHash, source string, fontFamily *d2f\n \tif n := strings.Count(source, `class=\"tooltip-trigger\"`); n > 0 {\n \t\tfmt.Fprintf(buf, \".%s .tooltip-trigger{cursor:pointer}\", diagramHash)\n-\t\tfor i := 1; i <= n; i++ {\n+\t\tfor i := 1; i < n; i++ {\n \t\t\tfmt.Fprintf(buf, \".%s .tooltip-trigger:nth-child(%d):focus-within~.tooltip-boxes>.focus-tooltip:nth-child(%d){display:inline}\", diagramHash, i, i)\n \t\t}\n",
+      "detail": "exit status 1\n--- FAIL: TestTooltipFocusBoxPaintsAboveLaterIcons (0.01s)\n    tooltip_focus_test.go:273: missing CSS rule .tooltip-trigger:nth-child(4):focus-within~.tooltip-boxes>.focus-tooltip:nth-child(4){display:inline}\n--- FAIL: TestTooltipOpensOnFocus (0.01s)\n    tooltip_focus_test.go:119: missing CSS rule .d2-1660495588 .tooltip-trigger:nth-child(1):focus-within~.tooltip-boxes>.focus-tooltip:nth-child(1){display:inline}\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2renderers/d2svg\t1.754s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line_hint": 3184,
+      "original": "\t\tbottom: float64(top + h),",
+      "mutated": "\t\tbottom: float64(h),",
+      "category": "coordinate_calculation",
+      "severity": "medium",
+      "title": "Treat viewport height as the absolute bottom coordinate",
+      "explanation": "Diagrams with a nonzero vertical origin receive an incorrect tooltip boundary. A negative origin can allow tooltip content below the viewport, while a positive origin can cause premature wrapping, truncation, or placement above the icon.",
+      "line": 3184,
+      "end_line": 3184,
+      "outcome": "KILLED",
+      "duration_ms": 11380,
+      "diff": "diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go\nindex ba153a414..ffeac2db4 100644\n--- a/d2renderers/d2svg/d2svg.go\n+++ b/d2renderers/d2svg/d2svg.go\n@@ -3182,5 +3182,5 @@ func renderValidated(ctx context.Context, diagram *d2target.Diagram, opts *Rende\n \t\ttop:    float64(top),\n \t\tright:  float64(left + w),\n-\t\tbottom: float64(top + h),\n+\t\tbottom: float64(h),\n \t}\n \tfor _, obj := range allObjects {\n",
+      "detail": "exit status 1\n--- FAIL: TestTooltipFocusBoxOverflow (0.00s)\n    --- FAIL: TestTooltipFocusBoxOverflow/taller_than_the_diagram (0.00s)\n        tooltip_focus_test.go:223: box 12,-118 54x377 is outside the viewport [-101 -118 258 263]\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2renderers/d2svg\t1.135s\nFAIL"
+    }
+  ]
+}

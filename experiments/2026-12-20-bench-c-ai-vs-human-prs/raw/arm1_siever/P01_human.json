@@ -1,0 +1,134 @@
+{
+  "head": "c0a538442f4e16e3ca5b037ec40c26ac9b610736",
+  "base": "f7023a9687eee6e6c784037aa811152ca59616c6",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 527,
+  "duration_ms": 329387,
+  "usage": {
+    "input_tokens": 101528,
+    "output_tokens": 2085
+  },
+  "filtered": true,
+  "files": [
+    "helpers/docshelper.go",
+    "markup/highlight/chromalexers/chromalexers.go",
+    "markup/highlight/chromastyles.go",
+    "markup/highlight/config.go",
+    "markup/highlight/highlight.go"
+  ],
+  "test_cmd": "go test ./helpers ./markup/highlight ./markup/highlight/chromalexers",
+  "build_cmd": "go test -run=^$ ./helpers ./markup/highlight ./markup/highlight/chromalexers",
+  "baseline_ms": 77634,
+  "timeout_ms": 388173,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 0,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 2,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 2,
+    "valid": 2,
+    "score": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "markup/highlight/config.go",
+      "line_hint": 98,
+      "original": "\t\tlineAnchors = cfg.LineAnchors + \"-\"",
+      "mutated": "\t\tlineAnchors = strings.ToLower(cfg.LineAnchors) + \"-\"",
+      "category": "identifier-normalization",
+      "severity": "high",
+      "title": "Lowercase user-defined line anchor prefixes",
+      "explanation": "Mixed-case anchor prefixes lose their original casing, breaking existing fragment links and causing collisions between code blocks whose prefixes differ only by case.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/markup/highlight/highlight_integration_test.go b/markup/highlight/highlight_integration_test.go\nindex 47e341ac..8e673e17 100644\n--- a/markup/highlight/highlight_integration_test.go\n+++ b/markup/highlight/highlight_integration_test.go\n@@ -213,5 +213,7 @@ aaa\n \t)\n \n-\tf = strings.ReplaceAll(files, \"#LINENOS\", `linenos = true`)\n+\tf = strings.ReplaceAll(files, \"#LINENOS\", `linenos = true\n+anchorLineNos = true\n+lineAnchors = \"MyBlock\"`)\n \tb = hugolib.Test(t, f)\n \tb.AssertFileContent(\"public/index.html\",\n@@ -219,4 +221,6 @@ aaa\n \t\t`<table class=\"lntable\">`,\n \t\t`42`,\n+\t\t`id=\"MyBlock-42\"`,\n+\t\t`href=\"#MyBlock-42\"`,\n \t)\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 98,
+      "end_line": 98,
+      "outcome": "SURVIVED",
+      "duration_ms": 44559,
+      "diff": "diff --git a/markup/highlight/config.go b/markup/highlight/config.go\nindex 92515c4a..12533bb1 100644\n--- a/markup/highlight/config.go\n+++ b/markup/highlight/config.go\n@@ -96,5 +96,5 @@ func (cfg Config) toHTMLOptions() ([]html.Option, error) {\n \n \tif cfg.LineAnchors != \"\" {\n-\t\tlineAnchors = cfg.LineAnchors + \"-\"\n+\t\tlineAnchors = strings.ToLower(cfg.LineAnchors) + \"-\"\n \t}\n \n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Lowercasing LineAnchors changes the generated HTML IDs and fragment links for mixed-case prefixes. Existing tests cover empty prefixes but do not verify case preservation.",
+        "trigger": "Highlight \"LINE1\" as bash with cfg.LineNos = true, cfg.AnchorLineNos = true and cfg.LineAnchors = \"MyBlock\".",
+        "missing_test": "Assert that the rendered HTML contains id=\"MyBlock-1\" and href=\"#MyBlock-1\". The patch produces lowercase \"myblock-1\" instead."
+      }
+    },
+    {
+      "id": 2,
+      "file": "markup/highlight/highlight.go",
+      "line_hint": 223,
+      "original": "\titerator, err := lexer.Tokenise(code)",
+      "mutated": "\titerator, err := lexer.Tokenise(strings.TrimSpace(code))",
+      "category": "input-normalization",
+      "severity": "high",
+      "title": "Strip significant whitespace before syntax highlighting",
+      "explanation": "Trimming source code removes leading indentation and boundary blank lines. Highlighted snippets can display incorrect indentation, and highlighted line ranges can shift away from their intended source lines.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/markup/highlight/highlight_test.go b/markup/highlight/highlight_test.go\nindex 6546e2e7..a536db32 100644\n--- a/markup/highlight/highlight_test.go\n+++ b/markup/highlight/highlight_test.go\n@@ -48,4 +48,8 @@ User-Agent: foo\n \t\tresult, _ := h.Highlight(`echo \"Hugo Rocks!\"`, \"bash\", \"\")\n \t\tc.Assert(result, qt.Equals, `<div class=\"highlight\"><pre tabindex=\"0\" class=\"chroma\"><code class=\"language-bash\" data-lang=\"bash\"><span class=\"line\"><span class=\"cl\"><span class=\"nb\">echo</span> <span class=\"s2\">&#34;Hugo Rocks!&#34;</span></span></span></code></pre></div>`)\n+\t\tresult, err := h.Highlight(\"  LINE1\\nLINE2\", \"bash\", \"\")\n+\t\tc.Assert(err, qt.IsNil)\n+\t\tc.Assert(result, qt.Contains, \"  LINE1\\n\")\n+\n \t\tresult, _ = h.Highlight(`echo \"Hugo Rocks!\"`, \"unknown\", \"\")\n \t\tc.Assert(result, qt.Equals, `<pre tabindex=\"0\"><code class=\"language-unknown\" data-lang=\"unknown\">echo &#34;Hugo Rocks!&#34;</code></pre>`)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 223,
+      "end_line": 223,
+      "outcome": "SURVIVED",
+      "duration_ms": 45443,
+      "diff": "diff --git a/markup/highlight/highlight.go b/markup/highlight/highlight.go\nindex 015f095b..ab98cd8b 100644\n--- a/markup/highlight/highlight.go\n+++ b/markup/highlight/highlight.go\n@@ -221,5 +221,5 @@ func highlight(fw hugio.FlexiWriter, code, lang string, attributes []attributes.\n \tlexer = chroma.Coalesce(lexer)\n \n-\titerator, err := lexer.Tokenise(code)\n+\titerator, err := lexer.Tokenise(strings.TrimSpace(code))\n \tif err != nil {\n \t\treturn 0, 0, err\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "strings.TrimSpace removes leading indentation and trailing whitespace before tokenization, changing the rendered source text for recognized languages. Existing assertions do not verify preservation of boundary whitespace.",
+        "trigger": "Highlight \"  LINE1\\nLINE2\" as bash with cfg.NoClasses = false and line numbers disabled.",
+        "missing_test": "Assert that the rendered code's decoded text begins with \"  LINE1\\nLINE2\", preserving both leading spaces. The patch removes them."
+      }
+    },
+    {
+      "id": 3,
+      "file": "helpers/docshelper.go",
+      "line_hint": 16,
+      "original": "\t\tfor _, l := range lexers.All() {",
+      "mutated": "\t\tfor _, l := range lexers.All() {\n\t\t\tif len(l.Config().Aliases) <= 1 {\n\t\t\t\tcontinue\n\t\t\t}",
+      "category": "boundary-condition",
+      "severity": "medium",
+      "title": "Exclude lexers with a single registered alias",
+      "explanation": "An overly restrictive alias-count check removes lexers with zero or one alias from the generated documentation. Users consulting the language catalog can miss supported languages and their valid highlighting identifiers.",
+      "outcome": "APPLY_ERROR",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,4 @@\n-\t\tfor _, l := range lexers.All() {\n+\t\tfor _, l := range lexers.All() {\n+\t\t\tif len(l.Config().Aliases) <= 1 {\n+\t\t\t\tcontinue\n+\t\t\t}\n",
+      "detail": "mutation extends outside changed hunk"
+    },
+    {
+      "id": 4,
+      "file": "helpers/docshelper.go",
+      "line_hint": 34,
+      "original": "\t\t\tstyle := styles.Get(name)",
+      "mutated": "\t\t\tstyle := styles.Get(name)\n\t\t\tif style.Counterpart == \"\" {\n\t\t\t\tcontinue\n\t\t\t}",
+      "category": "incorrect-filtering",
+      "severity": "medium",
+      "title": "Omit standalone highlighting styles from the documentation catalog",
+      "explanation": "Treating a counterpart as mandatory excludes styles without a paired theme from the generated style metadata. Documentation consumers receive an incomplete catalog even though those styles remain available for highlighting.",
+      "outcome": "APPLY_ERROR",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,4 @@\n-\t\t\tstyle := styles.Get(name)\n+\t\t\tstyle := styles.Get(name)\n+\t\t\tif style.Counterpart == \"\" {\n+\t\t\t\tcontinue\n+\t\t\t}\n",
+      "detail": "mutation extends outside changed hunk"
+    }
+  ]
+}

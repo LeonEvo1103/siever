@@ -1,0 +1,136 @@
+{
+  "head": "886a4294eecf25aa2fa216276554ebf64644ba97",
+  "base": "193c9901ada6ca8a0132a27885c0a91718e0e221",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 46,
+  "duration_ms": 214772,
+  "usage": {
+    "input_tokens": 90987,
+    "output_tokens": 1317
+  },
+  "filtered": true,
+  "files": [
+    "pkg/tcp/proxy.go",
+    "pkg/tcp/proxy_unix.go",
+    "pkg/tcp/proxy_windows.go"
+  ],
+  "test_cmd": "go test ./pkg/tcp",
+  "build_cmd": "go test -run=^$ ./pkg/tcp",
+  "baseline_ms": 69838,
+  "timeout_ms": 349191,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 2,
+    "valid": 4,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/tcp/proxy.go",
+      "line_hint": 113,
+      "original": "\toerr, ok := errors.AsType[*net.OpError](err)",
+      "mutated": "\toerr, ok := err.(*net.OpError)",
+      "category": "error_unwrapping",
+      "severity": "high",
+      "title": "Ignore network errors wrapped by intermediate error types",
+      "explanation": "A direct type assertion fails when another error type wraps a network operation error. Genuine read resets carrying additional error context are consequently classified as ordinary failures.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/tcp/proxy_test.go b/pkg/tcp/proxy_test.go\nindex 92dac2ae..d7fbe0bf 100644\n--- a/pkg/tcp/proxy_test.go\n+++ b/pkg/tcp/proxy_test.go\n@@ -107,4 +107,6 @@ func TestIsReadConnResetError(t *testing.T) {\n \t}\n \n+\twrapped := &net.DNSError{UnwrapErr: &net.OpError{Op: \"read\", Err: errConnReset}}\n+\tassert.True(t, isReadConnResetError(wrapped))\n \tassert.False(t, isReadConnResetError(nil))\n \tassert.False(t, isReadConnResetError(io.EOF))\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 113,
+      "end_line": 113,
+      "outcome": "SURVIVED",
+      "duration_ms": 5904,
+      "diff": "diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go\nindex f5d62849..e697d32a 100644\n--- a/pkg/tcp/proxy.go\n+++ b/pkg/tcp/proxy.go\n@@ -111,5 +111,5 @@ func isSocketNotConnectedError(err error) bool {\n // as io.Copy relies on (*net.TCPConn).ReadFrom or (*net.TCPConn).WriteTo when available.\n func isReadConnResetError(err error) bool {\n-\toerr, ok := errors.AsType[*net.OpError](err)\n+\toerr, ok := err.(*net.OpError)\n \tif !ok {\n \t\treturn false\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "errors.AsType traverses wrapped errors, while the direct type assertion only examines the outermost error. A non-net.OpError wrapper around a read reset therefore changes the result from true to false.",
+        "trigger": "err := fmt.Errorf(\"copy failed: %w\", &net.OpError{Op: \"read\", Err: errConnReset})",
+        "missing_test": "Construct the wrapped read reset and assert.True(t, isReadConnResetError(err)). The original returns true and the patch returns false."
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/tcp/proxy.go",
+      "line_hint": 122,
+      "original": "\treturn isReadConnResetError(oerr.Err)",
+      "mutated": "\treturn errors.Is(oerr.Err, errConnReset)",
+      "category": "operation_classification",
+      "severity": "high",
+      "title": "Classify write-side resets as read-side resets",
+      "explanation": "Checking only the underlying reset code discards the operation direction during error traversal. A write operation reporting a connection reset now returns true, causing callers to misidentify which side of the transfer failed.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/tcp/proxy_test.go b/pkg/tcp/proxy_test.go\nindex 92dac2ae..43e7a696 100644\n--- a/pkg/tcp/proxy_test.go\n+++ b/pkg/tcp/proxy_test.go\n@@ -109,4 +109,5 @@ func TestIsReadConnResetError(t *testing.T) {\n \tassert.False(t, isReadConnResetError(nil))\n \tassert.False(t, isReadConnResetError(io.EOF))\n+\tassert.False(t, isReadConnResetError(&net.OpError{Op: \"write\", Err: errConnReset}))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 122,
+      "end_line": 122,
+      "outcome": "SURVIVED",
+      "duration_ms": 4521,
+      "diff": "diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go\nindex f5d62849..b6b64f28 100644\n--- a/pkg/tcp/proxy.go\n+++ b/pkg/tcp/proxy.go\n@@ -120,4 +120,4 @@ func isReadConnResetError(err error) bool {\n \t}\n \n-\treturn isReadConnResetError(oerr.Err)\n+\treturn errors.Is(oerr.Err, errConnReset)\n }\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The original recursively requires a net.OpError with Op == \"read\" before accepting a connection reset. The patch accepts any reset beneath a non-read operation, incorrectly classifying write resets as read resets.",
+        "trigger": "err := &net.OpError{Op: \"write\", Err: errConnReset}",
+        "missing_test": "Construct the write reset and assert.False(t, isReadConnResetError(err)). The original returns false and the patch returns true."
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/tcp/proxy.go",
+      "line_hint": 119,
+      "original": "\t\treturn errors.Is(oerr.Err, errConnReset)",
+      "mutated": "\t\treturn oerr.Err == errConnReset",
+      "category": "error_comparison",
+      "severity": "high",
+      "title": "Require direct equality with the connection reset error",
+      "explanation": "Read operations whose underlying reset code is wrapped in a syscall error return false. This prevents recognition of genuine connection resets even when the read operation itself is correctly identified.",
+      "line": 119,
+      "end_line": 119,
+      "outcome": "KILLED",
+      "duration_ms": 5222,
+      "diff": "diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go\nindex f5d62849..cffba86d 100644\n--- a/pkg/tcp/proxy.go\n+++ b/pkg/tcp/proxy.go\n@@ -117,5 +117,5 @@ func isReadConnResetError(err error) bool {\n \n \tif oerr.Op == \"read\" {\n-\t\treturn errors.Is(oerr.Err, errConnReset)\n+\t\treturn oerr.Err == errConnReset\n \t}\n \n",
+      "detail": "exit status 1\n{\"level\":\"debug\",\"address\":\":55246\",\"remoteAddr\":\"127.0.0.1:55248\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Handling TCP connection\"}\n--- FAIL: TestIsReadConnResetError (0.00s)\n    --- FAIL: TestIsReadConnResetError/backend_resets_the_connection (0.00s)\n        proxy_test.go:105: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-4028496082/tree/pkg/tcp/proxy_test.go:105\n            \tError:      \tShould be true\n            \tTest:       \tTestIsReadConnResetError/backend_resets_the_connection\n            \tMessages:   \twriteto tcp 127.0.0.1:55257->127.0.0.1:55256: read tcp 127.0.0.1:55257->127.0.0.1:55256: read: connection reset by peer\n    --- FAIL: TestIsReadConnResetError/client_resets_the_connection (0.00s)\n        proxy_test.go:105: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-4028496082/tree/pkg/tcp/proxy_test.go:105\n            \tError:      \tShould be true\n            \tTest:       \tTestIsReadConnResetError/client_resets_the_connection\n            \tMessages:   \treadfrom tcp 127.0.0.1:55255->127.0.0.1:55254: read tcp 127.0.0.1:55251->127.0.0.1:55253: read: connection reset by peer\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:08+08:00\",\"message\":\"Error during load balancing\"}\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/tcp\t0.586s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "pkg/tcp/proxy_unix.go",
+      "line_hint": 7,
+      "original": "const errConnReset = syscall.ECONNRESET",
+      "mutated": "const errConnReset = syscall.ECONNABORTED",
+      "category": "platform_error_mapping",
+      "severity": "high",
+      "title": "Confuse aborted connections with peer resets on Unix",
+      "explanation": "The incorrect system error mapping causes genuine peer resets to go unrecognized on Unix while aborted read operations are incorrectly classified as connection resets. This changes error handling across both client and backend connections.",
+      "line": 7,
+      "end_line": 7,
+      "outcome": "KILLED",
+      "duration_ms": 4586,
+      "diff": "diff --git a/pkg/tcp/proxy_unix.go b/pkg/tcp/proxy_unix.go\nindex 9ea75529..eb72336d 100644\n--- a/pkg/tcp/proxy_unix.go\n+++ b/pkg/tcp/proxy_unix.go\n@@ -5,3 +5,3 @@ package tcp\n import \"syscall\"\n \n-const errConnReset = syscall.ECONNRESET\n+const errConnReset = syscall.ECONNABORTED\n",
+      "detail": "exit status 1\n{\"level\":\"debug\",\"address\":\":55385\",\"remoteAddr\":\"127.0.0.1:55387\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Handling TCP connection\"}\n--- FAIL: TestIsReadConnResetError (0.00s)\n    --- FAIL: TestIsReadConnResetError/backend_resets_the_connection (0.00s)\n        proxy_test.go:105: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2619743975/tree/pkg/tcp/proxy_test.go:105\n            \tError:      \tShould be true\n            \tTest:       \tTestIsReadConnResetError/backend_resets_the_connection\n            \tMessages:   \twriteto tcp 127.0.0.1:55394->127.0.0.1:55393: read tcp 127.0.0.1:55394->127.0.0.1:55393: read: connection reset by peer\n    --- FAIL: TestIsReadConnResetError/client_resets_the_connection (0.01s)\n        proxy_test.go:105: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2619743975/tree/pkg/tcp/proxy_test.go:105\n            \tError:      \tShould be true\n            \tTest:       \tTestIsReadConnResetError/client_resets_the_connection\n            \tMessages:   \treadfrom tcp 127.0.0.1:55396->127.0.0.1:55395: read tcp 127.0.0.1:55389->127.0.0.1:55390: read: connection reset by peer\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\n{\"level\":\"error\",\"error\":\"no server with a positive weight\",\"time\":\"2026-12-20T23:25:13+08:00\",\"message\":\"Error during load balancing\"}\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/tcp\t0.798s\nFAIL"
+    }
+  ]
+}

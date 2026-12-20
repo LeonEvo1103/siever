@@ -1,0 +1,130 @@
+{
+  "head": "d0a99089d135baefd4dc83d57244ca0b407e6d56",
+  "base": "9e3b7b3054d574af3a2bb1aa4127947a1eaacce0",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 5,
+  "duration_ms": 94089,
+  "usage": {
+    "input_tokens": 85760,
+    "output_tokens": 2477
+  },
+  "filtered": true,
+  "files": [
+    "transport/internet/system_dialer.go"
+  ],
+  "test_cmd": "go test ./transport/internet",
+  "build_cmd": "go test -run=^$ ./transport/internet",
+  "baseline_ms": 2105,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 0,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 1,
+    "proven": 0,
+    "valid": 2,
+    "score": 0
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "transport/internet/system_dialer.go",
+      "line_hint": 194,
+      "original": "\tif !ok || !addr.IP.IsUnspecified() || addr.Port != int(inbound.Source.Port) {",
+      "mutated": "\tif !ok || !addr.IP.IsUnspecified() {",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Rebind every wildcard TUN UDP socket",
+      "explanation": "Removing the port comparison forces a second bind even when the original socket already has a safe port. This adds unnecessary socket allocation and can introduce a collision if the replacement receives the inbound source port.",
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      },
+      "line": 194,
+      "end_line": 194,
+      "outcome": "SURVIVED",
+      "duration_ms": 3205,
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..e964e46 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -192,5 +192,5 @@ func avoidDarwinTunUDPPort(ctx context.Context, packetConn net.PacketConn, rebin\n \t}\n \taddr, ok := packetConn.LocalAddr().(*net.UDPAddr)\n-\tif !ok || !addr.IP.IsUnspecified() || addr.Port != int(inbound.Source.Port) {\n+\tif !ok || !addr.IP.IsUnspecified() {\n \t\treturn packetConn, nil\n \t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Removing the port comparison causes every qualifying wildcard UDP socket to be rebound, even when its local port differs from the inbound source port. This unnecessarily closes a valid socket and can introduce a new failure if rebind returns an error.",
+        "trigger": "Call avoidDarwinTunUDPPort with a tun UDP inbound source port of 53000 and a packet connection bound to 0.0.0.0:53001.",
+        "missing_test": "Provide a mock packet connection and a rebind callback that records calls and returns an error. Assert that the original connection is returned with nil error, rebind is never called, and the connection remains open."
+      }
+    },
+    {
+      "id": 3,
+      "file": "transport/internet/system_dialer.go",
+      "line_hint": 197,
+      "original": "\tnext, err := rebind()\n\tpacketConn.Close()",
+      "mutated": "\tpacketConn.Close()\n\tnext, err := rebind()",
+      "category": "resource_lifecycle",
+      "severity": "high",
+      "title": "Release the conflicting UDP port before rebinding",
+      "explanation": "Closing the original socket before requesting its replacement makes the conflicting port available for immediate reuse. The kernel can assign the same port again, allowing late TUN replies to loop back into the outbound socket.",
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      },
+      "line": 197,
+      "end_line": 198,
+      "outcome": "SURVIVED",
+      "duration_ms": 3360,
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..d2d70df 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -195,6 +195,6 @@ func avoidDarwinTunUDPPort(ctx context.Context, packetConn net.PacketConn, rebin\n \t\treturn packetConn, nil\n \t}\n-\tnext, err := rebind()\n \tpacketConn.Close()\n+\tnext, err := rebind()\n \treturn next, err\n }\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Closing the original socket before rebind releases its port, allowing the kernel to allocate the same conflicting port again. The original implementation keeps that port occupied throughout the retry.",
+        "trigger": "Call avoidDarwinTunUDPPort with a tun UDP inbound source port of 53000 and a wildcard packet connection bound to 0.0.0.0:53000. Have rebind select port 53000 if the original connection has already closed and 53001 otherwise.",
+        "missing_test": "Use a mock packet connection that tracks Close calls. Assert inside rebind that the original connection is still open, then assert that the returned connection uses port 53001 and the original connection was closed exactly once after rebind."
+      }
+    },
+    {
+      "id": 1,
+      "file": "transport/internet/system_dialer.go",
+      "line_hint": 110,
+      "original": "\t\t\t\treturn lc.ListenPacket(ctx, srcAddr.Network(), srcAddr.String())",
+      "mutated": "\t\t\t\treturn lc.ListenPacket(ctx, srcAddr.Network(), packetConn.LocalAddr().String())",
+      "category": "address_selection",
+      "severity": "high",
+      "title": "Retry UDP binding with the occupied local port",
+      "explanation": "The retry uses the first socket's assigned address instead of the original ephemeral-port request. Since the first socket remains open, Darwin can reject the replacement bind with an address-in-use error, causing affected UDP connections to fail.",
+      "line": 110,
+      "end_line": 110,
+      "outcome": "UNCOVERED",
+      "duration_ms": 335,
+      "diff": "diff --git a/transport/internet/system_dialer.go b/transport/internet/system_dialer.go\nindex eb9aba3..8755277 100644\n--- a/transport/internet/system_dialer.go\n+++ b/transport/internet/system_dialer.go\n@@ -108,5 +108,5 @@ func (d *DefaultSystemDialer) Dial(ctx context.Context, src net.Address, dest ne\n \t\tif err == nil && runtime.GOOS == \"darwin\" {\n \t\t\tpacketConn, err = avoidDarwinTunUDPPort(ctx, packetConn, func() (net.PacketConn, error) {\n-\t\t\t\treturn lc.ListenPacket(ctx, srcAddr.Network(), srcAddr.String())\n+\t\t\t\treturn lc.ListenPacket(ctx, srcAddr.Network(), packetConn.LocalAddr().String())\n \t\t\t})\n \t\t}\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 4,
+      "file": "transport/internet/system_dialer.go",
+      "line_hint": 198,
+      "original": "\tpacketConn.Close()\n\treturn next, err",
+      "mutated": "\tif err != nil {\n\t\treturn packetConn, nil\n\t}\n\tpacketConn.Close()\n\treturn next, err",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Silently retain the conflicting socket after a failed rebind",
+      "explanation": "A failed replacement bind is reported as a successful dial using the original socket. Callers receive no indication of the failure, and the known source-port collision remains active, permitting late UDP replies to loop back into the connection.",
+      "line": 198,
+      "end_line": 198,
+      "outcome": "REJECTED",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,2 +1,5 @@\n-\tpacketConn.Close()\n-\treturn next, err\n+\tif err != nil {\n+\t\treturn packetConn, nil\n+\t}\n+\tpacketConn.Close()\n+\treturn next, err\n",
+      "detail": "new if/else guard branch"
+    }
+  ]
+}

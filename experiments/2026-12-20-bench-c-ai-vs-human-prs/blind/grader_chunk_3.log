@@ -1,0 +1,446 @@
+{"grades":[{"blind_id":"C051","grade":"A","rationale":"高亮前删除首行缩进，破坏源码保真性，对 Python 等缩进敏感语言尤其明显。"},{"blind_id":"C052","grade":"A","rationale":"多路径 Ingress 中所有路由都使用第一条路径配置中间件，可能导致后续路径的重写规则错误。"},{"blind_id":"C053","grade":"B","rationale":"强制小写会改变用户指定的锚点 ID，导致已有的大小写敏感链接失效，影响范围较窄。"},{"blind_id":"C054","grade":"A","rationale":"忽略 CookieHTTPOnly 配置，导致需要通过 JavaScript 读取 CSRF 令牌的客户端无法正常工作。"},{"blind_id":"C055","grade":"B","rationale":"将写操作的连接重置错误也归类为读错误，可能改变特定断连场景的错误处理。"},{"blind_id":"C056","grade":"A","rationale":"未设置 UseRegex 时默认启用正则重写，改变常见配置的路由行为，可能产生非预期的请求路径。"},{"blind_id":"C057","grade":"A","rationale":"未设置 UseRegex 时默认启用正则重写，改变常见配置的路由行为，可能产生非预期的请求路径。"},{"blind_id":"C058","grade":"B","rationale":"ContentLength 为 -1 表示长度未知，修改后会阻止特定 map 绑定错误回退到请求体绑定，影响分块传输等场景。"},{"blind_id":"C059","grade":"A","rationale":"移除已有键检查后，重复绑定同一键可能直接覆盖之前的值，造成静默数据丢失。"},{"blind_id":"C060","grade":"A","rationale":"WithContext 浅拷贝共享 Header，设置 X-Real-IP 会污染调用方的原始请求，并可能引发并发访问问题。"},{"blind_id":"C061","grade":"A","rationale":"授权恢复分支吞掉下游处理错误，可能将失败报告为成功，破坏错误传播契约。"},{"blind_id":"C062","grade":"C","rationale":"反转日志条件会造成误报和漏报，但所示代码仅影响日志记录，不改变客户端响应。"},{"blind_id":"C063","grade":"A","rationale":"用单个字段名替代完整的 BoardIDA，可能丢失嵌套层级信息，导致导入内容中的 near 引用解析到错误对象。"},{"blind_id":"C064","grade":"A","rationale":"清空配置的 Cookie 路径会改变浏览器发送 CSRF Cookie 的范围，可能导致跨路径请求验证失败。"},{"blind_id":"C065","grade":"B","rationale":"保留切片的额外容量可能使后续追加操作修改共享底层数组，实际影响取决于容量和别名关系。"},{"blind_id":"C066","grade":"B","rationale":"仅检查待执行状态可能漏掉正在执行的重建，使构建自身引发的文件变化触发多余重建。"},{"blind_id":"C067","grade":"A","rationale":"默认后端不再接收命名传输配置，可能导致依赖特定传输设置的后端连接失败或使用错误配置。"},{"blind_id":"C068","grade":"A","rationale":"分离原子读取和写入破坏了整体操作的原子性，并发调用可能重复排队，直接违反调度器的去重约定。"},{"blind_id":"C069","grade":"A","rationale":"失去刷新任务的身份检查后，旧任务完成时可能清除新任务的状态，破坏并发刷新协调机制。"},{"blind_id":"C070","grade":"B","rationale":"固定长度数组无法继续按元素类型解析校验规则，可能导致生成的 OpenAPI 模式缺少元素约束。"},{"blind_id":"C071","grade":"B","rationale":"第三条带标签的边被排除在布局计算之外，可能导致特定三边布局中的标签错位或重叠。"},{"blind_id":"C072","grade":"B","rationale":"仅沿单轴移动时不再应用提示框平移，导致特定动态图形中的提示框与目标位置不一致。"},{"blind_id":"C073","grade":"A","rationale":"要求分号后必须有空格，导致 application/json;charset=utf-8 等合法且常见的媒体类型无法正确识别。"},{"blind_id":"C074","grade":"A","rationale":"移除已有键检查后，重复绑定同一键可能直接覆盖之前的值，造成静默数据丢失。"},{"blind_id":"C075","grade":"B","rationale":"直接类型断言无法识别被包装的 net.OpError，导致部分连接重置错误无法正确分类，影响范围取决于错误包装方式。"}]}
+
+--- STDERR ---
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0-alpha.5.1
+--------
+workdir: /private/tmp
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a29448-35ac-7710-b9f2-a54a035eeefb
+--------
+user
+You are an independent, skeptical senior Go maintainer performing a blind quality audit of 25 surviving PR mutations from real Go open-source repositories.
+Each diff below represents a behavioral mutation on a PR's changed code that survived the PR's existing test suite. You do NOT know which tool generated each diff, nor whether the PR was AI-assisted or human-written.
+
+For EVERY item (C051 through C075), assign a strict grade:
+- "A": Genuine, high-value behavioral/correctness/security regression that a real maintainer would want a unit test to catch before or after merge.
+- "B": Real behavioral difference, but narrow edge case, defensive/minor detail, or low practical impact.
+- "C": Equivalent mutant, dead/unreachable change, logging/cosmetic/error-wording noise, or trivial non-behavioral artifact.
+
+Do NOT run any tools or read any external files. Base your judgment solely on the diffs below.
+Return ONLY JSON matching the schema.
+
+## C051 · gohugoio/hugo · `markup/highlight/highlight.go`
+
+```diff
+diff --git a/markup/highlight/highlight.go b/markup/highlight/highlight.go
+index 015f095b..58fcb4d9 100644
+--- a/markup/highlight/highlight.go
++++ b/markup/highlight/highlight.go
+@@ -221,5 +221,5 @@ func highlight(fw hugio.FlexiWriter, code, lang string, attributes []attributes.
+ 	lexer = chroma.Coalesce(lexer)
+ 
+-	iterator, err := lexer.Tokenise(code)
++	iterator, err := lexer.Tokenise(strings.TrimLeft(code, " \t"))
+ 	if err != nil {
+ 		return 0, 0, err
+```
+
+## C052 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index 29420679..ef3366a2 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -489,5 +489,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration
+ 				}
+ 
+-				if err := p.applyMiddlewares(ingress.Namespace, routerKey, pa.Path, ingressConfig, hasTLS, rt, conf); err != nil {
++				if err := p.applyMiddlewares(ingress.Namespace, routerKey, rule.HTTP.Paths[0].Path, ingressConfig, hasTLS, rt, conf); err != nil {
+ 					logger.Error().Err(err).Msg("Error applying middlewares")
+ 				}
+```
+
+## C053 · gohugoio/hugo · `markup/highlight/config.go`
+
+```diff
+diff --git a/markup/highlight/config.go b/markup/highlight/config.go
+index 92515c4a..12533bb1 100644
+--- a/markup/highlight/config.go
++++ b/markup/highlight/config.go
+@@ -96,5 +96,5 @@ func (cfg Config) toHTMLOptions() ([]html.Option, error) {
+ 
+ 	if cfg.LineAnchors != "" {
+-		lineAnchors = cfg.LineAnchors + "-"
++		lineAnchors = strings.ToLower(cfg.LineAnchors) + "-"
+ 	}
+```
+
+## C054 · gofiber/fiber · `middleware/csrf/csrf.go`
+
+```diff
+diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go
+index ac88627a..0276d564 100644
+--- a/middleware/csrf/csrf.go
++++ b/middleware/csrf/csrf.go
+@@ -309,5 +309,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {
+ 		Path:     cfg.CookiePath,
+ 		Secure:   cfg.CookieSecure,
+-		HTTPOnly: cfg.CookieHTTPOnly,
++		HTTPOnly: true,
+ 		SameSite: cfg.CookieSameSite,
+ 		// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.
+```
+
+## C055 · traefik/traefik · `pkg/tcp/proxy.go`
+
+```diff
+diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go
+index f5d62849..de359cc5 100644
+--- a/pkg/tcp/proxy.go
++++ b/pkg/tcp/proxy.go
+@@ -116,5 +116,5 @@ func isReadConnResetError(err error) bool {
+ 	}
+ 
+-	if oerr.Op == "read" {
++	if oerr.Op == "read" || oerr.Op == "write" {
+ 		return errors.Is(oerr.Err, errConnReset)
+ 	}
+```
+
+## C056 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index 29420679..b38127ac 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -848,5 +848,5 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo
+ 
+ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {
+-	if ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {
++	if ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {
+ 		return
+ 	}
+```
+
+## C057 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index 29420679..b38127ac 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -848,5 +848,5 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo
+ 
+ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {
+-	if ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {
++	if ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {
+ 		return
+ 	}
+```
+
+## C058 · labstack/echo · `bind.go`
+
+```diff
+diff --git a/bind.go b/bind.go
+index 87fe1e7..dd4ceda 100644
+--- a/bind.go
++++ b/bind.go
+@@ -138,5 +138,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {
+ 	if err := bindPathAndQuery(c, target); err != nil {
+ 		req := c.Request()
+-		if !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength == 0 {
++		if !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength <= 0 {
+ 			return err
+ 		}
+```
+
+## C059 · gofiber/fiber · `binder/mapping.go`
+
+```diff
+diff --git a/binder/mapping.go b/binder/mapping.go
+index 631a1f8f..bea0c070 100644
+--- a/binder/mapping.go
++++ b/binder/mapping.go
+@@ -1116,5 +1116,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str
+ 		return err
+ 	}
+-	if _, filed := d.values[key]; !filed && len(values) > 0 &&
++	if len(values) > 0 &&
+ 		(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {
+ 		// Clipped, so that a later append for the same key copies the slice.
+```
+
+## C060 · labstack/echo · `middleware/proxy.go`
+
+```diff
+diff --git a/middleware/proxy.go b/middleware/proxy.go
+index 5631f99..c72621c 100644
+--- a/middleware/proxy.go
++++ b/middleware/proxy.go
+@@ -424,5 +424,5 @@ type proxyClientIPTransport struct {
+ 
+ func (t proxyClientIPTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+-	req = req.Clone(req.Context())
++	req = req.WithContext(req.Context())
+ 	req.Header.Set(echo.HeaderXRealIP, t.clientIP)
+ 	return t.transport.RoundTrip(req)
+```
+
+## C061 · github/github-mcp-server · `internal/ghmcp/oauth.go`
+
+```diff
+diff --git a/internal/ghmcp/oauth.go b/internal/ghmcp/oauth.go
+index c5fcc06..d59a6bb 100644
+--- a/internal/ghmcp/oauth.go
++++ b/internal/ghmcp/oauth.go
+@@ -217,5 +217,6 @@ func resumeMultiRoundTripAuthorization(ctx context.Context, mgr oauthAuthenticat
+ 		if !mgr.Cancel(flowID) {
+ 			if mgr.HasToken() {
+-				return next(ctx, req)
++				result, _ := next(ctx, req)
++				return result, nil
+ 			}
+ 			return expiredAuthorizationResult(), nil
+```
+
+## C062 · labstack/echo · `rfc9457.go`
+
+```diff
+diff --git a/rfc9457.go b/rfc9457.go
+index 90db0ac..3c094e0 100644
+--- a/rfc9457.go
++++ b/rfc9457.go
+@@ -123,5 +123,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {
+ 			cErr = c.JSON(pe.Status, pe)
+ 		}
+-		if cErr != nil {
++		if cErr == nil {
+ 			c.Logger().Error("echo RFC 9457 error handler failed to send error to client", "error", cErr) // truly rare case. ala client already disconnected
+ 		}
+```
+
+## C063 · d2lang/d2 · `d2ir/compile.go`
+
+```diff
+diff --git a/d2ir/compile.go b/d2ir/compile.go
+index 2ae7f77a7..249ad7d3f 100644
+--- a/d2ir/compile.go
++++ b/d2ir/compile.go
+@@ -3001,5 +3001,5 @@ func (c *compiler) _compileField(f *Field, refctx *RefContext) {
+ 				return
+ 			}
+-			c.extendNearKeys(n, n, BoardIDA(f))
++			c.extendNearKeys(n, n, []d2ast.String{f.Name})
+ 			overlayMapIndexed(f.Map(), n)
+ 			impDir := refctx.Key.Value.Import.Dir()
+```
+
+## C064 · gofiber/fiber · `middleware/csrf/csrf.go`
+
+```diff
+diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go
+index ac88627a..cbc19418 100644
+--- a/middleware/csrf/csrf.go
++++ b/middleware/csrf/csrf.go
+@@ -307,5 +307,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {
+ 		Value:    token,
+ 		Domain:   cfg.CookieDomain,
+-		Path:     cfg.CookiePath,
++		Path:     "",
+ 		Secure:   cfg.CookieSecure,
+ 		HTTPOnly: cfg.CookieHTTPOnly,
+```
+
+## C065 · gofiber/fiber · `binder/mapping.go`
+
+```diff
+diff --git a/binder/mapping.go b/binder/mapping.go
+index 631a1f8f..6be88ef8 100644
+--- a/binder/mapping.go
++++ b/binder/mapping.go
+@@ -1119,5 +1119,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str
+ 		(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {
+ 		// Clipped, so that a later append for the same key copies the slice.
+-		d.values[key] = slices.Clip(values)
++		d.values[key] = values
+ 		return nil
+ 	}
+```
+
+## C066 · gohugoio/hugo · `commands/hugobuilder.go`
+
+```diff
+diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go
+index a3b9b99b..764cebb7 100644
+--- a/commands/hugobuilder.go
++++ b/commands/hugobuilder.go
+@@ -703,5 +703,5 @@ func (c *hugoBuilder) fullRebuild(changeType string) {
+ 		// go.mod may be changed during the build itself, and
+ 		// we really want to prevent superfluous builds.
+-		if c.fullRebuilds.busy() {
++		if c.fullRebuilds.pending.Load() {
+ 			return
+ 		}
+```
+
+## C067 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index a8681c48..d64580ce 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -616,5 +616,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration
+ 		var defaultBackendObs *dynamic.RouterObservabilityConfig
+ 		if ingress.Spec.DefaultBackend != nil && ingress.Spec.DefaultBackend.Service != nil {
+-			defaultBackendService = p.buildService(ctxIngress, ingress.Namespace, *ingress.Spec.DefaultBackend, &namedServersTransport, ingress.IngressConfig)
++			defaultBackendService = p.buildService(ctxIngress, ingress.Namespace, *ingress.Spec.DefaultBackend, nil, ingress.IngressConfig)
+ 
+ 			defaultBackendObs = &dynamic.RouterObservabilityConfig{
+```
+
+## C068 · gohugoio/hugo · `commands/hugobuilder.go`
+
+```diff
+diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go
+index a3b9b99b..0f0a41f0 100644
+--- a/commands/hugobuilder.go
++++ b/commands/hugobuilder.go
+@@ -770,7 +770,8 @@ func (s *fullRebuildScheduler) busy() bool {
+ // schedule queues rebuild unless one is already queued and not yet started.
+ func (s *fullRebuildScheduler) schedule(rebuild func()) {
+-	if !s.pending.CompareAndSwap(false, true) {
++	if s.pending.Load() {
+ 		return
+ 	}
++	s.pending.Store(true)
+ 	go func() {
+ 		s.sem.Acquire(context.Background(), 1)
+```
+
+## C069 · github/github-mcp-server · `internal/oauth/manager.go`
+
+```diff
+diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go
+index ef3b5de..5cc0f27 100644
+--- a/internal/oauth/manager.go
++++ b/internal/oauth/manager.go
+@@ -162,5 +162,5 @@ func (m *Manager) accessToken() (string, uint64) {
+ 
+ 		m.mu.Lock()
+-		if m.refreshing == flight {
++		if m.refreshing != nil {
+ 			m.refreshing = nil
+ 		}
+```
+
+## C070 · gofiber/fiber · `middleware/openapi/schema.go`
+
+```diff
+diff --git a/middleware/openapi/schema.go b/middleware/openapi/schema.go
+index 859f5bba..39a50944 100644
+--- a/middleware/openapi/schema.go
++++ b/middleware/openapi/schema.go
+@@ -762,5 +762,5 @@ func (t validateTarget) dive() validateTarget {
+ 	if t.typ != nil {
+ 		switch typ := derefType(t.typ); typ.Kind() {
+-		case reflect.Slice, reflect.Array, reflect.Map:
++		case reflect.Slice, reflect.Map:
+ 			next = newValidateTarget(nil, typ.Elem())
+ 		default:
+```
+
+## C071 · d2lang/d2 · `internal/d2layouts/d2grid/parallel_labels.go`
+
+```diff
+diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go
+index 4b4c155f9..c95c2c1df 100644
+--- a/internal/d2layouts/d2grid/parallel_labels.go
++++ b/internal/d2layouts/d2grid/parallel_labels.go
+@@ -167,5 +167,5 @@ func (p *loopPlan) placeParallelLabels(trial *loopPlan, e, o, third *d2graph.Edg
+ 	occupied := captionObstacles(p.objects, p.edges, p.frame, 0)
+ 	base := len(trial.captions)
+-	for _, edge := range [...]*d2graph.Edge{e, o, third} {
++	for _, edge := range [...]*d2graph.Edge{e, o} {
+ 		if edge == nil || edge.Label.Value == "" {
+ 			continue
+```
+
+## C072 · d2lang/d2 · `d2renderers/d2svg/d2svg.go`
+
+```diff
+diff --git a/d2renderers/d2svg/d2svg.go b/d2renderers/d2svg/d2svg.go
+index ba153a414..9e6900c98 100644
+--- a/d2renderers/d2svg/d2svg.go
++++ b/d2renderers/d2svg/d2svg.go
+@@ -2496,5 +2496,5 @@ func addFocusTooltip(targetShape *d2target.Shape, iconX, iconY int, markdown *ma
+ 		tip.close = "</svg>" + tip.close
+ 	}
+-	if p := targetShape.MotionOffset; p != nil && (p.X != 0 || p.Y != 0) {
++	if p := targetShape.MotionOffset; p != nil && (p.X != 0 && p.Y != 0) {
+ 		open.WriteString(svg.OpenElement("g", motionTranslation(p)))
+ 		tip.close = "</g>" + tip.close
+```
+
+## C073 · labstack/echo · `bind.go`
+
+```diff
+diff --git a/bind.go b/bind.go
+index 87fe1e7..c7b207d 100644
+--- a/bind.go
++++ b/bind.go
+@@ -113,5 +113,5 @@ func BindBody(c *Context, target any) (err error) {
+ 
+ func bindBodyMediaType(req *http.Request) string {
+-	base, _, _ := strings.Cut(req.Header.Get(HeaderContentType), ";")
++	base, _, _ := strings.Cut(req.Header.Get(HeaderContentType), "; ")
+ 	return strings.TrimSpace(base)
+ }
+```
+
+## C074 · gofiber/fiber · `binder/mapping.go`
+
+```diff
+diff --git a/binder/mapping.go b/binder/mapping.go
+index 631a1f8f..bea0c070 100644
+--- a/binder/mapping.go
++++ b/binder/mapping.go
+@@ -1116,5 +1116,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str
+ 		return err
+ 	}
+-	if _, filed := d.values[key]; !filed && len(values) > 0 &&
++	if len(values) > 0 &&
+ 		(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {
+ 		// Clipped, so that a later append for the same key copies the slice.
+```
+
+## C075 · traefik/traefik · `pkg/tcp/proxy.go`
+
+```diff
+diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go
+index f5d62849..e697d32a 100644
+--- a/pkg/tcp/proxy.go
++++ b/pkg/tcp/proxy.go
+@@ -111,5 +111,5 @@ func isSocketNotConnectedError(err error) bool {
+ // as io.Copy relies on (*net.TCPConn).ReadFrom or (*net.TCPConn).WriteTo when available.
+ func isReadConnResetError(err error) bool {
+-	oerr, ok := errors.AsType[*net.OpError](err)
++	oerr, ok := err.(*net.OpError)
+ 	if !ok {
+ 		return false
+```
+
+
+2026-12-20T16:28:10.602449Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+2026-12-20T16:28:11.080900Z  WARN codex_mcp_startup: MCP server unavailable server_name="openaiDeveloperDocs" reason="startup still pending; omitted from this turn"
+2026-12-20T16:28:11.624454Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+deprecated: `[features].codex_hooks` is deprecated. Use `[features].hooks` instead.
+Enable it with `--enable hooks` or `[features].hooks` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+warning: failed to parse hooks config /Users/leonevomap/.codex/hooks.json: unknown field `_evolver_managed`, expected `description` or `hooks` at line 25 column 20
+hook: SessionStart
+hook: SessionStart Completed
+codex
+{"grades":[{"blind_id":"C051","grade":"A","rationale":"高亮前删除首行缩进，破坏源码保真性，对 Python 等缩进敏感语言尤其明显。"},{"blind_id":"C052","grade":"A","rationale":"多路径 Ingress 中所有路由都使用第一条路径配置中间件，可能导致后续路径的重写规则错误。"},{"blind_id":"C053","grade":"B","rationale":"强制小写会改变用户指定的锚点 ID，导致已有的大小写敏感链接失效，影响范围较窄。"},{"blind_id":"C054","grade":"A","rationale":"忽略 CookieHTTPOnly 配置，导致需要通过 JavaScript 读取 CSRF 令牌的客户端无法正常工作。"},{"blind_id":"C055","grade":"B","rationale":"将写操作的连接重置错误也归类为读错误，可能改变特定断连场景的错误处理。"},{"blind_id":"C056","grade":"A","rationale":"未设置 UseRegex 时默认启用正则重写，改变常见配置的路由行为，可能产生非预期的请求路径。"},{"blind_id":"C057","grade":"A","rationale":"未设置 UseRegex 时默认启用正则重写，改变常见配置的路由行为，可能产生非预期的请求路径。"},{"blind_id":"C058","grade":"B","rationale":"ContentLength 为 -1 表示长度未知，修改后会阻止特定 map 绑定错误回退到请求体绑定，影响分块传输等场景。"},{"blind_id":"C059","grade":"A","rationale":"移除已有键检查后，重复绑定同一键可能直接覆盖之前的值，造成静默数据丢失。"},{"blind_id":"C060","grade":"A","rationale":"WithContext 浅拷贝共享 Header，设置 X-Real-IP 会污染调用方的原始请求，并可能引发并发访问问题。"},{"blind_id":"C061","grade":"A","rationale":"授权恢复分支吞掉下游处理错误，可能将失败报告为成功，破坏错误传播契约。"},{"blind_id":"C062","grade":"C","rationale":"反转日志条件会造成误报和漏报，但所示代码仅影响日志记录，不改变客户端响应。"},{"blind_id":"C063","grade":"A","rationale":"用单个字段名替代完整的 BoardIDA，可能丢失嵌套层级信息，导致导入内容中的 near 引用解析到错误对象。"},{"blind_id":"C064","grade":"A","rationale":"清空配置的 Cookie 路径会改变浏览器发送 CSRF Cookie 的范围，可能导致跨路径请求验证失败。"},{"blind_id":"C065","grade":"B","rationale":"保留切片的额外容量可能使后续追加操作修改共享底层数组，实际影响取决于容量和别名关系。"},{"blind_id":"C066","grade":"B","rationale":"仅检查待执行状态可能漏掉正在执行的重建，使构建自身引发的文件变化触发多余重建。"},{"blind_id":"C067","grade":"A","rationale":"默认后端不再接收命名传输配置，可能导致依赖特定传输设置的后端连接失败或使用错误配置。"},{"blind_id":"C068","grade":"A","rationale":"分离原子读取和写入破坏了整体操作的原子性，并发调用可能重复排队，直接违反调度器的去重约定。"},{"blind_id":"C069","grade":"A","rationale":"失去刷新任务的身份检查后，旧任务完成时可能清除新任务的状态，破坏并发刷新协调机制。"},{"blind_id":"C070","grade":"B","rationale":"固定长度数组无法继续按元素类型解析校验规则，可能导致生成的 OpenAPI 模式缺少元素约束。"},{"blind_id":"C071","grade":"B","rationale":"第三条带标签的边被排除在布局计算之外，可能导致特定三边布局中的标签错位或重叠。"},{"blind_id":"C072","grade":"B","rationale":"仅沿单轴移动时不再应用提示框平移，导致特定动态图形中的提示框与目标位置不一致。"},{"blind_id":"C073","grade":"A","rationale":"要求分号后必须有空格，导致 application/json;charset=utf-8 等合法且常见的媒体类型无法正确识别。"},{"blind_id":"C074","grade":"A","rationale":"移除已有键检查后，重复绑定同一键可能直接覆盖之前的值，造成静默数据丢失。"},{"blind_id":"C075","grade":"B","rationale":"直接类型断言无法识别被包装的 net.OpError，导致部分连接重置错误无法正确分类，影响范围取决于错误包装方式。"}]}
+tokens used
+24,157

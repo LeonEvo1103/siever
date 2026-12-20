@@ -1,0 +1,147 @@
+{
+  "head": "25baee23297308baf9cbf338ebbc438e6812eb39",
+  "base": "d93bfa25a0c4109e43866b614de62f1783165d45",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 306,
+  "duration_ms": 157611,
+  "usage": {
+    "input_tokens": 116627,
+    "output_tokens": 2258
+  },
+  "filtered": true,
+  "files": [
+    "middleware/csrf/csrf.go"
+  ],
+  "test_cmd": "go test ./middleware/csrf",
+  "build_cmd": "go test -run=^$ ./middleware/csrf",
+  "baseline_ms": 4030,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 3,
+    "valid": 4,
+    "score": 25
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "middleware/csrf/csrf.go",
+      "line_hint": 308,
+      "original": "\t\tDomain:   cfg.CookieDomain,",
+      "mutated": "\t\tDomain:   \"\",",
+      "category": "configuration_regression",
+      "severity": "high",
+      "title": "Configured cross-subdomain cookie sharing stops working",
+      "explanation": "Omitting the configured domain makes the CSRF cookie host-only. Applications that issue tokens on one subdomain and accept form submissions on another will receive requests without the expected cookie.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 348e1aab..644938cc 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -1924,4 +1924,12 @@ func Test_CSRF_Security_CookieAttributes(t *testing.T) {\n \trequire.Empty(t, cookie.Domain, \"__Host- cookie must not set a Domain\")\n \trequire.NotEmpty(t, cookie.Value)\n+\n+\tc := apptest.Ctx(t, app)\n+\tc.Request().Header.SetHost(\"app.example.com\")\n+\tsetCSRFCookie(c, &Config{CookieName: \"csrf\", CookieDomain: \"example.com\"}, \"abc\", time.Time{})\n+\tvar scoped fasthttp.Cookie\n+\tscoped.SetKey(\"csrf\")\n+\trequire.True(t, c.Response().Header.Cookie(&scoped))\n+\trequire.Equal(t, \"example.com\", string(scoped.Domain()))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 308,
+      "end_line": 308,
+      "outcome": "SURVIVED",
+      "duration_ms": 4011,
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..8069c961 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -306,5 +306,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tName:     cfg.CookieName,\n \t\tValue:    token,\n-\t\tDomain:   cfg.CookieDomain,\n+\t\tDomain:   \"\",\n \t\tPath:     cfg.CookiePath,\n \t\tSecure:   cfg.CookieSecure,\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Hardcoding Domain to an empty string discards cfg.CookieDomain. A configured domain cookie becomes a host-only cookie, changing its availability across subdomains.",
+        "trigger": "Call setCSRFCookie with CookieName=\"csrf\", CookieDomain=\"example.com\" and token=\"abc\" on a request to app.example.com.",
+        "missing_test": "Parse the response Set-Cookie header and assert that the csrf cookie has Domain == \"example.com\". The patch produces an empty Domain."
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/csrf/csrf.go",
+      "line_hint": 309,
+      "original": "\t\tPath:     cfg.CookiePath,",
+      "mutated": "\t\tPath:     \"\",",
+      "category": "scope_regression",
+      "severity": "high",
+      "title": "CSRF cookies lose their configured path scope",
+      "explanation": "Leaving the cookie path unset discards the application's explicit path configuration. When the browser applies its default directory scope, tokens issued from nested routes may be unavailable to sibling routes, causing legitimate submissions to fail.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 348e1aab..0cfa8c1e 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -1924,4 +1924,11 @@ func Test_CSRF_Security_CookieAttributes(t *testing.T) {\n \trequire.Empty(t, cookie.Domain, \"__Host- cookie must not set a Domain\")\n \trequire.NotEmpty(t, cookie.Value)\n+\n+\tc := apptest.Ctx(t, app)\n+\tsetCSRFCookie(c, &Config{CookieName: \"csrf\", CookiePath: \"/api\"}, \"abc\", time.Time{})\n+\tvar scoped fasthttp.Cookie\n+\tscoped.SetKey(\"csrf\")\n+\trequire.True(t, c.Response().Header.Cookie(&scoped))\n+\trequire.Equal(t, \"/api\", string(scoped.Path()))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 309,
+      "end_line": 309,
+      "outcome": "SURVIVED",
+      "duration_ms": 4748,
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..cbc19418 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -307,5 +307,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tValue:    token,\n \t\tDomain:   cfg.CookieDomain,\n-\t\tPath:     cfg.CookiePath,\n+\t\tPath:     \"\",\n \t\tSecure:   cfg.CookieSecure,\n \t\tHTTPOnly: cfg.CookieHTTPOnly,\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Hardcoding Path to an empty string discards cfg.CookiePath and changes the cookie's configured path scope.",
+        "trigger": "Call setCSRFCookie with CookieName=\"csrf\", CookiePath=\"/api\" and token=\"abc\" on a request to /login.",
+        "missing_test": "Parse the response Set-Cookie header and assert that the csrf cookie has Path == \"/api\". The patch loses the configured path."
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/csrf/csrf.go",
+      "line_hint": 311,
+      "original": "\t\tHTTPOnly: cfg.CookieHTTPOnly,",
+      "mutated": "\t\tHTTPOnly: true,",
+      "category": "configuration_regression",
+      "severity": "high",
+      "title": "Unconditional HttpOnly breaks client-side token retrieval",
+      "explanation": "Applications that explicitly disable HttpOnly so JavaScript can copy the CSRF cookie into a request header lose access to the token. Their subsequent protected requests can fail validation despite the browser retaining the cookie.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 348e1aab..b8fe5bfa 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -1924,4 +1924,11 @@ func Test_CSRF_Security_CookieAttributes(t *testing.T) {\n \trequire.Empty(t, cookie.Domain, \"__Host- cookie must not set a Domain\")\n \trequire.NotEmpty(t, cookie.Value)\n+\n+\tc := apptest.Ctx(t, app)\n+\tsetCSRFCookie(c, &Config{CookieName: \"csrf\", CookieHTTPOnly: false}, \"abc\", time.Time{})\n+\tvar readable fasthttp.Cookie\n+\treadable.SetKey(\"csrf\")\n+\trequire.True(t, c.Response().Header.Cookie(&readable))\n+\trequire.False(t, readable.HTTPOnly())\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 311,
+      "end_line": 311,
+      "outcome": "SURVIVED",
+      "duration_ms": 4781,
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..0276d564 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -309,5 +309,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tPath:     cfg.CookiePath,\n \t\tSecure:   cfg.CookieSecure,\n-\t\tHTTPOnly: cfg.CookieHTTPOnly,\n+\t\tHTTPOnly: true,\n \t\tSameSite: cfg.CookieSameSite,\n \t\t// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "Hardcoding HTTPOnly to true overrides cfg.CookieHTTPOnly=false, preventing JavaScript access to cookies explicitly configured to allow it.",
+        "trigger": "Call setCSRFCookie with CookieName=\"csrf\", CookieHTTPOnly=false and token=\"abc\".",
+        "missing_test": "Parse the response Set-Cookie header, require that the csrf cookie exists, and assert that its HttpOnly field is false. The patch sets it to true."
+      }
+    },
+    {
+      "id": 1,
+      "file": "middleware/csrf/csrf.go",
+      "line_hint": 314,
+      "original": "\t\tSessionOnly: cfg.CookieSessionOnly && token != \"\",",
+      "mutated": "\t\tSessionOnly: cfg.CookieSessionOnly,",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "Session-only cookies lose explicit deletion semantics",
+      "explanation": "When clearing a session-only CSRF cookie, the empty token still produces a session-only cookie. The expiration timestamp is suppressed, leaving an empty cookie in the browser until the session ends.",
+      "line": 314,
+      "end_line": 314,
+      "outcome": "KILLED",
+      "duration_ms": 4427,
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..5acdc4c7 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -312,5 +312,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tSameSite: cfg.CookieSameSite,\n \t\t// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.\n-\t\tSessionOnly: cfg.CookieSessionOnly && token != \"\",\n+\t\tSessionOnly: cfg.CookieSessionOnly,\n \t\tExpires:     expires,\n \t}\n",
+      "detail": "exit status 1\n2026/12/20 23:31:47.471693 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:31:47.471785 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:31:47.471796 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:31:47.471802 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.471814 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:31:47.471818 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.473827 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:31:47.473870 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.473882 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.473887 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.473882 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:31:47.475308 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:31:47.475849 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:31:47.475939 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n--- FAIL: Test_CSRF_ExpiredCookieCarriesExpires (0.00s)\n    --- FAIL: Test_CSRF_ExpiredCookieCarriesExpires/session-only_cookie (0.00s)\n        csrf_test.go:2276: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1912114152/tree/middleware/csrf/csrf_test.go:2276\n            \tError:      \tShould be false\n            \tTest:       \tTest_CSRF_ExpiredCookieCarriesExpires/session-only_cookie\n            \tMessages:   \tSet-Cookie: \"csrf_=; path=/; SameSite=Lax\"\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/csrf\t1.354s\nFAIL"
+    }
+  ]
+}

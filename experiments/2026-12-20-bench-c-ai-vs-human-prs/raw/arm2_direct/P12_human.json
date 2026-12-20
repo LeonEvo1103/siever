@@ -1,0 +1,118 @@
+{
+  "mode": "direct",
+  "pr_id": "P12_human",
+  "repo": "labstack/echo",
+  "number": 3197,
+  "group": "human",
+  "base": "fa780cdfb02db0c263e3b4212ea8d6afa31e976c",
+  "head": "ebbb855f5827b76fb206e267dd91d020000baf66",
+  "prod_files": [
+    "context.go",
+    "echo.go",
+    "ip.go",
+    "middleware/proxy.go",
+    "middleware/rate_limiter.go"
+  ],
+  "test_cmd": "go test . ./middleware",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 2,
+  "proven_count": 2,
+  "discovery_ms": 56168,
+  "prove_ms": 91290,
+  "total_ms": 147830,
+  "discovery_usage": {
+    "input_tokens": 31233,
+    "output_tokens": 1844
+  },
+  "prove_usage": {
+    "input_tokens": 52573,
+    "output_tokens": 769
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "context.go",
+      "line": 303,
+      "title": "默认配置下私网对端仍应使用连接地址",
+      "severity": "high",
+      "diff": "diff --git a/context.go b/context.go\nindex 07b24e0..c633852 100644\n--- a/context.go\n+++ b/context.go\n@@ -301,5 +301,5 @@ func (c *context) RealIP() string {\n \t}\n \t// Forwarding headers are client-controlled unless a trusted proxy extractor is configured.\n-\treturn extractIP(c.request)\n+\treturn ExtractIPFromRealIPHeader()(c.request)\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会隐式启用信任私网地址的请求头提取器，改变默认客户端身份和限流分组。现有测试片段只验证信任范围，未断言默认 RealIP 在私网连接上的返回值。",
+        "trigger": "未配置 IPExtractor，RemoteAddr 为 10.0.0.8:4321，X-Real-IP 为 203.0.113.7。",
+        "missing_test": "使用 echo.New() 创建上下文，设置上述地址和请求头，断言 RealIP() 返回 10.0.0.8。再更换请求头值，断言结果保持不变。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/client_ip_security_test.go b/client_ip_security_test.go\nindex e11eb09..1c84b4f 100644\n--- a/client_ip_security_test.go\n+++ b/client_ip_security_test.go\n@@ -18,4 +18,5 @@ func TestContextRealIPIgnoresUntrustedHeaders(t *testing.T) {\n \t}{\n \t\t{\"198.51.100.10:1234\", \"198.51.100.10\"},\n+\t\t{\"10.0.0.8:4321\", \"10.0.0.8\"},\n \t\t{\"[2001:db8::10]:1234\", \"2001:db8::10\"},\n \t\t{\"198.51.100.10\", \"198.51.100.10\"},\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/proxy.go",
+      "line": 396,
+      "title": "ReverseProxy 清理逐跳请求头后应恢复客户端地址",
+      "severity": "high",
+      "diff": "diff --git a/middleware/proxy.go b/middleware/proxy.go\nindex 5631f99..f128894 100644\n--- a/middleware/proxy.go\n+++ b/middleware/proxy.go\n@@ -394,5 +394,5 @@ func proxyHTTP(tgt *ProxyTarget, c echo.Context, config ProxyConfig, clientIP st\n \t// Restore the derived identity at the transport boundary so a client cannot\n \t// suppress it with Connection: X-Real-IP, including on WebSocket upgrades.\n-\tproxy.Transport = proxyClientIPTransport{transport: transport, clientIP: clientIP}\n+\tproxy.Transport = transport\n \tproxy.ModifyResponse = func(response *http.Response) error {\n \t\tif config.ModifyResponse != nil {\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: s6w0000gn/T/siever-3454945703/tree/middleware/proxy.go:332\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/echo.go:701\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/client_ip_security_test.go:85\n                \tError:      \tNot equal: \n                \t            \texpected: []string{\"198.51.100.10\"}\n                \t            \tactual  : []string(nil)\n                \t            \t\n                \t            \tDiff:\n                \t            \t--- Expected\n                \t            \t+++ Actual\n                \t            \t@@ -1,4 +1,2 @@\n                \t            \t-([]string) (len=1) {\n                \t            \t- (string) (len=13) \"198.51.100.10\"\n                \t            \t-}\n                \t            \t+([]string) \u003cnil\u003e\n                \t            \t \n                \tTest:       \tTestClientIPSecurity/real_IP_trusted_proxy/upstream_header\n    --- FAIL: TestClientIPSecurity/custom_extractor (0.00s)\n        --- FAIL: TestClientIPSecurity/custom_extractor/upstream_header (0.00s)\n            client_ip_security_test.go:79: \n                \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/client_ip_security_test.go:79\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/client_ip_security_test.go:22\n                \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/net/http/httputil/reverseproxy.go:564\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/proxy.go:416\n                \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/net/http/server.go:2286\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/proxy.go:332\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/echo.go:701\n                \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/client_ip_security_test.go:85\n                \tError:      \tNot equal: \n                \t            \texpected: []string{\"custom-client\"}\n                \t            \tactual  : []string(nil)\n                \t            \t\n                \t            \tDiff:\n                \t            \t--- Expected\n                \t            \t+++ Actual\n                \t            \t@@ -1,4 +1,2 @@\n                \t            \t-([]string) (len=1) {\n                \t            \t- (string) (len=13) \"custom-client\"\n                \t            \t-}\n                \t            \t+([]string) \u003cnil\u003e\n                \t            \t \n                \tTest:       \tTestClientIPSecurity/custom_extractor/upstream_header\n--- FAIL: TestProxyClientIPSurvivesConnectionHeader (0.00s)\n    client_ip_security_test.go:111: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3454945703/tree/middleware/client_ip_security_test.go:111\n        \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/net/http/server.go:2286\n        \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/net/http/server.go:3311\n        \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/net/http/server.go:2073\n        \t            \t\t\t\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/runtime/asm_arm64.s:1447\n        \tError:      \tNot equal: \n        \t            \texpected: []string{\"198.51.100.10\"}\n        \t            \tactual  : []string(nil)\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1,4 +1,2 @@\n        \t            \t-([]string) (len=1) {\n        \t            \t- (string) (len=13) \"198.51.100.10\"\n        \t            \t-}\n        \t            \t+([]string) \u003cnil\u003e\n        \t            \t \n        \tTest:       \tTestProxyClientIPSurvivesConnectionHeader\nFAIL\nFAIL\tgithub.com/labstack/echo/v4/middleware\t2.276s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异保留了代理入口处的请求头设置，但移除了传输前的恢复步骤。ReverseProxy 清理逐跳请求头后，上游可能收不到 X-Real-IP。现有代理测试仅检查响应内容和目标选择。",
+        "trigger": "普通 HTTP 代理请求携带 Connection: X-Real-IP，连接对端地址为 192.0.2.10:4567。",
+        "missing_test": "通过 Proxy 向 httptest 上游发送该请求，在上游记录 Header.Values(\"X-Real-IP\")，断言请求成功且该字段恰好包含一个值 192.0.2.10。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/proxy.go",
+      "line": 332,
+      "title": "负载均衡器替换请求后应保留首次提取的客户端身份",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/proxy.go b/middleware/proxy.go\nindex 5631f99..2e61193 100644\n--- a/middleware/proxy.go\n+++ b/middleware/proxy.go\n@@ -330,5 +330,5 @@ func ProxyWithConfig(config ProxyConfig) echo.MiddlewareFunc {\n \n \t\t\t\t// ReverseProxy validates upgrades and closes both sides when a tunnel ends.\n-\t\t\t\tproxyHTTP(tgt, c, config, clientIP).ServeHTTP(res, req)\n+\t\t\t\tproxyHTTP(tgt, c, config, c.RealIP()).ServeHTTP(res, req)\n \n \t\t\t\terr, hasError := c.Get(\"_error\").(error)\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: ok  \tgithub.com/labstack/echo/v4\t1.068s\n--- FAIL: TestProxyClientIPSurvivesConnectionHeader (0.00s)\n    client_ip_security_test.go:133: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2518657522/tree/middleware/client_ip_security_test.go:133\n        \tError:      \tNot equal: \n        \t            \texpected: 1\n        \t            \tactual  : 2\n        \tTest:       \tTestProxyClientIPSurvivesConnectionHeader\nFAIL\nFAIL\tgithub.com/labstack/echo/v4/middleware\t2.646s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会在选择目标后重新计算客户端地址。如果负载均衡器通过 SetRequest 替换请求并修改提取器依赖的字段，上游获得的身份就会改变。现有 TargetProvider 测试没有替换请求或验证身份。",
+        "trigger": "自定义 IPExtractor 从 X-Client-IP 读取地址，负载均衡器克隆请求并删除该字段后调用 c.SetRequest。",
+        "missing_test": "配置读取 X-Client-IP 的提取器并记录调用次数，让负载均衡器替换请求，同时保留其他请求头。断言上游 X-Real-IP 等于替换前提取的地址，且提取器仅调用一次。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/proxy.go",
+      "line": 426,
+      "title": "传输层设置客户端地址时应隔离原请求头",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/proxy.go b/middleware/proxy.go\nindex 5631f99..c72621c 100644\n--- a/middleware/proxy.go\n+++ b/middleware/proxy.go\n@@ -424,5 +424,5 @@ type proxyClientIPTransport struct {\n \n func (t proxyClientIPTransport) RoundTrip(req *http.Request) (*http.Response, error) {\n-\treq = req.Clone(req.Context())\n+\treq = req.WithContext(req.Context())\n \treq.Header.Set(echo.HeaderXRealIP, t.clientIP)\n \treturn t.transport.RoundTrip(req)\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "WithContext 只浅拷贝请求，后续 Header.Set 会修改调用方共享的 Header，违反 RoundTripper 对请求的只读约定。现有测试没有检查传输前后的原始请求状态。",
+        "trigger": "直接调用 proxyClientIPTransport.RoundTrip，传入已有 X-Real-IP 值的请求，包装器使用另一个客户端地址。",
+        "missing_test": "使用记录请求头的假 RoundTripper，调用前保存原请求头的深拷贝。断言底层传输收到包装器指定的地址，同时原请求的 Header 与调用前完全一致。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/client_ip_security_test.go b/middleware/client_ip_security_test.go\nindex 35f2bcf..b50e5fe 100644\n--- a/middleware/client_ip_security_test.go\n+++ b/middleware/client_ip_security_test.go\n@@ -133,2 +133,21 @@ func TestProxyClientIPSurvivesConnectionHeader(t *testing.T) {\n \tassert.Equal(t, 1, calls)\n }\n+\n+func TestProxyClientIPTransportPreservesRequestHeaders(t *testing.T) {\n+\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n+\treq.Header.Set(echo.HeaderXRealIP, \"203.0.113.1\")\n+\toriginal := req.Header.Clone()\n+\tvar received string\n+\ttransport := proxyClientIPTransport{\n+\t\tclientIP: \"198.51.100.10\",\n+\t\ttransport: clientIPTransport(func(r *http.Request) (*http.Response, error) {\n+\t\t\treceived = r.Header.Get(echo.HeaderXRealIP)\n+\t\t\treturn \u0026http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil\n+\t\t}),\n+\t}\n+\n+\t_, err := transport.RoundTrip(req)\n+\tassert.NoError(t, err)\n+\tassert.Equal(t, transport.clientIP, received)\n+\tassert.Equal(t, original, req.Header)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

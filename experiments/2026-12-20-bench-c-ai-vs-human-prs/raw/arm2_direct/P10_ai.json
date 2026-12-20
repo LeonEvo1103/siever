@@ -1,0 +1,29 @@
+{
+  "mode": "direct",
+  "pr_id": "P10_ai",
+  "repo": "github/github-mcp-server",
+  "number": 2159,
+  "group": "ai",
+  "base": "74507a00ab562d261dc7feb58aa6cf57277360a3",
+  "head": "61a34c14547169d8f8aacf30ca70dc4377e261e9",
+  "prod_files": [
+    "pkg/github/server.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 7933,
+  "prove_ms": 0,
+  "total_ms": 8258,
+  "discovery_usage": {
+    "input_tokens": 19049,
+    "output_tokens": 27
+  },
+  "results": null
+}

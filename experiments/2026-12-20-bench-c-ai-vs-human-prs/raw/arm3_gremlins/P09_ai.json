@@ -1,0 +1,26 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P09_ai",
+  "repo": "github/github-mcp-server",
+  "number": 3355,
+  "group": "ai",
+  "base": "85b0399bf214f24f5028d9cedecdd020f646c822",
+  "head": "38cb0c445dd90d5151001aca07bd33f68017e484",
+  "prod_files": [
+    "pkg/github/pullrequests.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 39198,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 40304,
+  "results": null
+}

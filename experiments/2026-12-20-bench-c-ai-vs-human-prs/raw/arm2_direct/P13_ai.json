@@ -1,0 +1,126 @@
+{
+  "mode": "direct",
+  "pr_id": "P13_ai",
+  "repo": "labstack/echo",
+  "number": 3023,
+  "group": "ai",
+  "base": "78c3d9543be665b4bb9ed5ece3ac829108e3efa5",
+  "head": "cc07fa957464a7c288859083b3008ca970c68a6e",
+  "prod_files": [
+    "json.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 4,
+  "discovery_ms": 70253,
+  "prove_ms": 106404,
+  "total_ms": 177072,
+  "discovery_usage": {
+    "input_tokens": 21575,
+    "output_tokens": 2399
+  },
+  "prove_usage": {
+    "input_tokens": 86542,
+    "output_tokens": 1065
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "json.go",
+      "line": 56,
+      "title": "读取到完整 JSON 后发生的请求体读取错误可能被忽略",
+      "severity": "high",
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..8efd2c8 100644\n--- a/json.go\n+++ b/json.go\n@@ -54,5 +54,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t\t}\n \t}()\n-\tif _, err := buf.ReadFrom(c.Request().Body); err != nil {\n+\tif n, err := buf.ReadFrom(c.Request().Body); err != nil \u0026\u0026 n == 0 {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "ReadFrom 可以同时返回已读取的字节数和非 EOF 错误。变异后，只要已经读取部分数据，就会继续反序列化。如果已读取的前缀恰好是合法 JSON，请求体超限等错误就会被忽略。所提供的测试未展示这一组合场景。",
+        "trigger": "使用 http.MaxBytesReader 将读取上限设置为合法 JSON 对象的字节长度，并在该对象后追加额外数据。",
+        "missing_test": "构造受 http.MaxBytesReader 限制的请求体，使限制内的内容恰好是完整的 userJSON。断言 Deserialize 返回 HTTP 400，errors.As 能提取 *http.MaxBytesError，且预先赋值的目标对象保持不变。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..3ef8460 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -214,3 +214,16 @@ func TestDefaultJSONCodec_Decode_BodyReadError(t *testing.T) {\n \t\tassert.Equal(t, http.StatusBadRequest, err.(*HTTPError).Code)\n \t}\n+\n+\treq = httptest.NewRequest(http.MethodPost, \"/\", strings.NewReader(userJSON+\"x\"))\n+\trec := httptest.NewRecorder()\n+\treq.Body = http.MaxBytesReader(rec, req.Body, int64(len(userJSON)))\n+\tc = e.NewContext(req, rec)\n+\tu = user{ID: 42, Name: \"unchanged\"}\n+\terr = DefaultJSONSerializer{}.Deserialize(c, \u0026u)\n+\tif assert.IsType(t, \u0026HTTPError{}, err) {\n+\t\tassert.Equal(t, http.StatusBadRequest, err.(*HTTPError).Code)\n+\t}\n+\tvar limitErr *http.MaxBytesError\n+\tassert.True(t, errors.As(err, \u0026limitErr))\n+\tassert.Equal(t, user{ID: 42, Name: \"unchanged\"}, u)\n }\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "json.go",
+      "line": 52,
+      "title": "请求体长度未超限但底层容量超限的缓冲区被回收",
+      "severity": "medium",
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..1f96a31 100644\n--- a/json.go\n+++ b/json.go\n@@ -50,5 +50,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \tdefer func() {\n \t\t// Do not return oversized buffers to the pool — they would pin memory.\n-\t\tif buf.Cap() \u003c= maxPooledJSONBuf {\n+\t\tif buf.Len() \u003c= maxPooledJSONBuf {\n \t\t\tjsonBufPool.Put(buf)\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "bytes.Buffer.ReadFrom 会为后续读取预留空间，因此缓冲区容量可能超过 64 KiB，即使实际请求体长度仍在阈值内。按长度判断会让超大底层数组留在池中，破坏本次改动明确规定的内存保留上限。普通复用测试和长度明显超过阈值的测试均无法区分这两种判断。",
+        "trigger": "通过 strings.NewReader 读取总长度恰好为 65536 字节的合法 JSON，使 ReadFrom 在探测 EOF 时扩容。",
+        "missing_test": "在包内串行测试中构造恰好 64 KiB 的合法 JSON，确认相同读取方式产生的缓冲区容量超过阈值。反序列化成功后从 jsonBufPool 获取缓冲区，断言容量不超过 maxPooledJSONBuf。限制为单个 P 并重复多次，降低 sync.Pool 丢弃对象导致的漏检概率。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..18b5a49 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -187,4 +187,14 @@ func TestDefaultJSONCodec_Decode_LargeBodyThenNormal(t *testing.T) {\n \tassert.Equal(t, user{ID: 1, Name: bigName}, big)\n \n+\t// Reading exactly the limit grows the buffer again to detect EOF.\n+\tbody := userJSON + strings.Repeat(\" \", maxPooledJSONBuf-len(userJSON))\n+\tfor i := 0; i \u003c 16; i++ {\n+\t\tvar boundary user\n+\t\tassert.NoError(t, deserializeJSON(e, body, \u0026boundary))\n+\t\tif capacity := jsonBufPool.Get().(interface{ Cap() int }).Cap(); capacity \u003e maxPooledJSONBuf {\n+\t\t\tt.Fatalf(\"pooled buffer capacity %d exceeds limit %d\", capacity, maxPooledJSONBuf)\n+\t\t}\n+\t}\n+\n \tvar small user\n \terr = deserializeJSON(e, userJSON, \u0026small)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "json.go",
+      "line": 59,
+      "title": "顶层 null 无法清空调用方已有的 map",
+      "severity": "medium",
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..6b112df 100644\n--- a/json.go\n+++ b/json.go\n@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n-\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {\n+\tif err := json.Unmarshal(buf.Bytes(), \u0026target); err != nil {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "对接口变量再次取地址时，普通 JSON 对象仍可能正确写入接口持有的指针，因此已有结构体成功用例能够通过。但解码顶层 null 时可能只清空局部接口变量，导致调用方保留旧数据。",
+        "trigger": "目标为已包含数据的 map[string]int 的指针，请求体为 null。",
+        "missing_test": "初始化 m := map[string]int{\"old\": 1}，调用 deserializeJSON(e, \"null\", \u0026m)，断言没有错误且 m 为 nil。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..1f54e65 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -91,4 +91,8 @@ func TestDefaultJSONCodec_Decode(t *testing.T) {\n \t}\n \n+\tm := map[string]int{\"old\": 1}\n+\tassert.NoError(t, deserializeJSON(e, \"null\", \u0026m))\n+\tassert.Nil(t, m)\n+\n \tvar userUnmarshalSyntaxError = user{}\n \treq = httptest.NewRequest(http.MethodPost, \"/\", strings.NewReader(invalidContent))\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "json.go",
+      "line": 59,
+      "title": "错误接受 JSON 规范之外的尾随空白字符",
+      "severity": "medium",
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..ed4e1dc 100644\n--- a/json.go\n+++ b/json.go\n@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n-\tif err := json.Unmarshal(buf.Bytes(), target); err != nil {\n+\tif err := json.Unmarshal(bytes.TrimSpace(buf.Bytes()), target); err != nil {\n \t\treturn ErrBadRequest.Wrap(err)\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "bytes.TrimSpace 会移除比 JSON 语法允许范围更广的空白字符，使原本非法的请求体通过校验。现有尾随数据测试覆盖了第二个对象、普通垃圾文本和逗号，这些内容均不会被 TrimSpace 移除。",
+        "trigger": "在合法 JSON 对象末尾追加垂直制表符 U+000B 或不换行空格 U+00A0。",
+        "missing_test": "增加表驱动测试，分别对 userJSON 追加 \"\\v\" 和 \"\\u00a0\"，断言返回 HTTP 400。同时验证追加合法 JSON 空白字符 \" \\t\\r\\n\" 时仍能成功解码。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..5501c85 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -118,5 +118,11 @@ func TestDefaultJSONCodec_Decode(t *testing.T) {\n func TestDefaultJSONCodec_Decode_RejectsTrailingData(t *testing.T) {\n \te := New()\n+\tvar decoded user\n+\tassert.NoError(t, deserializeJSON(e, userJSON+\" \\t\\r\\n\", \u0026decoded))\n+\tassert.Equal(t, user{ID: 1, Name: \"Jon Snow\"}, decoded)\n+\n \tfor _, body := range []string{\n+\t\tuserJSON + \"\\v\",\n+\t\tuserJSON + \"\\u00a0\",\n \t\tuserJSON + `{\"id\":2,\"name\":\"second\"}`, // a second JSON object\n \t\tuserJSON + ` trailing garbage`,        // trailing non-JSON\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

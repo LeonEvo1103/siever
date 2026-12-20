@@ -1,0 +1,114 @@
+{
+  "mode": "direct",
+  "pr_id": "P06_human",
+  "repo": "gofiber/fiber",
+  "number": 5071,
+  "group": "human",
+  "base": "6a2f583feb5432e703382733123b32b6007c13da",
+  "head": "890a6d484e26fd28f08ff3f3fd564bc98f9a440d",
+  "prod_files": [
+    "middleware/openapi/schema.go"
+  ],
+  "test_cmd": "go test ./middleware/openapi",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 2,
+  "proven_count": 2,
+  "discovery_ms": 64090,
+  "prove_ms": 87471,
+  "total_ms": 152055,
+  "discovery_usage": {
+    "input_tokens": 23848,
+    "output_tokens": 2455
+  },
+  "prove_usage": {
+    "input_tokens": 57244,
+    "output_tokens": 574
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "middleware/openapi/schema.go",
+      "line": 704,
+      "title": "带 JSON string 标签的浮点查询参数可能丢失数值约束",
+      "severity": "high",
+      "diff": "diff --git a/middleware/openapi/schema.go b/middleware/openapi/schema.go\nindex 859f5bba..5c245049 100644\n--- a/middleware/openapi/schema.go\n+++ b/middleware/openapi/schema.go\n@@ -702,5 +702,5 @@ func applyValidateTag(field *reflect.StructField, schema map[string]any) bool {\n \trules.top = true\n \t// Only a JSON body quotes the number; a parameter schema keeps its numeric type.\n-\trules.numeric = quotedNumber(field) \u0026\u0026 schema[schemaKeyType] == schemaTypeString\n+\trules.numeric = quotedNumber(field) \u0026\u0026 schema[schemaKeyType] != schemaTypeInteger\n \trequired := false\n \tinKeys := false\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异后，浮点参数的 number 类型也会被视为带引号的数字，导致 bound 跳过数值上下限。所提供的测试展示了带引号的浮点字段，但没有验证同一字段在参数 schema 中的校验约束。",
+        "trigger": "float64 字段同时带有 json:\"price,string\" 和 validate:\"min=1,max=100\"，参数 schema 的 type 为 number。",
+        "missing_test": "通过反射取得该字段，对 type 为 number 的 schema 调用 applyValidateTag，断言 minimum 为 1、maximum 为 100。再对 type 为 string 的正文 schema 调用同一函数，断言没有生成长度或数值上下限。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/openapi/schema_test.go b/middleware/openapi/schema_test.go\nindex 18bedc8a..a117fdef 100644\n--- a/middleware/openapi/schema_test.go\n+++ b/middleware/openapi/schema_test.go\n@@ -1691,2 +1691,18 @@ func Test_OpenAPI_HeaderInAnyCaseDocumentsTheFieldTheBinderFills(t *testing.T) {\n \trequire.Equal(t, tenantTwice{}, twice, \"two embedded structs promote x-tenant: the binder fills neither\")\n }\n+\n+func Test_applyValidateTag_QuotedFloatBounds(t *testing.T) {\n+\tt.Parallel()\n+\tfield := reflect.TypeOf(struct {\n+\t\tPrice float64 `json:\"price,string\" validate:\"min=1,max=100\"`\n+\t}{}).Field(0)\n+\n+\tparam := rfM{\"type\": \"number\"}\n+\tapplyValidateTag(\u0026field, param)\n+\trequire.EqualValues(t, 1.0, param[\"minimum\"])\n+\trequire.EqualValues(t, 100.0, param[\"maximum\"])\n+\n+\tbody := rfM{\"type\": \"string\"}\n+\tapplyValidateTag(\u0026field, body)\n+\trequire.Equal(t, rfM{\"type\": \"string\"}, body)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/openapi/schema.go",
+      "line": 764,
+      "title": "固定长度数组执行 dive 时可能丢失元素的指针语义",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/openapi/schema.go b/middleware/openapi/schema.go\nindex 859f5bba..39a50944 100644\n--- a/middleware/openapi/schema.go\n+++ b/middleware/openapi/schema.go\n@@ -762,5 +762,5 @@ func (t validateTarget) dive() validateTarget {\n \tif t.typ != nil {\n \t\tswitch typ := derefType(t.typ); typ.Kind() {\n-\t\tcase reflect.Slice, reflect.Array, reflect.Map:\n+\t\tcase reflect.Slice, reflect.Map:\n \t\t\tnext = newValidateTarget(nil, typ.Elem())\n \t\tdefault:\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "遗漏 reflect.Array 后，仍能取得 items schema，但元素的 pointer 标记会丢失。此时 omitempty 会错误地跳过非空指针所指向字符串的最小长度校验。现有数组字段示例没有覆盖这种组合。",
+        "trigger": "字段类型为 [2]*string，校验标签为 validate:\"dive,omitempty,min=3\"。",
+        "missing_test": "调用 SchemaOf 生成该字段的 schema，断言 items.minLength 为 3。增加 [2]string 使用相同标签作为对照，断言其 items 不包含 minLength。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/openapi/schema_test.go b/middleware/openapi/schema_test.go\nindex 18bedc8a..c1ccd2a7 100644\n--- a/middleware/openapi/schema_test.go\n+++ b/middleware/openapi/schema_test.go\n@@ -365,4 +365,11 @@ type validateStructure struct {\n func Test_SchemaOf_ValidateStructure(t *testing.T) {\n \tt.Parallel()\n+\tprops := requireProps(t, SchemaOf(struct {\n+\t\tPointers [2]*string `json:\"pointers\" validate:\"dive,omitempty,min=3\"`\n+\t\tValues   [2]string  `json:\"values\" validate:\"dive,omitempty,min=3\"`\n+\t}{}))\n+\trequire.Equal(t, int64(3), requireMap(t, requireProp(t, props, \"pointers\")[\"items\"])[\"minLength\"])\n+\trequire.NotContains(t, requireMap(t, requireProp(t, props, \"values\")[\"items\"]), \"minLength\")\n+\n \tschema := SchemaOf(validateStructure{})\n \tstr := rfM{\"type\": \"string\"}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/openapi/schema.go",
+      "line": 906,
+      "title": "嵌套的自定义字节切片可能被错误限制序列化文本长度",
+      "severity": "high",
+      "diff": "diff --git a/middleware/openapi/schema.go b/middleware/openapi/schema.go\nindex 859f5bba..33d99cb0 100644\n--- a/middleware/openapi/schema.go\n+++ b/middleware/openapi/schema.go\n@@ -904,5 +904,5 @@ func (t *validateTarget) bound(value string, side boundSide) {\n \t\t\tsetBound(t.schema, strconv.FormatInt(encodedLength(n), 10), side)\n \t\t}\n-\tcase t.bytes:\n+\tcase t.bytes \u0026\u0026 t.top:\n \t\t// The validator counts the bytes of a slice that marshals itself, its text can be any length.\n \tdefault:\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText (0.00s)\n    schema_test.go:1104: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2308683735/tree/middleware/openapi/schema_test.go:1104\n        \tError:      \tNot equal: \n        \t            \texpected: map[string]interface {}{\"eq\":map[string]interface {}{\"type\":\"string\"}, \"eq_in\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"type\":\"array\"}, \"gt\":map[string]interface {}{\"type\":\"string\"}, \"ip\":map[string]interface {}{\"type\":\"string\"}, \"ne\":map[string]interface {}{\"type\":\"string\"}, \"text\":map[string]interface {}{\"type\":\"string\"}, \"texts\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"type\":\"array\"}}\n        \t            \tactual  : map[string]interface {}{\"eq\":map[string]interface {}{\"type\":\"string\"}, \"eq_in\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"type\":\"array\"}, \"gt\":map[string]interface {}{\"type\":\"string\"}, \"ip\":map[string]interface {}{\"type\":\"string\"}, \"ne\":map[string]interface {}{\"type\":\"string\"}, \"text\":map[string]interface {}{\"type\":\"string\"}, \"texts\":map[string]interface {}{\"items\":map[string]interface {}{\"minLength\":3, \"type\":\"string\"}, \"type\":\"array\"}}\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -23,3 +23,4 @@\n        \t            \t  (string) (len=5) \"texts\": (map[string]interface {}) (len=2) {\n        \t            \t-  (string) (len=5) \"items\": (map[string]interface {}) (len=1) {\n        \t            \t+  (string) (len=5) \"items\": (map[string]interface {}) (len=2) {\n        \t            \t+   (string) (len=9) \"minLength\": (int64) 3,\n        \t            \t    (string) (len=4) \"type\": (string) (len=6) \"string\"\n        \tTest:       \tTest_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/openapi\t0.449s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异后，dive 进入的自定义字节切片会落入默认分支，将原始字节数直接作为文本长度限制。对于使用十六进制编码的类型，这会使生成的 OpenAPI 文档排除实际合法的值。所提供的测试没有覆盖嵌套自定义字节切片的长度约束。",
+        "trigger": "定义实现 MarshalText 的命名字节切片类型 HexBytes，将其用于 map[string]HexBytes 字段，并设置 validate:\"dive,max=4\"。四个字节可以序列化为八个十六进制字符。",
+        "missing_test": "生成该字段的 schema，断言 additionalProperties 的 type 为 string，且不存在 maxLength。增加普通 map[string][]byte 作为对照，断言相同规则生成的 maxLength 为 8。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/openapi/schema.go",
+      "line": 811,
+      "title": "带引号的数字可能被错误生成为字符串枚举",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/openapi/schema.go b/middleware/openapi/schema.go\nindex 859f5bba..9857f4fe 100644\n--- a/middleware/openapi/schema.go\n+++ b/middleware/openapi/schema.go\n@@ -809,5 +809,5 @@ func (t *validateTarget) apply(key, value string) {\n \t\tt.bound(value, upperBound)\n \tcase ruleOneOf:\n-\t\tif !t.comparedAsJSON() {\n+\t\tif t.bytes {\n \t\t\treturn\n \t\t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: interface {}{\"enum\":[]interface {}{3}, \"type\":\"integer\"}, \"not_zero\":map[string]interface {}{\"not\":map[string]interface {}{\"enum\":[]interface {}{0}}, \"type\":\"integer\"}, \"opt_ascii\":map[string]interface {}{\"pattern\":\"^[\\\\x00-\\\\x7F]*$\", \"type\":\"string\"}, \"opt_port\":map[string]interface {}{\"type\":\"integer\"}, \"optional\":map[string]interface {}{\"type\":\"string\"}, \"people\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"type\":\"array\"}, \"phone\":map[string]interface {}{\"pattern\":\"^\\\\+?[1-9]\\\\d{7,14}$\", \"type\":\"string\"}, \"port\":map[string]interface {}{\"maximum\":65535, \"minimum\":1, \"type\":\"integer\"}, \"quoted\":map[string]interface {}{\"type\":\"string\"}, \"quoted_in\":map[string]interface {}{\"type\":\"string\"}, \"quoted_ne\":map[string]interface {}{\"type\":\"string\"}, \"raw\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"raw_ne\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"raw_oneof\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"text\":map[string]interface {}{\"pattern\":\"^[\\\\x00-\\\\x7F]*$\", \"type\":\"string\"}, \"token\":map[string]interface {}{\"pattern\":\"^[A-Za-z0-9-_]+\\\\.[A-Za-z0-9-_]+\\\\.[A-Za-z0-9-_]*$\", \"type\":\"string\"}, \"word\":map[string]interface {}{\"pattern\":\"^[a-zA-Z]+$\", \"type\":\"string\"}}\n        \t            \tactual  : map[string]interface {}{\"banned\":map[string]interface {}{\"not\":map[string]interface {}{\"enum\":[]interface {}{\"root\"}}, \"type\":\"string\"}, \"code\":map[string]interface {}{\"pattern\":\"^[-+]?[0-9]+(?:\\\\.[0-9]+)?$\", \"type\":\"string\"}, \"flag\":map[string]interface {}{\"enum\":[]interface {}{true}, \"type\":\"boolean\"}, \"handle\":map[string]interface {}{\"pattern\":\"^[a-zA-Z0-9]+$\", \"type\":\"string\"}, \"hex\":map[string]interface {}{\"pattern\":\"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$\", \"type\":\"string\"}, \"kind\":map[string]interface {}{\"enum\":[]interface {}{\"a.b\"}, \"type\":\"string\"}, \"labels\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"maxItems\":2, \"minItems\":2, \"type\":\"array\", \"uniqueItems\":true}, \"level\":map[string]interface {}{\"enum\":[]interface {}{3}, \"type\":\"integer\"}, \"not_zero\":map[string]interface {}{\"not\":map[string]interface {}{\"enum\":[]interface {}{0}}, \"type\":\"integer\"}, \"opt_ascii\":map[string]interface {}{\"pattern\":\"^[\\\\x00-\\\\x7F]*$\", \"type\":\"string\"}, \"opt_port\":map[string]interface {}{\"type\":\"integer\"}, \"optional\":map[string]interface {}{\"type\":\"string\"}, \"people\":map[string]interface {}{\"items\":map[string]interface {}{\"type\":\"string\"}, \"type\":\"array\"}, \"phone\":map[string]interface {}{\"pattern\":\"^\\\\+?[1-9]\\\\d{7,14}$\", \"type\":\"string\"}, \"port\":map[string]interface {}{\"maximum\":65535, \"minimum\":1, \"type\":\"integer\"}, \"quoted\":map[string]interface {}{\"type\":\"string\"}, \"quoted_in\":map[string]interface {}{\"enum\":[]interface {}{\"1\", \"2\"}, \"type\":\"string\"}, \"quoted_ne\":map[string]interface {}{\"type\":\"string\"}, \"raw\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"raw_ne\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"raw_oneof\":map[string]interface {}{\"format\":\"byte\", \"type\":\"string\"}, \"text\":map[string]interface {}{\"pattern\":\"^[\\\\x00-\\\\x7F]*$\", \"type\":\"string\"}, \"token\":map[string]interface {}{\"pattern\":\"^[A-Za-z0-9-_]+\\\\.[A-Za-z0-9-_]+\\\\.[A-Za-z0-9-_]*$\", \"type\":\"string\"}, \"word\":map[string]interface {}{\"pattern\":\"^[a-zA-Z]+$\", \"type\":\"string\"}}\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -84,3 +84,7 @@\n        \t            \t  },\n        \t            \t- (string) (len=9) \"quoted_in\": (map[string]interface {}) (len=1) {\n        \t            \t+ (string) (len=9) \"quoted_in\": (map[string]interface {}) (len=2) {\n        \t            \t+  (string) (len=4) \"enum\": ([]interface {}) (len=2) {\n        \t            \t+   (string) (len=1) \"1\",\n        \t            \t+   (string) (len=1) \"2\"\n        \t            \t+  },\n        \t            \t   (string) (len=4) \"type\": (string) (len=6) \"string\"\n        \tTest:       \tTest_OpenAPI_MoreValidateRules\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/openapi\t0.411s\nFAIL",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异后，oneof 只排除字节切片，带引号的数字会生成字符串 enum。校验器按数值比较，而字符串枚举会区分数值相同但文本形式不同的输入。所提供的测试没有验证 validate 标签中的 oneof 与 JSON 数字字符串编码的组合。",
+        "trigger": "float64 字段带有 json:\"rate,string\" 和 validate:\"oneof=1 2\"，JSON 输入使用字符串 \"1.0\"。",
+        "missing_test": "对该字段调用 SchemaOf，断言属性类型为 string 且不存在 enum。增加不带 JSON string 选项的 float64 字段作为对照，断言生成包含数值 1 和 2 的 enum。"
+      }
+    }
+  ]
+}

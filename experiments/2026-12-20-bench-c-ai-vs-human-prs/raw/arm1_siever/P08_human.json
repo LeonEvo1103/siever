@@ -1,0 +1,148 @@
+{
+  "head": "2696a098d623e199a81e11408cc9f7c9bef9da3c",
+  "base": "99f4873c9514213f8ecad1a69202c6ea4ff7d2d8",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 249,
+  "duration_ms": 114368,
+  "usage": {
+    "input_tokens": 127758,
+    "output_tokens": 2105
+  },
+  "filtered": true,
+  "files": [
+    "binder/form.go",
+    "binder/mapping.go"
+  ],
+  "test_cmd": "go test ./binder",
+  "build_cmd": "go test -run=^$ ./binder",
+  "baseline_ms": 1955,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 3,
+    "valid": 4,
+    "score": 25
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "binder/form.go",
+      "line_hint": 105,
+      "original": "\t\t\terr = data.bindAll(b.Name(), out, key, values, b.EnableSplitting, true)",
+      "mutated": "\t\t\terr = data.bindAll(b.Name(), out, key, values, b.EnableSplitting, false)",
+      "category": "key_normalization",
+      "severity": "high",
+      "title": "Disable bracket notation for multipart map destinations",
+      "explanation": "Multipart binding into maps stops normalizing bracketed field names. A field such as user[address] retains its literal key, causing applications expecting user.address to miss the submitted value.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/form_test.go b/binder/form_test.go\nindex 887bbf2f..d0e48a76 100644\n--- a/binder/form_test.go\n+++ b/binder/form_test.go\n@@ -180,4 +180,8 @@ func Test_FormBinder_BindMultipart(t *testing.T) {\n \trequireFile(t, user.Avatars[0], \"avatar1.txt\", \"avatar1\")\n \trequireFile(t, user.Avatars[1], \"avatar2.txt\", \"avatar2\")\n+\n+\tfields := make(map[string]string)\n+\trequire.NoError(t, b.Bind(req, &fields))\n+\trequire.Equal(t, \"post1\", fields[\"posts.0.title\"])\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 105,
+      "end_line": 105,
+      "outcome": "SURVIVED",
+      "duration_ms": 2206,
+      "diff": "diff --git a/binder/form.go b/binder/form.go\nindex 246bf2d8..158393b5 100644\n--- a/binder/form.go\n+++ b/binder/form.go\n@@ -103,5 +103,5 @@ func (b *FormBinding) bindMultipart(req *fasthttp.Request, out any) error {\n \t\t\terr = data.bindValues(b.Name(), out, key, values, b.EnableSplitting)\n \t\t} else {\n-\t\t\terr = data.bindAll(b.Name(), out, key, values, b.EnableSplitting, true)\n+\t\t\terr = data.bindAll(b.Name(), out, key, values, b.EnableSplitting, false)\n \t\t}\n \t\tif err != nil {\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "The patch disables bracket normalization for multipart map destinations. The original rewrites bracketed keys through bindKey, while the patch preserves their literal spelling.",
+        "trigger": "Bind a multipart field named \"user[name]\" with value \"john\" into a map[string]string.",
+        "missing_test": "Assert that Bind succeeds and the destination equals map[string]string{\"user.name\": \"john\"}. The patch retains \"user[name]\" instead."
+      }
+    },
+    {
+      "id": 3,
+      "file": "binder/mapping.go",
+      "line_hint": 1118,
+      "original": "\tif _, filed := d.values[key]; !filed && len(values) > 0 &&",
+      "mutated": "\tif len(values) > 0 &&",
+      "category": "state_management",
+      "severity": "high",
+      "title": "Overwrite previously collected values for normalized keys",
+      "explanation": "The fast path replaces existing values when different input names normalize to the same key. Submissions containing both tags and tags[] can lose an entire group of values, with the surviving group depending on map iteration order.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/binder_test.go b/binder/binder_test.go\nindex f95f59e5..29191eb3 100644\n--- a/binder/binder_test.go\n+++ b/binder/binder_test.go\n@@ -202,2 +202,15 @@ func Test_SetParserDecoder_AliasTagIgnored(t *testing.T) {\n \trequire.Equal(t, \"hello\", d.Greeting)\n }\n+\n+func Test_FormBinding_MultipartMergesBracketedKeys(t *testing.T) {\n+\tt.Parallel()\n+\treq := newMultipartRequestWith(t, func(mw *multipart.Writer) {\n+\t\trequire.NoError(t, mw.WriteField(\"tags\", \"red\"))\n+\t\trequire.NoError(t, mw.WriteField(\"tags[]\", \"blue\"))\n+\t})\n+\tvar out struct {\n+\t\tTags []string `form:\"tags\"`\n+\t}\n+\trequire.NoError(t, (&FormBinding{}).Bind(req, &out))\n+\trequire.ElementsMatch(t, []string{\"red\", \"blue\"}, out.Tags)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 1118,
+      "end_line": 1118,
+      "outcome": "SURVIVED",
+      "duration_ms": 2263,
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..bea0c070 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1116,5 +1116,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \t\treturn err\n \t}\n-\tif _, filed := d.values[key]; !filed && len(values) > 0 &&\n+\tif len(values) > 0 &&\n \t\t(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {\n \t\t// Clipped, so that a later append for the same key copies the slice.\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Removing the existing-key guard allows the fast path to overwrite previously filed values. Distinct multipart field names can normalize to the same key, so uniqueness in multipartForm.Value does not prevent this collision.",
+        "trigger": "Bind multipart fields \"tags\" with value \"red\" and \"tags[]\" with value \"blue\" into a struct containing Tags []string `form:\"tags\"`, with splitting disabled.",
+        "missing_test": "Assert that Bind succeeds and require.ElementsMatch(t, []string{\"red\", \"blue\"}, out.Tags). The patch retains only whichever field is processed last."
+      }
+    },
+    {
+      "id": 4,
+      "file": "binder/mapping.go",
+      "line_hint": 1131,
+      "original": "\treturn strings.IndexByte(s, ',') >= 0",
+      "mutated": "\treturn strings.IndexByte(s, ',') > 0",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Miss comma-separated values with a leading delimiter",
+      "explanation": "A comma at index zero is incorrectly treated as absent. When splitting is enabled and no other submitted value triggers splitting, bindValues stores a value such as ,red,blue as one string, producing incorrect slice contents.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/mapping_test.go b/binder/mapping_test.go\nindex 8bedd22f..f43eff88 100644\n--- a/binder/mapping_test.go\n+++ b/binder/mapping_test.go\n@@ -1394,2 +1394,12 @@ func Test_FormBinder_NestedElementBytes(t *testing.T) {\n \t})\n }\n+\n+func Test_BindData_BindValuesLeadingComma(t *testing.T) {\n+\tt.Parallel()\n+\tvar out struct {\n+\t\tTags []string `form:\"tags\"`\n+\t}\n+\tdata := &bindData{values: make(map[string][]string), mode: bindMap}\n+\trequire.NoError(t, data.bindValues(\"form\", &out, \"tags\", []string{\",red,blue\"}, true))\n+\trequire.Equal(t, []string{\"\", \"red\", \"blue\"}, data.values[\"tags\"])\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 1131,
+      "end_line": 1131,
+      "outcome": "SURVIVED",
+      "duration_ms": 2176,
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..8ee29446 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1129,5 +1129,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \n func hasComma(s string) bool {\n-\treturn strings.IndexByte(s, ',') >= 0\n+\treturn strings.IndexByte(s, ',') > 0\n }\n \n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "strings.IndexByte returns zero for a leading comma. The patched predicate misses that comma and allows bindValues to bypass splitting for a new key, preserving the entire string as one value.",
+        "trigger": "Bind a single multipart field \"tags\" with value \",red,blue\" into a struct containing Tags []string `form:\"tags\"`, with EnableSplitting set to true.",
+        "missing_test": "Call bindValues with a fresh bindMap destination, the form alias, the tagged struct pointer, key \"tags\", values []string{\",red,blue\"}, and splitting enabled. Assert no error and require.Equal(t, []string{\"\", \"red\", \"blue\"}, d.values[\"tags\"]). The patch stores []string{\",red,blue\"}."
+      }
+    },
+    {
+      "id": 2,
+      "file": "binder/mapping.go",
+      "line_hint": 1114,
+      "original": "\tkey, err := bindKey(key, true)\n\tif err != nil {\n\t\treturn err\n\t}",
+      "mutated": "\tkey, err := bindKey(key, true)\n\tif err != nil {\n\t\treturn nil\n\t}",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Silently discard malformed multipart field names",
+      "explanation": "When bracket normalization fails, bindValues reports success and skips the affected field. Multipart struct binding can consequently accept malformed submissions with missing field values.",
+      "line": 1116,
+      "end_line": 1116,
+      "outcome": "KILLED",
+      "duration_ms": 1787,
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..789bb217 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1114,5 +1114,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \tkey, err := bindKey(key, true)\n \tif err != nil {\n-\t\treturn err\n+\t\treturn nil\n \t}\n \tif _, filed := d.values[key]; !filed && len(values) > 0 &&\n",
+      "detail": "exit status 1\n--- FAIL: Test_Binders_ErrorPaths (0.00s)\n    --- FAIL: Test_Binders_ErrorPaths/multipart_binder_invalid_key (0.00s)\n        binder_test.go:78: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1339656754/tree/binder/binder_test.go:78\n            \tError:      \tAn error is expected but got nil.\n            \tTest:       \tTest_Binders_ErrorPaths/multipart_binder_invalid_key\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/binder\t0.430s\nFAIL"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "mode": "direct",
+  "pr_id": "P15_ai",
+  "repo": "d2lang/d2",
+  "number": 3492,
+  "group": "ai",
+  "base": "bd6a54e80ec7ca7b0c90ecb2d6dd6552c09d4c80",
+  "head": "fad28b7e58f72a41d28d083e5eb20e10772adcb9",
+  "prod_files": [
+    "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+    "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go"
+  ],
+  "test_cmd": "go test ./d2layouts/d2talalayout/internal/routing",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 114070,
+  "prove_ms": 37559,
+  "total_ms": 154447,
+  "discovery_usage": {
+    "input_tokens": 28914,
+    "output_tokens": 4000
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 290,
+      "title": "扩展后的端口区间仍不相交时必须保留折弯",
+      "severity": "high",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_channels.go b/d2layouts/d2talalayout/internal/routing/nested_channels.go\nindex 522d78b70..db5f4e472 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_channels.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_channels.go\n@@ -288,5 +288,5 @@ func allocateNestedTracks(g *layoutgraph.Graph, tracks []*nestedTrack, labels *n\n \t\tif lo \u003e hi \u0026\u0026 math.Abs(t.fromPort.Y-t.toPort.Y) \u003c fanMarkerPitch {\n \t\t\t// So small a bend looks like a mistake. Come nearer a corner instead.\n-\t\t\tlo, hi = max(t.fromReach[0], t.toReach[0]), min(t.fromReach[1], t.toReach[1])\n+\t\t\tlo, hi = min(t.fromReach[0], t.toReach[0]), min(t.fromReach[1], t.toReach[1])\n \t\t}\n \t\tif lo \u003c= hi {\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestNestedChannelsKeepOffCorners (0.00s)\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_8_px_from_a_corner,_not_with_a_tiny_bend/align=false (0.00s)\n        nested_channels_test.go:145: got (29.5, 60), (29.5, 160), want 2 points from x=30 to x=30\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_8_px_from_a_corner,_not_with_a_tiny_bend/align=true (0.00s)\n        nested_channels_test.go:145: got (29.5, 60), (29.5, 160), want 2 points from x=30 to x=30\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_a_third_along_a_short_side/align=false (0.00s)\n        nested_channels_test.go:145: got (29, 60), (29, 160), want 2 points from x=33 to x=33\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_a_third_along_a_short_side/align=true (0.00s)\n        nested_channels_test.go:145: got (29, 60), (29, 160), want 2 points from x=33 to x=33\n--- FAIL: TestNestedChannelsKeepPortsApart (0.00s)\n    --- FAIL: TestNestedChannelsKeepPortsApart/mirror=1 (0.00s)\n        nested_channels_test.go:175: got (19.333333333333332, 40), (19.333333333333332, 160)\n    --- FAIL: TestNestedChannelsKeepPortsApart/mirror=-1 (0.00s)\n        nested_channels_test.go:175: got (-27, 40), (-27, 160)\n--- FAIL: TestNestedChannelsKeepArrowheadsApart (0.00s)\n    nested_channels_test.go:198: connection 0: got , want it to bend and arrive at x=8\n    nested_channels_test.go:198: connection 1: got , want it to bend and arrive at x=24\n    nested_channels_test.go:198: connection 2: got , want it to bend and arrive at x=40\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2layouts/d2talalayout/internal/routing\t3.703s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "下界误用 min 会制造不存在的交集，使端口被移动到目标节点边界之外。现有路由测试中的端口偏移较大，无法覆盖小偏移下扩展区间仍然分离的情况。",
+        "trigger": "令 s=min(12.0, float64(fanMarkerPitch)/2)，两个单端口面的横向范围分别为 [0,s] 和 [s,2s]。默认端口距离小于一个 pitch，但扩展区间仍无交集。",
+        "missing_test": "构造单条 nestedTrack，关闭 alignPorts 并调用 allocateNestedTracks。断言两个端口分别保持在 s/2 和 3s/2，且均位于各自节点面内。变异后两个端口会错误地对齐到第一个面的扩展上界。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 248,
+      "title": "极短节点面应允许端口靠近角落以消除微小折弯",
+      "severity": "medium",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_channels.go b/d2layouts/d2talalayout/internal/routing/nested_channels.go\nindex 522d78b70..a31fa826b 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_channels.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_channels.go\n@@ -246,5 +246,5 @@ func allocateNestedTracks(g *layoutgraph.Graph, tracks []*nestedTrack, labels *n\n \t\t\t}\n \t\t\tcornerMargin := faceCornerMargin(span, nestedCornerInset)\n-\t\t\tnearMargin := faceCornerMargin(span, min(fanMarkerPitch/2, span/3))\n+\t\t\tnearMargin := faceCornerMargin(span, min(fanMarkerPitch/2, span/2))\n \t\t\tfor i, t := range group {\n \t\t\t\tt.sharedFace = t.sharedFace || len(group) \u003e 1\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestNestedChannelsKeepOffCorners (0.00s)\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_a_third_along_a_short_side/align=false (0.00s)\n        nested_channels_test.go:145: got (35, 60), (35, 160), want 2 points from x=33 to x=33\n    --- FAIL: TestNestedChannelsKeepOffCorners/runs_straight_a_third_along_a_short_side/align=true (0.00s)\n        nested_channels_test.go:145: got (35, 60), (35, 160), want 2 points from x=33 to x=33\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2layouts/d2talalayout/internal/routing\t2.830s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "将短面的近角余量从跨度的三分之一增大到二分之一，会使可移动区间退化为中心点，导致本可拉直的连线出现多余折弯。现有测试没有验证短面的近角放宽行为。",
+        "trigger": "令 s=min(12.0, float64(fanMarkerPitch)/2)，两个单端口面的横向范围分别为 [0,s] 和 [s/4,5s/4]。普通槽不相交，但按三分之一跨度计算的扩展槽存在交集。",
+        "missing_test": "关闭 alignPorts，调用 allocateNestedTracks，断言两个端口的横向坐标均为 5s/8，并分别满足至少 s/3 的近角余量。变异后两个端口会留在不同的中心线上。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 72,
+      "title": "拥挤的带箭头端口行必须保持完整箭头间距",
+      "severity": "high",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\nindex 024a5ccdd..084164658 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n@@ -70,5 +70,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {\n \t\t\t\t// do too. With less room than that, they also come nearer the corners.\n \t\t\t\tr.margin = fanMarkerPitch / 2\n-\t\t\t\tif !r.marked {\n+\t\t\t\tif r.marked {\n \t\t\t\t\tr.pitch = fanMarkerPitch / 2\n \t\t\t\t\tif room \u003c r.pitch {\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestNestedChannelsKeepArrowheadsApart (0.00s)\n    nested_channels_test.go:198: connection 0: got , want it to bend and arrive at x=8\n    nested_channels_test.go:198: connection 1: got , want it to bend and arrive at x=24\n    nested_channels_test.go:198: connection 2: got , want it to bend and arrive at x=40\n--- FAIL: TestNestedChannelsOnCrowdedSide (0.00s)\n    --- FAIL: TestNestedChannelsOnCrowdedSide/tails=false/align=true (0.00s)\n        nested_channels_test.go:244: connection 0: got (39, 40), (39, 90), (73, 90), (73, 160)\n        nested_channels_test.go:244: connection 1: got (123, 40), (123, 90), (89, 90), (89, 160)\n        nested_channels_test.go:248: first of the four leaves at x=305.2\n    --- FAIL: TestNestedChannelsOnCrowdedSide/tails=true/align=true (0.00s)\n        nested_channels_test.go:244: connection 0: got (73.66666666666667, 40), (73.66666666666667, 90), (39, 90), (39, 160)\n        nested_channels_test.go:244: connection 1: got (88.33333333333333, 40), (88.33333333333333, 90), (123, 90), (123, 160)\n        nested_channels_test.go:248: first of the four leaves at x=305.2\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2layouts/d2talalayout/internal/routing\t2.102s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "条件反转会将带箭头端口的最小间距减半，使对齐算法接受箭头过近的布局。现有双向箭头测试只检查路径形状和箭头属性，没有验证拥挤节点面上的箭头间距。",
+        "trigger": "令 P=fanMarkerPitch，两个带目标箭头的端口共享范围为 [0,2P] 的目标面。第一条边已在 P/2 处对齐并固定，第二条边的目标端口为 3P/2，源端口为 P，源面足够宽。",
+        "missing_test": "直接调用 alignNestedPorts，断言第一条边保持固定，第二条边两端对齐到 3P/2，且两个目标端口至少相距 P。变异后第二条边会对齐到 5P/4，间距仅为 3P/4。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 49,
+      "title": "宽裕节点面的二次对齐必须保留 12px 角落余量",
+      "severity": "medium",
+      "diff": "diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\nindex 024a5ccdd..e16f213b8 100644\n--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n+++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go\n@@ -47,5 +47,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {\n \t\t\trr := owners[n]\n \t\t\tif rr == nil {\n-\t\t\t\trr = \u0026row{span: faceHi - faceLo, pitch: fanMarkerPitch, margin: nestedCornerInset}\n+\t\t\t\trr = \u0026row{span: faceHi - faceLo, pitch: fanMarkerPitch, margin: nestedCornerInset / 2}\n \t\t\t\towners[n] = rr\n \t\t\t\trows = append(rows, rr)\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestNestedChannelsKeepOffCorners (0.00s)\n    --- FAIL: TestNestedChannelsKeepOffCorners/bends_between_the_middles/align=true (0.00s)\n        nested_channels_test.go:145: got (27, 60), (27, 160), want 4 points from x=19 to x=35\n--- FAIL: TestNestedChannelsKeepArrowheadsApart (0.00s)\n    nested_channels_test.go:198: connection 1: got (24, 40), (24, 160), want it to bend and arrive at x=24\nFAIL\nFAIL\tgithub.com/d2lang/d2/d2layouts/d2talalayout/internal/routing\t1.937s\nFAIL",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "默认余量减半会让二次对齐重新接受普通端口分配已经排除的近角直线，破坏宽裕节点面的角落留白。现有测试没有断言二次对齐时的角落距离。",
+        "trigger": "构造两个足够宽裕的单端口面，横向范围分别为 [0,80] 和 [60,140]，初始端口分别为 40 和 100。保留 12px 余量时合法区间相隔 4px，减半后可在 70 处对齐。",
+        "missing_test": "直接调用 alignNestedPorts，断言端口保持在 40 和 100，且连线没有被强制拉直。变异后两个端口均会移动到 70，距离各自最近的角落仅 10px。"
+      }
+    }
+  ]
+}

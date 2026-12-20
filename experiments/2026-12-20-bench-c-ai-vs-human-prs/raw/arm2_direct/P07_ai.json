@@ -1,0 +1,108 @@
+{
+  "mode": "direct",
+  "pr_id": "P07_ai",
+  "repo": "gofiber/fiber",
+  "number": 4893,
+  "group": "ai",
+  "base": "d93bfa25a0c4109e43866b614de62f1783165d45",
+  "head": "25baee23297308baf9cbf338ebbc438e6812eb39",
+  "prod_files": [
+    "middleware/csrf/csrf.go"
+  ],
+  "test_cmd": "go test ./middleware/csrf",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 1,
+  "proven_count": 1,
+  "discovery_ms": 37477,
+  "prove_ms": 68264,
+  "total_ms": 106136,
+  "discovery_usage": {
+    "input_tokens": 20541,
+    "output_tokens": 1183
+  },
+  "prove_usage": {
+    "input_tokens": 25357,
+    "output_tokens": 697
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "title": "会话模式下清除 CSRF Cookie 时丢失过期时间",
+      "severity": "high",
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..5acdc4c7 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -312,5 +312,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tSameSite: cfg.CookieSameSite,\n \t\t// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.\n-\t\tSessionOnly: cfg.CookieSessionOnly \u0026\u0026 token != \"\",\n+\t\tSessionOnly: cfg.CookieSessionOnly,\n \t\tExpires:     expires,\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: 2026/12/20 23:55:46.841806 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:55:46.841869 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:55:46.841875 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:46.841906 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:46.841915 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:46.841954 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:46.842617 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n--- FAIL: Test_CSRF_ExpiredCookieCarriesExpires (0.00s)\n    --- FAIL: Test_CSRF_ExpiredCookieCarriesExpires/session-only_cookie (0.00s)\n        csrf_test.go:2276: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1093286611/tree/middleware/csrf/csrf_test.go:2276\n            \tError:      \tShould be false\n            \tTest:       \tTest_CSRF_ExpiredCookieCarriesExpires/session-only_cookie\n            \tMessages:   \tSet-Cookie: \"csrf_=; path=/; SameSite=Lax\"\n2026/12/20 23:55:46.843061 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:46.843060 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:46.844498 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:46.844528 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:46.844538 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:46.844590 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:46.845296 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/csrf\t1.479s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "该变异会重新引入本次 PR 修复的问题。空令牌仍被标记为会话 Cookie，导致响应省略 Expires，浏览器无法按预期立即删除原 Cookie。所提供的测试辅助函数仅提取令牌值，未验证过期属性。",
+        "trigger": "CookieSessionOnly=true，token 为空，expires 为过去的时间。",
+        "missing_test": "使用启用 CookieSessionOnly 的配置调用 expireCSRFCookie，解析响应中的 Set-Cookie，断言 CSRF Cookie 的值为空、Expires 非零且早于当前时间。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "title": "正常签发的会话 Cookie 被错误持久化",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..b25b7e21 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -312,5 +312,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tSameSite: cfg.CookieSameSite,\n \t\t// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.\n-\t\tSessionOnly: cfg.CookieSessionOnly \u0026\u0026 token != \"\",\n+\t\tSessionOnly: false,\n \t\tExpires:     expires,\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: 2026/12/20 23:55:54.796088 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:55:54.796162 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:55:54.796744 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.796778 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.797447 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:54.797773 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n--- FAIL: Test_CSRF_ExpiredCookieCarriesExpires (0.00s)\n    --- FAIL: Test_CSRF_ExpiredCookieCarriesExpires/session-only_cookie (0.00s)\n        csrf_test.go:2264: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3533373511/tree/middleware/csrf/csrf_test.go:2264\n            \tError:      \tNot equal: \n            \t            \texpected: true\n            \t            \tactual  : false\n            \tTest:       \tTest_CSRF_ExpiredCookieCarriesExpires/session-only_cookie\n2026/12/20 23:55:54.800038 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.800045 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.800091 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.800152 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:55:54.800227 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:54.800249 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:54.800262 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:55:54.800503 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/csrf\t1.485s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "该变异仍能正确发送删除 Cookie 的过期时间，但会使正常签发的会话 Cookie 携带未来的 Expires，违反会话结束后应失效的配置语义。仅检查令牌值和 POST 状态码无法发现此回归。",
+        "trigger": "CookieSessionOnly=true，token 非空，expires 为未来的时间。",
+        "missing_test": "启用 CookieSessionOnly，使用非空令牌和未来过期时间调用 setCSRFCookie，解析 Set-Cookie，断言令牌值正确、Expires.IsZero() 为 true 且未设置 Max-Age。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "title": "持久化模式下正常令牌丢失配置的过期时间",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..8c0e3c86 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -312,5 +312,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tSameSite: cfg.CookieSameSite,\n \t\t// A session-only cookie carries no Expires, so the one that expires the cookie cannot be one.\n-\t\tSessionOnly: cfg.CookieSessionOnly \u0026\u0026 token != \"\",\n+\t\tSessionOnly: token != \"\",\n \t\tExpires:     expires,\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: 2026/12/20 23:56:02.618645 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n--- FAIL: Test_CSRF_SessionModeCookieExpiresWithTheToken (0.00s)\n    csrf_test.go:2240: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-493519797/tree/middleware/csrf/csrf_test.go:2240\n        \tError:      \tMax difference between 2026-12-21 00:12:02.623289 +0800 CST m=+960.008400001 and 0001-01-01 00:00:00 +0000 UTC allowed is 5s, but difference was 2562047h47m16.854775807s\n        \tTest:       \tTest_CSRF_SessionModeCookieExpiresWithTheToken\n        \tMessages:   \tleft as it is\n2026/12/20 23:56:02.624087 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:56:02.624102 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:56:02.624476 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:56:02.624571 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.624579 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.624601 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.624685 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.624697 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:56:02.624705 config.go:207: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/20 23:56:02.624705 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.624712 config.go:207: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/20 23:56:02.625162 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/20 23:56:02.625182 config.go:221: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n--- FAIL: Test_CSRF_ExpiredCookieCarriesExpires (0.00s)\n    --- FAIL: Test_CSRF_ExpiredCookieCarriesExpires/persistent_cookie (0.00s)\n        csrf_test.go:2264: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-493519797/tree/middleware/csrf/csrf_test.go:2264\n            \tError:      \tNot equal: \n            \t            \texpected: false\n            \t            \tactual  : true\n            \tTest:       \tTest_CSRF_ExpiredCookieCarriesExpires/persistent_cookie\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/csrf\t2.044s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "该变异忽略 CookieSessionOnly 配置，使所有非空令牌都成为会话 Cookie。浏览器关闭后可能提前丢失仍在有效期内的令牌。所提供的测试未验证正常持久化 Cookie 的有效期。",
+        "trigger": "CookieSessionOnly=false，token 非空，expires 为明确指定的未来时间。",
+        "missing_test": "关闭 CookieSessionOnly，传入按秒截断的未来时间和非空令牌调用 setCSRFCookie，解析 Set-Cookie，断言 Expires 与传入时间相等。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/csrf/csrf.go",
+      "line": 309,
+      "title": "清除自定义路径的 CSRF Cookie 时使用错误路径",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex ac88627a..a2d1fa3d 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -307,5 +307,5 @@ func setCSRFCookie(c fiber.Ctx, cfg *Config, token string, expires time.Time) {\n \t\tValue:    token,\n \t\tDomain:   cfg.CookieDomain,\n-\t\tPath:     cfg.CookiePath,\n+\t\tPath:     \"/\",\n \t\tSecure:   cfg.CookieSecure,\n \t\tHTTPOnly: cfg.CookieHTTPOnly,\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "浏览器根据名称、域和路径匹配待删除的 Cookie。硬编码根路径会导致原先存储在自定义路径下的 Cookie 无法被删除。所提供的测试通过手动设置请求 Cookie 传递令牌，无法验证浏览器的路径匹配行为。",
+        "trigger": "CookiePath=\"/app\"，浏览器已持有该路径下的 CSRF Cookie，随后服务端发送清除响应。",
+        "missing_test": "在 cookiejar 中预置路径为 /app 的 CSRF Cookie，使用相同 CookiePath 配置调用 expireCSRFCookie，断言响应 Cookie 的 Path 为 /app，并将响应应用到 cookiejar 后验证 /app 下不再返回原 Cookie。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 348e1aab..234c7a4c 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -1870,4 +1870,5 @@ func Test_CSRF_Security_ForgedTokenNotInStorage(t *testing.T) {\n \tapp := fiber.New()\n \tapp.Use(New(Config{\n+\t\tCookiePath: \"/app\",\n \t\tErrorHandler: func(c fiber.Ctx, err error) error {\n \t\t\tcaptured = err\n@@ -1875,5 +1876,5 @@ func Test_CSRF_Security_ForgedTokenNotInStorage(t *testing.T) {\n \t\t},\n \t}))\n-\tapp.Post(\"/\", func(c fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })\n+\tapp.Post(\"/app\", func(c fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })\n \n \th := app.Handler()\n@@ -1881,4 +1882,5 @@ func Test_CSRF_Security_ForgedTokenNotInStorage(t *testing.T) {\n \tconst forged = \"this-token-was-never-issued\"\n \tctx := \u0026fasthttp.RequestCtx{}\n+\tctx.Request.SetRequestURI(\"/app\")\n \tctx.Request.Header.SetMethod(fiber.MethodPost)\n \tctx.Request.Header.Set(HeaderName, forged)\n@@ -1895,4 +1897,5 @@ func Test_CSRF_Security_ForgedTokenNotInStorage(t *testing.T) {\n \trequire.True(t, ctx.Response.Header.Cookie(expired), \"expected the cookie to be reset\")\n \trequire.Empty(t, string(expired.Value()), \"expected the cookie value to be cleared\")\n+\trequire.Equal(t, \"/app\", string(expired.Path()))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

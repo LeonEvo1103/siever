@@ -1,0 +1,122 @@
+{
+  "head": "8bd3bd277758ca6e70ce38b132039186a01812a9",
+  "base": "078b8b95265fb17671ff324ddb8ade1ed7bf12ee",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 201,
+  "duration_ms": 224278,
+  "usage": {
+    "input_tokens": 97892,
+    "output_tokens": 5145
+  },
+  "filtered": true,
+  "files": [
+    "pkg/provider/kubernetes/ingress-nginx/build.go",
+    "pkg/provider/kubernetes/ingress-nginx/translator.go"
+  ],
+  "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+  "build_cmd": "go test -run=^$ ./pkg/provider/kubernetes/ingress-nginx",
+  "baseline_ms": 46201,
+  "timeout_ms": 231006,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 2,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 2,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/build.go",
+      "line_hint": 919,
+      "original": "\tif len(ptr.Deref(cfg.CustomHTTPErrors, nil)) == 0 {",
+      "mutated": "\tif len(ptr.Deref(cfg.CustomHTTPErrors, nil)) <= 1 {",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Single-status custom error policies lose their error backend",
+      "explanation": "Default backend locations configured with exactly one custom HTTP error status return before resolving their designated error backend. These requests can receive the provider-level error page or the original error response instead of the configured page.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/client_test.go b/pkg/provider/kubernetes/ingress-nginx/client_test.go\nindex e6ed0959..d915004f 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/client_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/client_test.go\n@@ -269,2 +269,49 @@ func TestClientIgnoresEmptyEndpointSliceUpdates(t *testing.T) {\n \t}\n }\n+\n+func TestResolveDefaultBackendSingleCustomHTTPError(t *testing.T) {\n+\tsvc := &corev1.Service{\n+\t\tObjectMeta: metav1.ObjectMeta{Namespace: \"default\", Name: \"error-pages\"},\n+\t\tSpec: corev1.ServiceSpec{\n+\t\t\tType:      corev1.ServiceTypeClusterIP,\n+\t\t\tClusterIP: \"10.0.0.1\",\n+\t\t\tPorts:     []corev1.ServicePort{{Name: \"http\", Port: 80, Protocol: corev1.ProtocolTCP}},\n+\t\t},\n+\t}\n+\teps := &discoveryv1.EndpointSlice{\n+\t\tObjectMeta: metav1.ObjectMeta{\n+\t\t\tNamespace: svc.Namespace,\n+\t\t\tName:      \"error-pages-1\",\n+\t\t\tLabels:    map[string]string{discoveryv1.LabelServiceName: svc.Name},\n+\t\t},\n+\t\tAddressType: discoveryv1.AddressTypeIPv4,\n+\t\tPorts:       []discoveryv1.EndpointPort{{Name: new(\"http\"), Port: new(int32(8080)), Protocol: new(corev1.ProtocolTCP)}},\n+\t\tEndpoints: []discoveryv1.Endpoint{{\n+\t\t\tAddresses:  []string{\"10.0.0.2\"},\n+\t\t\tConditions: discoveryv1.EndpointConditions{Ready: new(true)},\n+\t\t}},\n+\t}\n+\n+\tkubeClient := kubefake.NewClientset(svc, eps)\n+\tdiscovery := kubeClient.Discovery().(*discoveryfake.FakeDiscovery)\n+\tdiscovery.FakedServerVersion = &kversion.Info{GitVersion: \"v1.19\"}\n+\tclient := newClient(kubeClient)\n+\t_, err := client.WatchAll(t.Context(), \"\", \"\")\n+\trequire.NoError(t, err)\n+\n+\tvar ing netv1.Ingress\n+\ting.SetAnnotations(map[string]string{\n+\t\t\"nginx.ingress.kubernetes.io/custom-http-errors\": \"404\",\n+\t\t\"nginx.ingress.kubernetes.io/default-backend\":    svc.Name,\n+\t})\n+\tp := &Provider{k8sClient: client}\n+\tmc := &model{Backends: make(map[string]*backend)}\n+\tloc := &location{}\n+\tp.resolveDefaultBackendCustomErrors(mc, svc.Namespace, parseIngressConfig(&ing), loc)\n+\n+\trequire.NotEmpty(t, loc.ResolvedHTTPErrorBackendName)\n+\tbk := mc.Backends[loc.ResolvedHTTPErrorBackendName]\n+\trequire.NotNil(t, bk)\n+\trequire.Len(t, bk.Endpoints, 1)\n+\tassert.Equal(t, \"10.0.0.2:8080\", bk.Endpoints[0].Address)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 919,
+      "end_line": 919,
+      "outcome": "SURVIVED",
+      "duration_ms": 9028,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/build.go b/pkg/provider/kubernetes/ingress-nginx/build.go\nindex 16571866..f4a2b5c9 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/build.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/build.go\n@@ -917,5 +917,5 @@ func (p *Provider) applyDefaultBackendAuth(namespace string, cfg IngressConfig,\n // backend applies, buildCustomHTTPErrors falls back to the provider-level one.\n func (p *Provider) resolveDefaultBackendCustomErrors(mc *model, namespace string, cfg IngressConfig, loc *location) {\n-\tif len(ptr.Deref(cfg.CustomHTTPErrors, nil)) == 0 {\n+\tif len(ptr.Deref(cfg.CustomHTTPErrors, nil)) <= 1 {\n \t\treturn\n \t}\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The new <= 1 guard artificially excludes configurations containing exactly one custom HTTP error code. The original resolves the error backend for any nonempty list. The patch skips resolution and registration, leaving ResolvedHTTPErrorBackendName empty on the default backend location.",
+        "trigger": "Create an ingress with no rules, spec.defaultBackend pointing to an existing app service, custom-http-errors set to \"404\", and the default-backend annotation pointing to a distinct, resolvable error-pages service. Leave the provider-level default backend unset.",
+        "missing_test": "Build the model for this ingress and assert that DefaultBackendLocation.ResolvedHTTPErrorBackendName equals the resolved error-pages backend name and that mc.Backends contains that backend with its expected endpoints. The patched implementation leaves the name empty and omits the error backend."
+      }
+    },
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/build.go",
+      "line_hint": 532,
+      "original": "\t\t\t\t\t\tlogger.Error().Err(err).Msg(\"Cannot resolve auth secret for default backend, skipping ingress\")\n\t\t\t\t\t\tcontinue",
+      "mutated": "\t\t\t\t\t\tlogger.Error().Err(err).Msg(\"Cannot resolve auth secret for default backend, skipping ingress\")\n\t\t\t\t\t\tbreak",
+      "category": "control_flow",
+      "severity": "high",
+      "title": "Invalid global default backend stops processing subsequent ingresses",
+      "explanation": "An authentication resolution failure on a ruleless ingress terminates the entire regular ingress loop. Valid ingresses appearing later in creation order lose their routes, extending a single configuration failure to unrelated applications.",
+      "line": 533,
+      "end_line": 533,
+      "outcome": "UNCOVERED",
+      "duration_ms": 534,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/build.go b/pkg/provider/kubernetes/ingress-nginx/build.go\nindex 16571866..9fb421b8 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/build.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/build.go\n@@ -531,5 +531,5 @@ func (p *Provider) build(ctx context.Context, ingressClasses []*netv1.IngressCla\n \t\t\t\t\tif err := p.applyDefaultBackendAuth(ing.Namespace, ing.config, loc); err != nil {\n \t\t\t\t\t\tlogger.Error().Err(err).Msg(\"Cannot resolve auth secret for default backend, skipping ingress\")\n-\t\t\t\t\t\tcontinue\n+\t\t\t\t\t\tbreak\n \t\t\t\t\t}\n \t\t\t\t\tp.resolveDefaultBackendCustomErrors(mc, ing.Namespace, ing.config, loc)\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/build.go",
+      "line_hint": 902,
+      "original": "\t\theaders, err := p.resolveCustomHeaders(namespace, *cfg.CustomHeaders)\n\t\tif err != nil {\n\t\t\tloc.Error = true",
+      "mutated": "\t\theaders, err := p.resolveCustomHeaders(namespace, *cfg.CustomHeaders)\n\t\tif err != nil {\n\t\t\treturn err",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Missing custom headers ConfigMap removes fallback locations",
+      "explanation": "A custom headers resolution failure propagates to the caller, which skips the default backend location. Per-host fallback requests can consequently reach another matching router or return 404 instead of reaching the intended unavailable service.",
+      "line": 904,
+      "end_line": 904,
+      "outcome": "UNCOVERED",
+      "duration_ms": 538,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/build.go b/pkg/provider/kubernetes/ingress-nginx/build.go\nindex 16571866..cc461bd7 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/build.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/build.go\n@@ -902,5 +902,5 @@ func (p *Provider) applyDefaultBackendAuth(namespace string, cfg IngressConfig,\n \t\theaders, err := p.resolveCustomHeaders(namespace, *cfg.CustomHeaders)\n \t\tif err != nil {\n-\t\t\tloc.Error = true\n+\t\t\treturn err\n \t\t} else {\n \t\t\tloc.ResolvedCustomHeaders = headers\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 4,
+      "file": "pkg/provider/kubernetes/ingress-nginx/build.go",
+      "line_hint": 927,
+      "original": "\tloc.ResolvedHTTPErrorBackendName = errBackendName\n\n\tif _, exists := mc.Backends[errBackendName]; exists {\n\t\treturn\n\t}",
+      "mutated": "\tif _, exists := mc.Backends[errBackendName]; exists {\n\t\treturn\n\t}\n\n\tloc.ResolvedHTTPErrorBackendName = errBackendName",
+      "category": "state_management",
+      "severity": "high",
+      "title": "Reused error backends lose their location association",
+      "explanation": "Moving the location assignment after the backend deduplication check leaves the resolved error backend name empty whenever another location has already registered that backend. Identical custom error policies then produce inconsistent responses depending on ingress processing order.",
+      "line": 927,
+      "end_line": 931,
+      "outcome": "KILLED",
+      "duration_ms": 8626,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/build.go b/pkg/provider/kubernetes/ingress-nginx/build.go\nindex 16571866..fdeaa5d0 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/build.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/build.go\n@@ -925,10 +925,10 @@ func (p *Provider) resolveDefaultBackendCustomErrors(mc *model, namespace string\n \t\treturn\n \t}\n-\tloc.ResolvedHTTPErrorBackendName = errBackendName\n-\n \tif _, exists := mc.Backends[errBackendName]; exists {\n \t\treturn\n \t}\n \n+\tloc.ResolvedHTTPErrorBackendName = errBackendName\n+\n \tdefaultSvcName := ptr.Deref(cfg.DefaultBackend, \"\")\n \tif defaultSvcName == \"\" {\n",
+      "detail": "exit status 1\ng) (len=2) {\n            \t            \t-      (string) (len=3) \"404\",\n            \t            \t-      (string) (len=3) \"415\"\n            \t            \t-     },\n            \t            \t-     StatusRewrites: (map[string]int) <nil>,\n            \t            \t-     Service: (string) (len=100) \"default-backend-default-ingress-with-default-backend-per-host-custom-http-errors-default-backend-tls\",\n            \t            \t-     Query: (string) \"\",\n            \t            \t-     ErrorRequestHeaders: ([]string) <nil>,\n            \t            \t-     NginxHeaders: (*http.Header)((len=4) {\n            \t            \t-      (string) (len=14) \"X-Ingress-Name\": ([]string) (len=1) {\n            \t            \t-       (string) (len=56) \"ingress-with-default-backend-per-host-custom-http-errors\"\n            \t            \t-      },\n            \t            \t-      (string) (len=12) \"X-Namespaces\": ([]string) (len=1) {\n            \t            \t-       (string) (len=7) \"default\"\n            \t            \t-      },\n            \t            \t-      (string) (len=14) \"X-Service-Name\": ([]string) (len=1) {\n            \t            \t-       (string) (len=6) \"whoami\"\n            \t            \t-      },\n            \t            \t-      (string) (len=14) \"X-Service-Port\": ([]string) (len=1) {\n            \t            \t-       (string) (len=2) \"80\"\n            \t            \t-      }\n            \t            \t-     })\n            \t            \t-    }),\n            \t            \t-    RateLimit: (*dynamic.RateLimit)(<nil>),\n            \t            \t-    RedirectRegex: (*dynamic.RedirectRegex)(<nil>),\n            \t            \t-    RedirectScheme: (*dynamic.RedirectScheme)(<nil>),\n            \t            \t-    BasicAuth: (*dynamic.BasicAuth)(<nil>),\n            \t            \t-    DigestAuth: (*dynamic.DigestAuth)(<nil>),\n            \t            \t-    ForwardAuth: (*dynamic.ForwardAuth)(<nil>),\n            \t            \t-    InFlightReq: (*dynamic.InFlightReq)(<nil>),\n            \t            \t-    Buffering: (*dynamic.Buffering)(<nil>),\n            \t            \t-    CircuitBreaker: (*dynamic.CircuitBreaker)(<nil>),\n            \t            \t-    Compress: (*dynamic.Compress)(<nil>),\n            \t            \t-    PassTLSClientCert: (*dynamic.PassTLSClientCert)(<nil>),\n            \t            \t-    Retry: (*dynamic.Retry)(<nil>),\n            \t            \t     ContentType: (*dynamic.ContentType)(<nil>),\n            \tTest:       \tTestLoadIngresses/Ingress_per-host_default_backend_inherits_custom_http_errors_on_the_fallback_router\n{\"level\":\"warn\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"GlobalAllowedResponseHeaders header value \\\"Invalid Header With Spaces\\\" is invalid and will be ignored. Only alphanumeric characters, dashes and underscores are allowed.\"}\n{\"level\":\"warn\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"GlobalAllowedResponseHeaders header value \\\"Invalid Header\\\" is invalid and will be ignored. Only alphanumeric characters, dashes and underscores are allowed.\"}\n{\"level\":\"warn\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"GlobalAllowedResponseHeaders header value \\\"Another Bad Header!\\\" is invalid and will be ignored. Only alphanumeric characters, dashes and underscores are allowed.\"}\n{\"level\":\"warn\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"GlobalAllowedResponseHeaders header value \\\"@#$%\\\" is invalid and will be ignored. Only alphanumeric characters, dashes and underscores are allowed.\"}\n{\"level\":\"info\",\"namespace\":\"default\",\"ingress\":\"ingress-with-host\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"Updated ingress status\"}\n{\"level\":\"info\",\"namespace\":\"default\",\"ingress\":\"ingress-with-ssl-passthrough\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"Updated ingress status\"}\n{\"level\":\"info\",\"namespace\":\"default\",\"ingress\":\"canary\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"Updated ingress status\"}\n{\"level\":\"info\",\"namespace\":\"default\",\"ingress\":\"ingress-with-canary\",\"time\":\"2026-12-20T23:29:11+08:00\",\"message\":\"Updated ingress status\"}\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t1.286s\nFAIL"
+    }
+  ]
+}

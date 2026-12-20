@@ -1,0 +1,60 @@
+Starting...
+Warning: --diff without --fail-on: the run can pass while changed mutants time out or error
+Gathering files diff...
+Gathering coverage... done in 22.220137042s
+       SKIPPED CONDITIONALS_NEGATION at logout.go:107:9 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:87:12 [pkg/cmd/auth/logout/logout.go:NewCmdLogout:CONDITIONALS_NEGATION#1]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:113:21 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#2]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:122:15 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#4]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:117:14 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#3]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:137:15 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#5]
+       SKIPPED INVERT_LOGICAL at logout.go:137:21 [pkg/cmd/auth/logout/logout.go:logoutRun:INVERT_LOGICAL#1]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:137:29 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#6]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:142:16 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#7]
+       SKIPPED INVERT_LOGICAL at logout.go:142:22 [pkg/cmd/auth/logout/logout.go:logoutRun:INVERT_LOGICAL#2]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:142:30 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#8]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:151:28 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#10]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:149:21 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#9]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:163:10 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#11]
+        KILLED CONDITIONALS_NEGATION at logout.go:180:53 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#12]
+        KILLED CONDITIONALS_NEGATION at logout.go:185:10 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#13]
+        KILLED CONDITIONALS_NEGATION at logout.go:192:60 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#14]
+        KILLED INVERT_LOGICAL at logout.go:198:77 [pkg/cmd/auth/logout/logout.go:logoutRun:INVERT_LOGICAL#3]
+       SKIPPED CONDITIONALS_NEGATION at logout.go:199:24 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#16]
+        KILLED CONDITIONALS_NEGATION at logout.go:198:53 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#15]
+        KILLED CONDITIONALS_NEGATION at logout.go:205:20 [pkg/cmd/auth/logout/logout.go:logoutRun:CONDITIONALS_NEGATION#17]
+        KILLED CONDITIONALS_NEGATION at logout.go:234:11 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#1]
+         LIVED CONDITIONALS_NEGATION at logout.go:238:11 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#2]
+          				return err
+          			}
+          			ctx := opts.Context
+         -			if ctx == nil {
+         +			if ctx != nil {
+          				ctx = context.Background()
+          			}
+          			ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+         LIVED ARITHMETIC_BASE at logout.go:241:46 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:ARITHMETIC_BASE#1]
+          			if ctx == nil {
+          				ctx = context.Background()
+          			}
+         -			ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+         +			ctx, cancel := context.WithTimeout(ctx, 15/time.Second)
+          			defer cancel()
+          			err = authflow.RevokeToken(ctx, client, hostname, credential.Token)
+          			if errors.Is(err, authflow.ErrTokenNotFound) && credential.IsRefreshable() {
+        KILLED INVERT_LOGICAL at logout.go:244:49 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:INVERT_LOGICAL#1]
+        KILLED CONDITIONALS_NEGATION at logout.go:247:18 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#3]
+        KILLED CONDITIONALS_NEGATION at logout.go:255:19 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#4]
+        KILLED CONDITIONALS_NEGATION at logout.go:272:11 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#5]
+        KILLED CONDITIONALS_NEGATION at logout.go:278:15 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#6]
+        KILLED CONDITIONALS_NEGATION at logout.go:279:12 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#7]
+        KILLED CONDITIONALS_NEGATION at logout.go:284:11 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#8]
+        KILLED INVERT_LOGICAL at logout.go:299:16 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:INVERT_LOGICAL#2]
+        KILLED CONDITIONALS_NEGATION at logout.go:299:9 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#9]
+        KILLED CONDITIONALS_NEGATION at logout.go:300:14 [pkg/cmd/auth/logout/logout.go:logoutWithRevocation:CONDITIONALS_NEGATION#10]
+
+Mutation testing completed in 26 seconds 568 milliseconds
+Killed: 17, Lived: 2, Not covered: 0
+Timed out: 0, Run timed out: 0, Not viable: 0, Skipped: 15, Errored: 0
+Test efficacy: 89.47% (17/19)
+Mutator coverage: 100.00% (19/19)

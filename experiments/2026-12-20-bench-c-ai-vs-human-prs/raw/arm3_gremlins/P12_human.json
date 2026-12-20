@@ -1,0 +1,30 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P12_human",
+  "repo": "labstack/echo",
+  "number": 3197,
+  "group": "human",
+  "base": "fa780cdfb02db0c263e3b4212ea8d6afa31e976c",
+  "head": "ebbb855f5827b76fb206e267dd91d020000baf66",
+  "prod_files": [
+    "context.go",
+    "echo.go",
+    "ip.go",
+    "middleware/proxy.go",
+    "middleware/rate_limiter.go"
+  ],
+  "test_cmd": "go test . ./middleware",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 10429,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 11046,
+  "results": null
+}

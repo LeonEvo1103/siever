@@ -1,0 +1,26 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P04_ai",
+  "repo": "cli/cli",
+  "number": 13784,
+  "group": "ai",
+  "base": "397876d3dc2828f1c932c651b31ab78e72506da4",
+  "head": "326faaac8b5c3b736ddc6bfa573cc97dc6452a24",
+  "prod_files": [
+    "internal/skills/registry/registry.go"
+  ],
+  "test_cmd": "go test ./internal/skills/registry",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 19411,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 21421,
+  "results": null
+}

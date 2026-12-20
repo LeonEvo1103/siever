@@ -1,0 +1,127 @@
+{
+  "mode": "direct",
+  "pr_id": "P12_ai",
+  "repo": "labstack/echo",
+  "number": 3062,
+  "group": "ai",
+  "base": "2e1ed480a17f5839468dddc4bdf26373a67ce60a",
+  "head": "39f61ef3ba3bb1360717b89783ce1cadade08928",
+  "prod_files": [
+    "echo.go",
+    "rfc9457.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 4,
+  "discovery_ms": 48309,
+  "prove_ms": 113345,
+  "total_ms": 161852,
+  "discovery_usage": {
+    "input_tokens": 24791,
+    "output_tokens": 1819
+  },
+  "prove_usage": {
+    "input_tokens": 86583,
+    "output_tokens": 875
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "rfc9457.go",
+      "line": 93,
+      "title": "关闭错误暴露时，空消息的 HTTPError 可能泄露内部错误",
+      "severity": "high",
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..4d25289 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -91,5 +91,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t\tif errors.As(err, \u0026he) {\n \t\t\t\tpe.Detail = he.Message\n-\t\t\t\tif exposeError {\n+\t\t\t\tif exposeError || pe.Detail == \"\" {\n \t\t\t\t\tif wrapped := he.Unwrap(); wrapped != nil {\n \t\t\t\t\t\tif pe.Detail == \"\" {\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "现有可见测试分别覆盖了关闭暴露且消息非空的包装错误、关闭暴露且消息为空的未包装错误，以及开启暴露且消息为空的包装错误，遗漏了三者的关键组合。该变异会将内部错误直接返回给客户端。",
+        "trigger": "设置 exposeError=false，传入 HTTPError{Code: 500, Message: \"\"}.Wrap(errors.New(\"internal_error\"))。",
+        "missing_test": "新增 GET 测试，断言响应状态为 500，JSON 中不存在 detail 字段，响应体也不包含 internal_error。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..0f1d268 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -76,4 +76,10 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"internal_error\"}` + \"\\n\",\n \t\t},\n+\t\t{\n+\t\t\tname:         \"ok, expose error = false, HTTPError, no message, wrapped error\",\n+\t\t\twhenError:    HTTPError{Code: http.StatusInternalServerError, Message: \"\"}.Wrap(errors.New(\"internal_error\")),\n+\t\t\texpectStatus: http.StatusInternalServerError,\n+\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n+\t\t},\n \t\t{\n \t\t\tname:         \"ok, expose error = false, HTTPError, no message\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "rfc9457.go",
+      "line": 77,
+      "title": "包装链中 ProblemError 与 ProblemErrorer 同时存在时的优先级",
+      "severity": "high",
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..c9f5ebe 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -75,5 +75,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\tvar pder ProblemErrorer\n \t\tswitch {\n-\t\tcase errors.As(err, \u0026pe):\n+\t\tcase errors.As(err, \u0026pe) \u0026\u0026 !errors.As(err, \u0026pder):\n \t\tcase errors.As(err, \u0026pder):\n \t\t\tif pe = pder.ProblemError(); pe == nil {\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "处理器明确规定 *ProblemError 优先于 ProblemErrorer。分别测试两种错误类型无法验证它们同时匹配时的选择顺序。该变异会错误采用转换器提供的问题详情，改变响应状态和业务语义。",
+        "trigger": "构造同时实现 error、ProblemErrorer 和 Unwrap() error 的外层错误，其 ProblemError() 返回状态为 400 的问题对象，Unwrap() 返回状态为 409 且具有独立 Type 和 Detail 的 *ProblemError。",
+        "missing_test": "调用处理器并断言 HTTP 状态码和 JSON status 均为 409，Type、Title 和 Detail 均来自内层 *ProblemError，且不包含外层转换器提供的字段值。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..3e1d3b9 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -117,4 +117,13 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n \t\t},\n+\t\t{\n+\t\t\tname: \"ok, wrapped *ProblemError takes precedence over ProblemErrorer\",\n+\t\t\twhenError: errors.Join(\n+\t\t\t\t\u0026customProblemErrorer{pe: \u0026ProblemError{Status: http.StatusBadRequest, Detail: \"invalid input\"}},\n+\t\t\t\t\u0026ProblemError{Type: \"/problems/duplicate\", Title: \"Duplicate\", Status: http.StatusConflict, Detail: \"already exists\"},\n+\t\t\t),\n+\t\t\texpectStatus: http.StatusConflict,\n+\t\t\texpectBody:   `{\"type\":\"/problems/duplicate\",\"title\":\"Duplicate\",\"status\":409,\"detail\":\"already exists\"}` + \"\\n\",\n+\t\t},\n \t\t{\n \t\t\tname:         \"ok, custom error implements ProblemErrorer\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "rfc9457.go",
+      "line": 85,
+      "title": "通过普通错误包装的自定义 HTTPStatusCoder 丢失状态码",
+      "severity": "medium",
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..580a50f 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -83,6 +83,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t\tpe = \u0026ProblemError{}\n \n-\t\t\tvar sc HTTPStatusCoder\n-\t\t\tif errors.As(err, \u0026sc) {\n+\t\t\tif sc, ok := err.(HTTPStatusCoder); ok {\n \t\t\t\tpe.Status = sc.StatusCode()\n \t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "直接类型断言只能识别最外层错误。现有可见测试中的直接 HTTPError 和包装普通错误均无法区分直接类型断言与 errors.As 的行为。该变异会让包装后的自定义状态错误错误地回退到 500。",
+        "trigger": "定义仅实现 error 和 HTTPStatusCoder 的自定义错误，StatusCode() 返回 429，再使用 fmt.Errorf(\"request failed: %w\", customErr) 包装。",
+        "missing_test": "设置 exposeError=false，断言 HTTP 状态码为 429，响应 JSON 的 status 为 429、title 为 Too Many Requests、type 为 about:blank，且不包含 detail。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..b37f971 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -89,4 +89,10 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"my errors wraps: internal_error\"}` + \"\\n\",\n \t\t},\n+\t\t{\n+\t\t\tname:         \"ok, expose error = false, wrapped HTTPError\",\n+\t\t\twhenError:    fmt.Errorf(\"request failed: %w\", \u0026HTTPError{Code: http.StatusTooManyRequests}),\n+\t\t\texpectStatus: http.StatusTooManyRequests,\n+\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429}` + \"\\n\",\n+\t\t},\n \t\t{\n \t\t\tname:         \"ok, expose error = false, plain error\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "rfc9457.go",
+      "line": 117,
+      "title": "已有 Content-Type 时未正确覆盖响应媒体类型",
+      "severity": "medium",
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..84c93f9 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -115,5 +115,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t}\n \n-\t\tc.Response().Header().Set(HeaderContentType, MIMEApplicationProblemJSON)\n+\t\tc.Response().Header().Add(HeaderContentType, MIMEApplicationProblemJSON)\n \n \t\tvar cErr error\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "在初始响应头为空时，Set 和 Add 的结果相同。若中间件或业务处理器已设置 Content-Type，该变异会保留旧值并追加问题详情媒体类型，导致客户端可能按照错误的格式解析响应。",
+        "trigger": "在尚未提交的响应上预先设置 Content-Type 为 text/html，再调用问题详情错误处理器处理普通错误。",
+        "missing_test": "使用 httptest.ResponseRecorder 预设 Content-Type，调用处理器后断言 rec.Result().Header.Values(\"Content-Type\") 恰好等于 []string{\"application/problem+json\"}，并验证响应体为有效的问题详情 JSON。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..00dbd18 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -149,6 +149,9 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\treq := httptest.NewRequest(method, \"/path\", nil)\n \t\t\trec := httptest.NewRecorder()\n+\t\t\trec.Header().Set(HeaderContentType, \"text/html\")\n \t\t\te.ServeHTTP(rec, req)\n \n+\t\t\tassert.Equal(t, []string{MIMEApplicationProblemJSON}, rec.Result().Header.Values(HeaderContentType))\n+\n \t\t\tassert.Equal(t, tc.expectStatus, rec.Code)\n \t\t\tassert.Equal(t, tc.expectBody, rec.Body.String())\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "head": "dc6d54532d57315e111093600c5a75ec2a594526",
+  "base": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 35,
+  "duration_ms": 221464,
+  "usage": {
+    "input_tokens": 86457,
+    "output_tokens": 1209
+  },
+  "filtered": true,
+  "files": [
+    "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+    "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+  ],
+  "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+  "build_cmd": "go test -run=^$ ./pkg/provider/kubernetes/ingress-nginx",
+  "baseline_ms": 77726,
+  "timeout_ms": 388632,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 75
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 850,
+      "original": "\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {",
+      "mutated": "\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {",
+      "category": "default-value",
+      "severity": "high",
+      "title": "Enable regex rewriting when use-regex is omitted",
+      "explanation": "Ingresses declaring a rewrite target without explicitly enabling regex matching now receive a regex replacement middleware. Requests that previously preserved their paths can reach the backend with unexpected rewritten paths.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 115693ca..7940d761 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -1110,2 +1110,16 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestApplyRewriteTargetConfigurationWithoutUseRegex(t *testing.T) {\n+\trt := &dynamic.Router{}\n+\tconf := &dynamic.Configuration{\n+\t\tHTTP: &dynamic.HTTPConfiguration{\n+\t\t\tMiddlewares: map[string]*dynamic.Middleware{},\n+\t\t},\n+\t}\n+\n+\tapplyRewriteTargetConfiguration(\"/foo\", \"test\", ingressConfig{RewriteTarget: ptr.To(\"/bar\")}, rt, conf)\n+\n+\tassert.NotContains(t, conf.HTTP.Middlewares, \"test-rewrite-target\")\n+\tassert.Empty(t, rt.Middlewares)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 850,
+      "end_line": 850,
+      "outcome": "SURVIVED",
+      "duration_ms": 18696,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..b38127ac 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -848,5 +848,5 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo\n \n func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {\n-\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {\n+\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {\n \t\treturn\n \t}\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Changing the ptr.Deref fallback from false to true enables rewrite middleware when RewriteTarget is set and UseRegex is nil. The original returns early, while the patch creates and attaches a ReplacePathRegex middleware.",
+        "trigger": "An Ingress with path /foo, annotation nginx.ingress.kubernetes.io/rewrite-target=/bar, and no nginx.ingress.kubernetes.io/use-regex annotation.",
+        "missing_test": "Call applyRewriteTargetConfiguration with rulePath=\"/foo\", routerName=\"test\", RewriteTarget=ptr.To(\"/bar\"), UseRegex=nil, and an initialized empty middleware map. Assert that conf.HTTP.Middlewares contains no \"test-rewrite-target\" entry and rt.Middlewares remains empty."
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 804,
+      "original": "\tapplyRewriteTargetConfiguration(rulePath, routerKey, ingressConfig, rt, conf)",
+      "mutated": "\tapplyRewriteTargetConfiguration(rulePath, rt.Service, ingressConfig, rt, conf)",
+      "category": "configuration-collision",
+      "severity": "high",
+      "title": "Share rewrite middleware across routes targeting the same service",
+      "explanation": "Multiple paths targeting the same service generate identical rewrite middleware names. Each subsequent registration overwrites the previous regex, causing earlier routes to use the last registered path pattern and potentially forward requests without their intended rewrite.",
+      "line": 804,
+      "end_line": 804,
+      "outcome": "KILLED",
+      "duration_ms": 20565,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..c61010b1 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -802,5 +802,5 @@ func (p *Provider) applyMiddlewares(namespace, routerKey, rulePath string, ingre\n \tapplyCORSConfiguration(routerKey, ingressConfig, rt, conf)\n \n-\tapplyRewriteTargetConfiguration(rulePath, routerKey, ingressConfig, rt, conf)\n+\tapplyRewriteTargetConfiguration(rulePath, rt.Service, ingressConfig, rt, conf)\n \n \t// Apply SSL redirect is mandatory to be applied after all other middlewares.\n",
+      "detail": "exit status 1\n--- FAIL: TestLoadIngresses (0.00s)\n    --- FAIL: TestLoadIngresses/Rewrite_Target (0.20s)\n        kubernetes_test.go:1092: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1734708898/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:1092\n            \tError:      \tNot equal: \n            \t            \texpected: &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x323970e7a6c0), TCP:(*dynamic.TCPConfiguration)(0x323970e7a630), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x323970e7a720)}\n            \t            \tactual  : &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x323970d6fa10), TCP:(*dynamic.TCPConfiguration)(0x323970d6fb00), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x3239716a8630)}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -6,3 +6,3 @@\n            \t            \t     Middlewares: ([]string) (len=1) {\n            \t            \t-     (string) (len=64) \"default-ingress-with-rewrite-target-rule-0-path-0-rewrite-target\"\n            \t            \t+     (string) (len=60) \"default-ingress-with-rewrite-target-whoami-80-rewrite-target\"\n            \t            \t     },\n            \t            \t@@ -65,3 +65,3 @@\n            \t            \t   Middlewares: (map[string]*dynamic.Middleware) (len=1) {\n            \t            \t-   (string) (len=64) \"default-ingress-with-rewrite-target-rule-0-path-0-rewrite-target\": (*dynamic.Middleware)({\n            \t            \t+   (string) (len=60) \"default-ingress-with-rewrite-target-whoami-80-rewrite-target\": (*dynamic.Middleware)({\n            \t            \t     AddPrefix: (*dynamic.AddPrefix)(<nil>),\n            \tTest:       \tTestLoadIngresses/Rewrite_Target\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t1.956s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 857,
+      "original": "\t\t\tRegex:       rulePath,",
+      "mutated": "\t\t\tRegex:       rulePath + \"$\",",
+      "category": "regex-boundary",
+      "severity": "high",
+      "title": "Require rewrite patterns to match the end of the request path",
+      "explanation": "Appending an end anchor prevents prefix patterns from rewriting requests containing additional path segments. For example, a pattern of /api/[0-9]+ would stop matching /api/7/items, leaving the original path visible to the backend.",
+      "line": 857,
+      "end_line": 857,
+      "outcome": "KILLED",
+      "duration_ms": 24999,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..b7e350f3 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -855,5 +855,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig\n \tconf.HTTP.Middlewares[rewriteTargetMiddlewareName] = &dynamic.Middleware{\n \t\tReplacePathRegex: &dynamic.ReplacePathRegex{\n-\t\t\tRegex:       rulePath,\n+\t\t\tRegex:       rulePath + \"$\",\n \t\t\tReplacement: *ingressConfig.RewriteTarget,\n \t\t},\n",
+      "detail": "exit status 1\n--- FAIL: TestLoadIngresses (0.00s)\n    --- FAIL: TestLoadIngresses/Rewrite_Target (0.20s)\n        kubernetes_test.go:1092: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-660708218/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:1092\n            \tError:      \tNot equal: \n            \t            \texpected: &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x5e412743e360), TCP:(*dynamic.TCPConfiguration)(0x5e412743e2d0), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x5e412743e3c0)}\n            \t            \tactual  : &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x5e4126d96000), TCP:(*dynamic.TCPConfiguration)(0x5e4126d960f0), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x5e4126d96480)}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -71,3 +71,3 @@\n            \t            \t     ReplacePathRegex: (*dynamic.ReplacePathRegex)({\n            \t            \t-     Regex: (string) (len=19) \"/something(/|$)(.*)\",\n            \t            \t+     Regex: (string) (len=20) \"/something(/|$)(.*)$\",\n            \t            \t      Replacement: (string) (len=3) \"/$2\"\n            \tTest:       \tTestLoadIngresses/Rewrite_Target\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t1.849s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 858,
+      "original": "\t\t\tReplacement: *ingressConfig.RewriteTarget,",
+      "mutated": "\t\t\tReplacement: strings.ReplaceAll(*ingressConfig.RewriteTarget, \"$\", \"$$\"),",
+      "category": "capture-group-substitution",
+      "severity": "high",
+      "title": "Escape capture references in rewrite targets",
+      "explanation": "Escaping every dollar sign converts regex capture references into literal text. Rewrite targets such as /$2 consequently forward the literal capture reference to the backend instead of the matched path segment, breaking dynamic path mappings.",
+      "line": 858,
+      "end_line": 858,
+      "outcome": "KILLED",
+      "duration_ms": 24085,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..86b68893 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -856,5 +856,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig\n \t\tReplacePathRegex: &dynamic.ReplacePathRegex{\n \t\t\tRegex:       rulePath,\n-\t\t\tReplacement: *ingressConfig.RewriteTarget,\n+\t\t\tReplacement: strings.ReplaceAll(*ingressConfig.RewriteTarget, \"$\", \"$$\"),\n \t\t},\n \t}\n",
+      "detail": "exit status 1\n--- FAIL: TestLoadIngresses (0.00s)\n    --- FAIL: TestLoadIngresses/Rewrite_Target (0.20s)\n        kubernetes_test.go:1092: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3327148094/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:1092\n            \tError:      \tNot equal: \n            \t            \texpected: &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x2c2f1b9e8db0), TCP:(*dynamic.TCPConfiguration)(0x2c2f1b9e8d20), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x2c2f1b9e8e10)}\n            \t            \tactual  : &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x2c2f1bc8d950), TCP:(*dynamic.TCPConfiguration)(0x2c2f1bc8da40), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x2c2f1bc8ddd0)}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -72,3 +72,3 @@\n            \t            \t      Regex: (string) (len=19) \"/something(/|$)(.*)\",\n            \t            \t-     Replacement: (string) (len=3) \"/$2\"\n            \t            \t+     Replacement: (string) (len=4) \"/$$2\"\n            \t            \t     }),\n            \tTest:       \tTestLoadIngresses/Rewrite_Target\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t1.876s\nFAIL"
+    }
+  ]
+}

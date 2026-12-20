@@ -1,0 +1,104 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P03_human",
+  "repo": "traefik/traefik",
+  "number": 12996,
+  "group": "human",
+  "base": "211ec53661b816d7c616d3902f707a5740b5f98a",
+  "head": "4262cb5466876861182b282612f4873d5fff31ed",
+  "prod_files": [
+    "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+  ],
+  "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_lived": 6,
+  "proposed_count": 3,
+  "survived_existing": 3,
+  "proven_count": 1,
+  "discovery_ms": 17775,
+  "prove_ms": 265843,
+  "total_ms": 391917,
+  "discovery_usage": {
+    "input_tokens": 31185,
+    "output_tokens": 523
+  },
+  "prove_usage": {
+    "input_tokens": 101096,
+    "output_tokens": 4322
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 743,
+      "title": "\u6309\u4e3b\u673a\u5339\u914d\u7684\u9ed8\u8ba4\u540e\u7aef\u7f3a\u5c11\u4e2d\u95f4\u4ef6\u5931\u8d25\u65f6\u7684 503 \u6d4b\u8bd5",
+      "severity": "high",
+      "source_id": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go:Provider.loadConfiguration:CONDITIONALS_NEGATION#32",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex a8681c48..e7554b75 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -741,5 +741,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration\n \t\t\t\t}\n \n-\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, key, \"\", \"\", ingress.Spec.DefaultBackend, hosts, rt, conf, serverSnippets[rule.Host]); err != nil {\n+\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, key, \"\", \"\", ingress.Spec.DefaultBackend, hosts, rt, conf, serverSnippets[rule.Host]); err == nil {\n \t\t\t\t\tlogger.Error().Err(err).Msg(\"Error applying middlewares\")\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "\u6761\u4ef6\u53cd\u8f6c\u540e\uff0capplyMiddlewares \u8fd4\u56de unavailableError \u65f6\u4e0d\u4f1a\u5207\u6362\u5230 unavailable-service\uff0c\u5bfc\u81f4\u8bf7\u6c42\u4ecd\u53ef\u80fd\u8f6c\u53d1\u81f3\u9ed8\u8ba4\u540e\u7aef\u3002",
+        "trigger": "Ingress \u540c\u65f6\u914d\u7f6e\u6709\u6548\u7684 spec.defaultBackend\u3001\u975e\u7a7a Host \u89c4\u5219\u53ca\u4f1a\u4f7f applyCustomHeaders \u5931\u8d25\u7684\u81ea\u5b9a\u4e49\u54cd\u5e94\u5934\u914d\u7f6e\uff0c\u5e76\u5173\u95ed SSL \u91cd\u5b9a\u5411\u3002",
+        "missing_test": "\u5728 TestLoadIngresses \u4e2d\u65b0\u589e\u4e0a\u8ff0\u914d\u7f6e\uff0c\u65ad\u8a00\u4e3b\u673a\u7ea7\u9ed8\u8ba4\u540e\u7aef\u7684 HTTP \u548c TLS \u8def\u7531\u5747\u6307\u5411 unavailable-service\u3002"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 84cdd58c..0972633b 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -14391,2 +14391,39 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestHostDefaultBackendWithMissingCustomHeaders(t *testing.T) {\n+\tobjects := k8s.MustParseYaml([]byte(`\n+apiVersion: networking.k8s.io/v1\n+kind: Ingress\n+metadata:\n+  name: fallback\n+  namespace: default\n+  annotations:\n+    kubernetes.io/ingress.class: nginx\n+    nginx.ingress.kubernetes.io/ssl-redirect: \"false\"\n+    nginx.ingress.kubernetes.io/custom-headers: default/missing-headers\n+spec:\n+  defaultBackend:\n+    service:\n+      name: whoami\n+      port:\n+        number: 80\n+  rules:\n+    - host: example.com\n+`))\n+\tclient := newClient(kubefake.NewClientset(objects...))\n+\teventCh, err := client.WatchAll(t.Context(), \"\", \"\")\n+\trequire.NoError(t, err)\n+\t<-eventCh\n+\n+\tp := Provider{k8sClient: client, allowedHeaders: []string{\"X-Test\"}}\n+\tp.SetDefaults()\n+\tp.IngressClass = \"nginx\"\n+\n+\tconf := p.loadConfiguration(t.Context())\n+\tfor _, key := range []string{\"default-fallback-default-backend\", \"default-fallback-default-backend-tls\"} {\n+\t\trouter := conf.HTTP.Routers[key]\n+\t\trequire.NotNil(t, router, key)\n+\t\tassert.Equal(t, \"unavailable-service\", router.Service, key)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 904,
+      "title": "\u663e\u5f0f\u91d1\u4e1d\u96c0\u8def\u7531\u7f3a\u5c11\u4e2d\u95f4\u4ef6\u5931\u8d25\u65f6\u7684 503 \u6d4b\u8bd5",
+      "severity": "high",
+      "source_id": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go:Provider.loadConfiguration:CONDITIONALS_NEGATION#38",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex a8681c48..147c6a82 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -902,5 +902,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration\n \t\t\t\t\tconf.HTTP.Routers[canaryRouterKey] = canaryRouter\n \n-\t\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, canaryRouterKey, pa.Path, rule.Host, &pa.Backend, hosts, canaryRouter, conf, serverSnippets[rule.Host]); err != nil {\n+\t\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, canaryRouterKey, pa.Path, rule.Host, &pa.Backend, hosts, canaryRouter, conf, serverSnippets[rule.Host]); err == nil {\n \t\t\t\t\t\tlogger.Error().Err(err).Msg(\"Error applying middlewares to canary router\")\n \n",
+      "status": "REJECTED",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "\u91d1\u4e1d\u96c0\u8def\u7531\u72ec\u7acb\u6307\u5b9a canaryServiceName\u3002\u6761\u4ef6\u53cd\u8f6c\u540e\uff0c\u5373\u4f7f\u4e3b\u8def\u7531\u5df2\u5207\u6362\u81f3 unavailable-service\uff0c\u5339\u914d\u91d1\u4e1d\u96c0\u89c4\u5219\u7684\u8bf7\u6c42\u4ecd\u53ef\u80fd\u5230\u8fbe\u91d1\u4e1d\u96c0\u540e\u7aef\u3002",
+        "trigger": "\u914d\u7f6e\u4e3b Ingress \u4e0e\u5339\u914d\u7684\u91d1\u4e1d\u96c0 Ingress\uff0c\u4f7f RequiresCanaryRouter() \u8fd4\u56de true\uff0c\u5e76\u8ba9\u4e3b Ingress \u7684\u81ea\u5b9a\u4e49\u54cd\u5e94\u5934\u914d\u7f6e\u89e6\u53d1 unavailableError\uff0c\u5173\u95ed SSL \u91cd\u5b9a\u5411\u3002",
+        "missing_test": "\u6784\u9020\u6309\u8bf7\u6c42\u5934\u9009\u62e9\u91d1\u4e1d\u96c0\u540e\u7aef\u7684\u573a\u666f\uff0c\u65ad\u8a00\u751f\u6210\u7684 -canary \u548c -canary-tls \u8def\u7531\u5747\u5b58\u5728\u4e14 Service \u4e3a unavailable-service\u3002"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green (run 1/3): expected TestCanaryRoutersUnavailableOnMissingCustomHeaders to Green\nHeaderValueRegexp/Value_with_tab\"}\n{\"Time\":\"2026-12-21T00:34:26.391772+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_tab\",\"Output\":\"=== CONT  TestHeaderValueRegexp/Value_with_tab\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391784+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_newline\",\"Output\":\"--- PASS: TestHeaderValueRegexp/Value_with_newline (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391786+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_newline\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:34:26.391788+08:00\",\"Action\":\"cont\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\"}\n{\"Time\":\"2026-12-21T00:34:26.391791+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Output\":\"=== CONT  TestHeaderValueRegexp/Value_with_spaces\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391793+08:00\",\"Action\":\"cont\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_various_allowed_characters\"}\n{\"Time\":\"2026-12-21T00:34:26.391824+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_various_allowed_characters\",\"Output\":\"=== CONT  TestHeaderValueRegexp/Value_with_various_allowed_characters\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.39183+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_tab\",\"Output\":\"--- PASS: TestHeaderValueRegexp/Value_with_tab (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391833+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_tab\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:34:26.391835+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Output\":\"--- PASS: TestHeaderValueRegexp/Value_with_spaces (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391837+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:34:26.391839+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_various_allowed_characters\",\"Output\":\"--- PASS: TestHeaderValueRegexp/Value_with_various_allowed_characters (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391842+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_various_allowed_characters\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:34:26.391844+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp\",\"Output\":\"--- PASS: TestHeaderValueRegexp (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.391846+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:34:26.391847+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Output\":\"FAIL\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.394666+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Output\":\"FAIL\\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\\t3.689s\\n\"}\n{\"Time\":\"2026-12-21T00:34:26.394705+08:00\",\"Action\":\"fail\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Elapsed\":3.689}"
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 946,
+      "title": "\u663e\u5f0f\u975e\u91d1\u4e1d\u96c0\u8def\u7531\u7f3a\u5c11\u4e2d\u95f4\u4ef6\u5931\u8d25\u65f6\u7684 503 \u6d4b\u8bd5",
+      "severity": "high",
+      "source_id": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go:Provider.loadConfiguration:CONDITIONALS_NEGATION#40",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex a8681c48..d258f36a 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -944,5 +944,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration\n \t\t\t\t\tconf.HTTP.Routers[nonCanaryRouterKey] = nonCanaryRouter\n \n-\t\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, nonCanaryRouterKey, pa.Path, rule.Host, &pa.Backend, hosts, nonCanaryRouter, conf, serverSnippets[rule.Host]); err != nil {\n+\t\t\t\t\tif err := p.applyMiddlewares(ctxIngress, ingress, nonCanaryRouterKey, pa.Path, rule.Host, &pa.Backend, hosts, nonCanaryRouter, conf, serverSnippets[rule.Host]); err == nil {\n \t\t\t\t\t\tlogger.Error().Err(err).Msg(\"Error applying middlewares to non canary router\")\n \n",
+      "status": "REJECTED",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "\u975e\u91d1\u4e1d\u96c0\u8def\u7531\u76f4\u63a5\u5f15\u7528\u539f\u59cb\u670d\u52a1\u3002\u6761\u4ef6\u53cd\u8f6c\u540e\uff0c\u660e\u786e\u6392\u9664\u91d1\u4e1d\u96c0\u6d41\u91cf\u7684\u8bf7\u6c42\u4ecd\u53ef\u80fd\u5230\u8fbe\u539f\u59cb\u540e\u7aef\uff0c\u7ed5\u8fc7\u9884\u671f\u7684 503 \u54cd\u5e94\u3002",
+        "trigger": "\u914d\u7f6e\u5339\u914d\u7684\u91d1\u4e1d\u96c0\u89c4\u5219\uff0c\u4f7f RequiresNonCanaryRouter() \u8fd4\u56de true\uff0c\u5e76\u8ba9\u4e3b Ingress \u7684\u81ea\u5b9a\u4e49\u54cd\u5e94\u5934\u914d\u7f6e\u89e6\u53d1 unavailableError\uff0c\u5173\u95ed SSL \u91cd\u5b9a\u5411\u3002",
+        "missing_test": "\u6784\u9020\u5305\u542b\u663e\u5f0f\u975e\u91d1\u4e1d\u96c0\u5339\u914d\u89c4\u5219\u7684\u573a\u666f\uff0c\u65ad\u8a00 -non-canary \u548c -non-canary-tls \u8def\u7531\u5747\u5b58\u5728\u4e14 Service \u4e3a unavailable-service\u3002"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green (run 1/3): expected TestProvider_NonCanaryMissingCustomHeaders to Green\nrnetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\"}\n{\"Time\":\"2026-12-21T00:35:24.432454+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Output\":\"=== CONT  TestHeaderValueRegexp/Value_with_spaces\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.432458+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Output\":\"--- PASS: TestHeaderValueRegexp/Value_with_spaces (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.432463+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp/Value_with_spaces\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:35:24.432466+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp\",\"Output\":\"--- PASS: TestHeaderValueRegexp (0.00s)\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.43247+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestHeaderValueRegexp\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:35:24.432473+08:00\",\"Action\":\"run\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\"}\n{\"Time\":\"2026-12-21T00:35:24.432476+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"=== RUN   TestProvider_NonCanaryMissingCustomHeaders\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635475+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"    kubernetes_test.go:14458: \\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635509+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"        \\tError Trace:\\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3001507834/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:14458\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635513+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"        \\tError:      \\tExpected value not to be nil.\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635516+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"        \\tTest:       \\tTestProvider_NonCanaryMissingCustomHeaders\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635518+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"        \\tMessages:   \\tdefault-main-rule-0-path-0-non-canary\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635529+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Output\":\"--- FAIL: TestProvider_NonCanaryMissingCustomHeaders (0.20s)\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.635531+08:00\",\"Action\":\"fail\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Test\":\"TestProvider_NonCanaryMissingCustomHeaders\",\"Elapsed\":0.2}\n{\"Time\":\"2026-12-21T00:35:24.635537+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Output\":\"FAIL\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.638024+08:00\",\"Action\":\"output\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Output\":\"FAIL\\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\\t3.688s\\n\"}\n{\"Time\":\"2026-12-21T00:35:24.638065+08:00\",\"Action\":\"fail\",\"Package\":\"github.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\",\"Elapsed\":3.6879999999999997}"
+      }
+    }
+  ],
+  "gremlins_ms": 96001
+}

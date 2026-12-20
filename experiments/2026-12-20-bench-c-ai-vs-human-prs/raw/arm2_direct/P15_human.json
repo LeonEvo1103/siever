@@ -1,0 +1,111 @@
+{
+  "mode": "direct",
+  "pr_id": "P15_human",
+  "repo": "d2lang/d2",
+  "number": 3084,
+  "group": "human",
+  "base": "7d2e85ffb6734cd85bd527b078dbe13fa9c6872c",
+  "head": "b78455820d949720f52a48f77e4ff2104c7f5c6a",
+  "prod_files": [
+    "d2ir/compile.go"
+  ],
+  "test_cmd": "go test ./d2ir",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 2,
+  "discovery_ms": 54990,
+  "prove_ms": 100942,
+  "total_ms": 157618,
+  "discovery_usage": {
+    "input_tokens": 27754,
+    "output_tokens": 2135
+  },
+  "prove_usage": {
+    "input_tokens": 101466,
+    "output_tokens": 1228
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "d2ir/compile.go",
+      "line": 3003,
+      "title": "多层容器中的普通导入丢失外层路径",
+      "severity": "high",
+      "diff": "diff --git a/d2ir/compile.go b/d2ir/compile.go\nindex 2ae7f77a7..249ad7d3f 100644\n--- a/d2ir/compile.go\n+++ b/d2ir/compile.go\n@@ -3001,5 +3001,5 @@ func (c *compiler) _compileField(f *Field, refctx *RefContext) {\n \t\t\t\treturn\n \t\t\t}\n-\t\t\tc.extendNearKeys(n, n, BoardIDA(f))\n+\t\t\tc.extendNearKeys(n, n, []d2ast.String{f.Name})\n \t\t\toverlayMapIndexed(f.Map(), n)\n \t\t\timpDir := refctx.Key.Value.Import.Dir()\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "仅使用当前字段名会丢失祖先容器路径。单层导入仍然正常，但多层导入可能让 near 静默指向另一个同名对象。所提供的测试没有验证多层导入后的完整路径。",
+        "trigger": "main.d2 为 `box.anchor\\nouter: { box: @part }`，part.d2 为 `anchor\\nnote.near: anchor`。",
+        "missing_test": "使用 compileFS 编译两个文件，断言 outer.box.note.near 的标量值为 `outer.box.anchor`。变异后得到 `box.anchor`，错误地引用了根级容器中的对象。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2ir/nested_import_near_test.go b/d2ir/nested_import_near_test.go\nnew file mode 100644\nindex 000000000..7593b5370\n--- /dev/null\n+++ b/d2ir/nested_import_near_test.go\n@@ -0,0 +1,26 @@\n+package d2ir_test\n+\n+import (\n+\t\"strings\"\n+\t\"testing\"\n+\t\"testing/fstest\"\n+\n+\t\"github.com/d2lang/d2/d2ir\"\n+\t\"github.com/d2lang/d2/d2parser\"\n+)\n+\n+func TestNestedImportNear(t *testing.T) {\n+\tast, err := d2parser.Parse(\"main.d2\", strings.NewReader(\"box.anchor\\nouter: { box: @part }\"), nil)\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tm, _, err := d2ir.Compile(ast, \u0026d2ir.CompileOptions{\n+\t\tFS: fstest.MapFS{\n+\t\t\t\"part.d2\": {Data: []byte(\"anchor\\nnote.near: anchor\")},\n+\t\t},\n+\t})\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tassertQuery(t, m, 0, 0, \"outer.box.anchor\", \"outer.box.note.near\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "d2ir/compile.go",
+      "line": 1868,
+      "title": "展开导入错误改写导入方已有的 near",
+      "severity": "high",
+      "diff": "",
+      "status": "APPLY_ERROR",
+      "status_detail": "mutation extends outside changed hunk"
+    },
+    {
+      "id": 3,
+      "file": "d2ir/compile.go",
+      "line": 3223,
+      "title": "仅匹配路径首段导致外部引用被错误添加前缀",
+      "severity": "high",
+      "diff": "diff --git a/d2ir/compile.go b/d2ir/compile.go\nindex 2ae7f77a7..c375ec064 100644\n--- a/d2ir/compile.go\n+++ b/d2ir/compile.go\n@@ -3221,5 +3221,5 @@ func (c *compiler) extendNearKeys(m, importM *Map, prefix []d2ast.String) {\n \t\t\t}\n \t\t\tida := near.IDA()\n-\t\t\tif len(ida) == 0 || importM.GetField(ida...) == nil {\n+\t\t\tif len(ida) == 0 || importM.GetField(ida[0]) == nil {\n \t\t\t\tcontinue\n \t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "导入文件存在同名父对象并不代表完整目标路径存在。仅检查首段会把原本有效的外部引用改写成不存在的内部路径。所提供的测试没有区分完整匹配与部分匹配。",
+        "trigger": "main.d2 为 `group.target\\nbox: @part`，part.d2 为 `group.other\\nnote.near: group.target`。",
+        "missing_test": "使用 compileFS 编译并断言 box.note.near 保持 `group.target`。变异后得到 `box.group.target`，该目标在导入文件中不存在。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/d2ir/import_near_test.go b/d2ir/import_near_test.go\nnew file mode 100644\nindex 000000000..389797bea\n--- /dev/null\n+++ b/d2ir/import_near_test.go\n@@ -0,0 +1,23 @@\n+package d2ir_test\n+\n+import (\n+\t\"strings\"\n+\t\"testing\"\n+\t\"testing/fstest\"\n+\n+\t\"github.com/d2lang/d2/d2ir\"\n+\t\"github.com/d2lang/d2/d2parser\"\n+\t\"github.com/d2lang/util-go/assert\"\n+)\n+\n+func TestImportNearPartialPathMatch(t *testing.T) {\n+\tast, err := d2parser.Parse(\"main.d2\", strings.NewReader(\"group.target\\nbox: @part\"), nil)\n+\tassert.Success(t, err)\n+\tm, _, err := d2ir.Compile(ast, \u0026d2ir.CompileOptions{\n+\t\tFS: fstest.MapFS{\n+\t\t\t\"part.d2\": {Data: []byte(\"group.other\\nnote.near: group.target\")},\n+\t\t},\n+\t})\n+\tassert.Success(t, err)\n+\tassertQuery(t, m, 0, 0, \"group.target\", \"box.note.near\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "d2ir/compile.go",
+      "line": 3212,
+      "title": "导入时错误跨越独立图层的引用作用域",
+      "severity": "medium",
+      "diff": "diff --git a/d2ir/compile.go b/d2ir/compile.go\nindex 2ae7f77a7..c9960a3d4 100644\n--- a/d2ir/compile.go\n+++ b/d2ir/compile.go\n@@ -3210,5 +3210,5 @@ func (c *compiler) extendNearKeys(m, importM *Map, prefix []d2ast.String) {\n \t\t}\n \t\tswitch d2ast.Keyword(f.Name) {\n-\t\tcase \"layers\", \"scenarios\", \"steps\":\n+\t\tcase \"scenarios\", \"steps\":\n \t\t\tcontinue\n \t\tcase \"near\":\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "遗漏 layers 分支会让递归进入拥有独立根节点的图层。当图层与导入文件根节点包含同名对象时，图层内部的 near 会被错误添加外部容器前缀。所提供的测试没有验证这种作用域隔离。",
+        "trigger": "main.d2 为 `box: @part`，part.d2 为 `anchor\\nnote.near: anchor\\nlayers: { detail: { anchor; note.near: anchor } }`。",
+        "missing_test": "在 d2ir 层使用 compileFS 编译，断言 box.note.near 为 `box.anchor`，同时断言 box.layers.detail.note.near 保持 `anchor`。变异后图层内的引用也会变成 `box.anchor`。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green (run 1/3): expected TestImportNearLayerScope to Green\nElapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.524437+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested-scope\",\"Output\":\"--- PASS: TestCompile/imports/nested-scope (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.52541+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested-scope\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.52542+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/boards\",\"Output\":\"--- PASS: TestCompile/imports/boards (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.526334+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/boards\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.526342+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/vars/2\",\"Output\":\"--- PASS: TestCompile/imports/vars/2 (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.527235+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/vars/2\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.527249+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/merge-arrays\",\"Output\":\"--- PASS: TestCompile/imports/merge-arrays (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.529318+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/merge-arrays\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.529331+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/pattern-value\",\"Output\":\"--- PASS: TestCompile/imports/pattern-value (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.531886+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/pattern-value\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.531897+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested/array\",\"Output\":\"--- PASS: TestCompile/imports/nested/array (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.531908+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested/array\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.53191+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/vars/1\",\"Output\":\"--- PASS: TestCompile/imports/vars/1 (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.532244+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/vars/1\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.532248+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested/map\",\"Output\":\"--- PASS: TestCompile/imports/nested/map (0.02s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.53225+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports/nested/map\",\"Elapsed\":0.02}\n{\"Time\":\"2026-12-21T00:08:39.532251+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports\",\"Output\":\"--- PASS: TestCompile/imports (0.21s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.532254+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile/imports\",\"Elapsed\":0.21}\n{\"Time\":\"2026-12-21T00:08:39.532256+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile\",\"Output\":\"--- PASS: TestCompile (0.00s)\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.532257+08:00\",\"Action\":\"pass\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Test\":\"TestCompile\",\"Elapsed\":0}\n{\"Time\":\"2026-12-21T00:08:39.532258+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Output\":\"FAIL\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.534842+08:00\",\"Action\":\"output\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Output\":\"FAIL\\tgithub.com/d2lang/d2/d2ir\\t0.847s\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-12-21T00:08:39.534867+08:00\",\"Action\":\"fail\",\"Package\":\"github.com/d2lang/d2/d2ir\",\"Elapsed\":0.848}"
+      }
+    }
+  ]
+}

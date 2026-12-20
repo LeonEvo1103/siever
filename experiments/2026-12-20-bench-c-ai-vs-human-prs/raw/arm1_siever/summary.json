@@ -1,0 +1,569 @@
+[
+  {
+    "pr_id": "P01_ai",
+    "group": "ai",
+    "repo": "gohugoio/hugo",
+    "number": 15782,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 418500,
+    "duration_ms": 418466,
+    "killed": 0,
+    "survived": 2,
+    "proven": 2,
+    "uncovered": 2,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 83404,
+      "output_tokens": 5750
+    }
+  },
+  {
+    "pr_id": "P01_human",
+    "group": "human",
+    "repo": "gohugoio/hugo",
+    "number": 15772,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 329421,
+    "duration_ms": 329387,
+    "killed": 0,
+    "survived": 2,
+    "proven": 2,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 101528,
+      "output_tokens": 2085
+    }
+  },
+  {
+    "pr_id": "P02_ai",
+    "group": "ai",
+    "repo": "traefik/traefik",
+    "number": 14046,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 214807,
+    "duration_ms": 214772,
+    "killed": 2,
+    "survived": 2,
+    "proven": 2,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 90987,
+      "output_tokens": 1317
+    }
+  },
+  {
+    "pr_id": "P02_human",
+    "group": "human",
+    "repo": "traefik/traefik",
+    "number": 12534,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 221499,
+    "duration_ms": 221464,
+    "killed": 3,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 86457,
+      "output_tokens": 1209
+    }
+  },
+  {
+    "pr_id": "P03_ai",
+    "group": "ai",
+    "repo": "traefik/traefik",
+    "number": 13575,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 224316,
+    "duration_ms": 224278,
+    "killed": 1,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 2,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 97892,
+      "output_tokens": 5145
+    }
+  },
+  {
+    "pr_id": "P03_human",
+    "group": "human",
+    "repo": "traefik/traefik",
+    "number": 12996,
+    "rc": 1,
+    "timed_out": false,
+    "wall_ms": 3029
+  },
+  {
+    "pr_id": "P04_ai",
+    "group": "ai",
+    "repo": "cli/cli",
+    "number": 13784,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 68372,
+    "duration_ms": 68267,
+    "killed": 4,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 21264,
+      "output_tokens": 796
+    }
+  },
+  {
+    "pr_id": "P04_human",
+    "group": "human",
+    "repo": "cli/cli",
+    "number": 15152,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 165626,
+    "duration_ms": 165541,
+    "killed": 2,
+    "survived": 2,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 102432,
+      "output_tokens": 4675
+    }
+  },
+  {
+    "pr_id": "P05_ai",
+    "group": "ai",
+    "repo": "XTLS/Xray-core",
+    "number": 7316,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 139425,
+    "duration_ms": 139395,
+    "killed": 0,
+    "survived": 1,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 73025,
+      "output_tokens": 2505
+    }
+  },
+  {
+    "pr_id": "P05_human",
+    "group": "human",
+    "repo": "XTLS/Xray-core",
+    "number": 7596,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 94124,
+    "duration_ms": 94089,
+    "killed": 0,
+    "survived": 2,
+    "proven": 0,
+    "uncovered": 1,
+    "equivalent": 0,
+    "rejected": 1,
+    "usage": {
+      "input_tokens": 85760,
+      "output_tokens": 2477
+    }
+  },
+  {
+    "pr_id": "P06_ai",
+    "group": "ai",
+    "repo": "gofiber/fiber",
+    "number": 4933,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 173765,
+    "duration_ms": 173726,
+    "killed": 0,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 1,
+    "usage": {
+      "input_tokens": 82735,
+      "output_tokens": 3188
+    }
+  },
+  {
+    "pr_id": "P06_human",
+    "group": "human",
+    "repo": "gofiber/fiber",
+    "number": 5071,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 69608,
+    "duration_ms": 69578,
+    "killed": 3,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 1,
+    "usage": {
+      "input_tokens": 22291,
+      "output_tokens": 1762
+    }
+  },
+  {
+    "pr_id": "P07_ai",
+    "group": "ai",
+    "repo": "gofiber/fiber",
+    "number": 4893,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 157641,
+    "duration_ms": 157611,
+    "killed": 1,
+    "survived": 3,
+    "proven": 3,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 116627,
+      "output_tokens": 2258
+    }
+  },
+  {
+    "pr_id": "P07_human",
+    "group": "human",
+    "repo": "gofiber/fiber",
+    "number": 4907,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 59544,
+    "duration_ms": 59479,
+    "killed": 4,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 19968,
+      "output_tokens": 985
+    }
+  },
+  {
+    "pr_id": "P08_ai",
+    "group": "ai",
+    "repo": "gofiber/fiber",
+    "number": 4895,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 180962,
+    "duration_ms": 180931,
+    "killed": 3,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 118683,
+      "output_tokens": 4229
+    }
+  },
+  {
+    "pr_id": "P08_human",
+    "group": "human",
+    "repo": "gofiber/fiber",
+    "number": 4869,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 114405,
+    "duration_ms": 114368,
+    "killed": 1,
+    "survived": 3,
+    "proven": 3,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 127758,
+      "output_tokens": 2105
+    }
+  },
+  {
+    "pr_id": "P09_ai",
+    "group": "ai",
+    "repo": "github/github-mcp-server",
+    "number": 3355,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 70926,
+    "duration_ms": 70887,
+    "killed": 3,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 1,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 22480,
+      "output_tokens": 1829
+    }
+  },
+  {
+    "pr_id": "P09_human",
+    "group": "human",
+    "repo": "github/github-mcp-server",
+    "number": 4101,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 140657,
+    "duration_ms": 140609,
+    "killed": 2,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 1,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 76851,
+      "output_tokens": 1936
+    }
+  },
+  {
+    "pr_id": "P10_ai",
+    "group": "ai",
+    "repo": "github/github-mcp-server",
+    "number": 2159,
+    "rc": 1,
+    "timed_out": false,
+    "wall_ms": 23125
+  },
+  {
+    "pr_id": "P10_human",
+    "group": "human",
+    "repo": "github/github-mcp-server",
+    "number": 4067,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 250083,
+    "duration_ms": 250019,
+    "killed": 3,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 72990,
+      "output_tokens": 1744
+    }
+  },
+  {
+    "pr_id": "P11_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3238,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 104478,
+    "duration_ms": 104441,
+    "killed": 2,
+    "survived": 2,
+    "proven": 2,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 101269,
+      "output_tokens": 1720
+    }
+  },
+  {
+    "pr_id": "P11_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3220,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 45113,
+    "duration_ms": 45067,
+    "killed": 4,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 20086,
+      "output_tokens": 1220
+    }
+  },
+  {
+    "pr_id": "P12_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3062,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 127774,
+    "duration_ms": 127683,
+    "killed": 1,
+    "survived": 3,
+    "proven": 3,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 113176,
+      "output_tokens": 2231
+    }
+  },
+  {
+    "pr_id": "P12_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3197,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 52575,
+    "duration_ms": 52541,
+    "killed": 4,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 28713,
+      "output_tokens": 1048
+    }
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 95149,
+    "duration_ms": 95120,
+    "killed": 3,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 63423,
+      "output_tokens": 1524
+    }
+  },
+  {
+    "pr_id": "P13_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3113,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 60662,
+    "duration_ms": 60634,
+    "killed": 3,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 25151,
+      "output_tokens": 1833
+    }
+  },
+  {
+    "pr_id": "P14_ai",
+    "group": "ai",
+    "repo": "d2lang/d2",
+    "number": 3507,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 167610,
+    "duration_ms": 167573,
+    "killed": 2,
+    "survived": 1,
+    "proven": 1,
+    "uncovered": 1,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 110481,
+      "output_tokens": 3023
+    }
+  },
+  {
+    "pr_id": "P14_human",
+    "group": "human",
+    "repo": "d2lang/d2",
+    "number": 3480,
+    "rc": 124,
+    "timed_out": true,
+    "wall_ms": 420003
+  },
+  {
+    "pr_id": "P15_ai",
+    "group": "ai",
+    "repo": "d2lang/d2",
+    "number": 3492,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 92442,
+    "duration_ms": 92381,
+    "killed": 4,
+    "survived": 0,
+    "proven": 0,
+    "uncovered": 0,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 26684,
+      "output_tokens": 1864
+    }
+  },
+  {
+    "pr_id": "P15_human",
+    "group": "human",
+    "repo": "d2lang/d2",
+    "number": 3084,
+    "rc": 0,
+    "timed_out": false,
+    "wall_ms": 182395,
+    "duration_ms": 182368,
+    "killed": 0,
+    "survived": 3,
+    "proven": 2,
+    "uncovered": 1,
+    "equivalent": 0,
+    "rejected": 0,
+    "usage": {
+      "input_tokens": 155470,
+      "output_tokens": 4468
+    }
+  }
+]

@@ -1,0 +1,120 @@
+{
+  "mode": "direct",
+  "pr_id": "P14_human",
+  "repo": "d2lang/d2",
+  "number": 3480,
+  "group": "human",
+  "base": "8aa1d7fc1f87db39b904ffa1b0715f4ed6955014",
+  "head": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+  "prod_files": [
+    "internal/d2layouts/d2grid/diagonal_routes.go",
+    "internal/d2layouts/d2grid/loop_clearance.go",
+    "internal/d2layouts/d2grid/parallel_labels.go"
+  ],
+  "test_cmd": "go test ./internal/d2layouts/d2grid",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 2,
+  "discovery_ms": 70394,
+  "prove_ms": 346963,
+  "total_ms": 420016,
+  "discovery_usage": {
+    "input_tokens": 33628,
+    "output_tokens": 2822
+  },
+  "prove_usage": {
+    "input_tokens": 44549,
+    "output_tokens": 2364
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "internal/d2layouts/d2grid/diagonal_routes.go",
+      "line": 127,
+      "title": "新增平行线路可能穿过已有连线",
+      "severity": "high",
+      "diff": "diff --git a/internal/d2layouts/d2grid/diagonal_routes.go b/internal/d2layouts/d2grid/diagonal_routes.go\nindex 54be2b4f5..ca0157f74 100644\n--- a/internal/d2layouts/d2grid/diagonal_routes.go\n+++ b/internal/d2layouts/d2grid/diagonal_routes.go\n@@ -125,5 +125,5 @@ func (p *loopPlan) clearLine(e *d2graph.Edge, path geo.Route, old, other *geo.Po\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif s.Intersects(wire) \u0026\u0026 (old == nil || !crossesLane(wire, old, other) || !crossesLane(wire, a, b)) {\n+\t\t\tif s.Intersects(wire) \u0026\u0026 old != nil \u0026\u0026 (!crossesLane(wire, old, other) || !crossesLane(wire, a, b)) {\n \t\t\t\treturn false\n \t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会让 old 为 nil 的新线路跳过线段交叉检查，导致布局接受原本应拒绝的交叉。现有测试没有验证新增线路与已有斜线调整之间的交叉处理差异。",
+        "trigger": "新候选线路与无箭头的已有连线在各自中部垂直相交，附近没有节点、标签或箭头阻挡。",
+        "missing_test": "构造从 (0,100) 到 (200,100) 的候选线路和从 (100,0) 到 (100,200) 的已有连线，调用 clearLine(e, path, nil, nil)，断言返回 false。将已有连线移至候选线路之外后，断言返回 true。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/d2layouts/d2grid/declaration_test.go b/internal/d2layouts/d2grid/declaration_test.go\nindex d2adbb1ad..f8b4731ed 100644\n--- a/internal/d2layouts/d2grid/declaration_test.go\n+++ b/internal/d2layouts/d2grid/declaration_test.go\n@@ -104,2 +104,16 @@ func TestGridLayoutDimensions(t *testing.T) {\n \t}\n }\n+\n+func TestClearLineRejectsNewCrossing(t *testing.T) {\n+\te := \u0026d2graph.Edge{}\n+\tpath := geo.Route{{X: 0, Y: 100}, {X: 200, Y: 100}}\n+\twire := \u0026d2graph.Edge{Route: geo.Route{{X: 100, Y: 0}, {X: 100, Y: 200}}}\n+\tp := loopPlan{edges: []*d2graph.Edge{wire}}\n+\tif p.clearLine(e, path, nil, nil) {\n+\t\tt.Fatal(\"new route crossing an existing edge should be rejected\")\n+\t}\n+\twire.Route[0].X, wire.Route[1].X = 300, 300\n+\tif !p.clearLine(e, path, nil, nil) {\n+\t\tt.Fatal(\"new route clear of the existing edge should be accepted\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "internal/d2layouts/d2grid/parallel_labels.go",
+      "line": 147,
+      "title": "配对布线失败后可能交换两条边的原始路径",
+      "severity": "high",
+      "diff": "diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go\nindex 4b4c155f9..990667151 100644\n--- a/internal/d2layouts/d2grid/parallel_labels.go\n+++ b/internal/d2layouts/d2grid/parallel_labels.go\n@@ -145,5 +145,5 @@ func (p *loopPlan) spreadPair(e, o *d2graph.Edge, half float64) bool {\n \t\t\t\t\treturn true\n \t\t\t\t}\n-\t\t\t\te.Route, o.Route = old, other\n+\t\t\t\te.Route, o.Route = other, old\n \t\t\t}\n \t\t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestGridFailedParallelLabels (0.00s)\n    loop_clearance_test.go:311: failed placement changed edge 0\n    loop_clearance_test.go:311: failed placement changed edge 1\nFAIL\nFAIL\tgithub.com/d2lang/d2/internal/d2layouts/d2grid\t17.402s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会在候选方案被拒绝时交换两条边的路径。对于方向相反的边，这会使路径起终点与所属节点不符。现有 TestGridPairWithoutRoom 调用的是 pairedOpening，未覆盖 spreadPair 的回滚逻辑。",
+        "trigger": "两个节点有足够空间生成候选路径，但首个候选被中间障碍物阻挡，并且只剩一次端口尝试机会。",
+        "missing_test": "构造两个高度为 80、水平分离的矩形节点，设置方向相反且原始路径不同的两条边。令 half 为 6，portsTested 为 maxPortTrials-1，在首个候选的 y=32 处放置障碍物。调用 spreadPair，断言返回 false、尝试次数达到上限，并逐点验证两条边分别保留各自原始路径。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "internal/d2layouts/d2grid/parallel_labels.go",
+      "line": 169,
+      "title": "重新布线时可能遗漏第三条边的标签约束",
+      "severity": "high",
+      "diff": "diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go\nindex 4b4c155f9..c95c2c1df 100644\n--- a/internal/d2layouts/d2grid/parallel_labels.go\n+++ b/internal/d2layouts/d2grid/parallel_labels.go\n@@ -167,5 +167,5 @@ func (p *loopPlan) placeParallelLabels(trial *loopPlan, e, o, third *d2graph.Edg\n \toccupied := captionObstacles(p.objects, p.edges, p.frame, 0)\n \tbase := len(trial.captions)\n-\tfor _, edge := range [...]*d2graph.Edge{e, o, third} {\n+\tfor _, edge := range [...]*d2graph.Edge{e, o} {\n \t\tif edge == nil || edge.Label.Value == \"\" {\n \t\t\tcontinue\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "spreadPair 会暂时从固定障碍物中移除第三条边的可移动标签。变异使该标签随后也被跳过，导致无法容纳全部标签的方案仍被接受。现有标签测试只验证单条边的定位。",
+        "trigger": "三条边连接相同节点，前两条没有标签，第三条具有可移动标签，但候选布局的可用空间无法容纳该标签。",
+        "missing_test": "构造包含三条边的计划，令第三条边具有有效的可移动标签位置，标签宽度超过 inner 的可用宽度，使正常放置和侧边放置均失败。按 spreadPair 的方式从 trial.captions 排除第三条标签，调用 placeParallelLabels，断言返回 false，且第三条边原有标签位置和百分比保持不变。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/d2layouts/d2grid/bar_routes_test.go b/internal/d2layouts/d2grid/bar_routes_test.go\nindex 59e6a1818..8efc4bbf9 100644\n--- a/internal/d2layouts/d2grid/bar_routes_test.go\n+++ b/internal/d2layouts/d2grid/bar_routes_test.go\n@@ -81,2 +81,15 @@ c -\u003e bar -\u003e z`)\n \t}\n }\n+\n+func TestPlaceParallelLabelsRejectsUnpositionedThirdLabel(t *testing.T) {\n+\tg := mapGraph(t, `grid-columns: 2\n+a -\u003e b\n+a -\u003e b\n+a -\u003e b: third`)\n+\te, o, third := g.Edges[0], g.Edges[1], g.Edges[2]\n+\tthird.LabelPosition = nil\n+\tvar p, trial loopPlan\n+\tif p.placeParallelLabels(\u0026trial, e, o, third) {\n+\t\tt.Fatal(\"accepted a third parallel edge with an unpositioned label\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "internal/d2layouts/d2grid/parallel_labels.go",
+      "line": 19,
+      "title": "端口未拥挤时可能遗漏标签遮挡连线的修复",
+      "severity": "medium",
+      "diff": "diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go\nindex 4b4c155f9..9f16c21cc 100644\n--- a/internal/d2layouts/d2grid/parallel_labels.go\n+++ b/internal/d2layouts/d2grid/parallel_labels.go\n@@ -17,5 +17,5 @@ func (p *loopPlan) spreadCalls(half float64) bool {\n \t\t}\n \t\tcrowded := p.crowdedTip(e, half) != nil\n-\t\tif !crowded \u0026\u0026 !m.coversWire(m.original, p.edges) {\n+\t\tif !crowded {\n \t\t\tcontinue\n \t\t}\n",
+      "status": "INCONCLUSIVE",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "标签遮挡其他连线本身就应触发配对布线。变异会直接跳过所有端口未拥挤的边，使这类遮挡持续存在。现有测试没有验证这一独立触发条件。",
+        "trigger": "同一对节点之间存在一条带居中标签的直线和一条穿过该标签的折线，两条边的端口间距充足，且存在可用的平行直线路径。",
+        "missing_test": "构造两个水平分离且高度充足的矩形节点，让第二条无标签边的中间竖直线段穿过第一条边的标签。先断言 crowdedTip 返回 nil 且 coversWire 返回 true，再调用 spreadCalls，断言返回 true，并重新计算标签框，确认标签不再遮挡另一条连线。"
+      },
+      "proof": {
+        "status": "INCONCLUSIVE",
+        "diff": "",
+        "detail": "context deadline exceeded"
+      }
+    }
+  ]
+}

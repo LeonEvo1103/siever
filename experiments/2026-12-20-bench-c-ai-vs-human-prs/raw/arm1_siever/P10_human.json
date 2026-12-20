@@ -1,0 +1,121 @@
+{
+  "head": "df181e566bda578db905b26aeac2d43dd87a5061",
+  "base": "b121f7beb5ad0c561f1f36ec58666d6e7a8a3a28",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 8558,
+  "duration_ms": 250019,
+  "usage": {
+    "input_tokens": 72990,
+    "output_tokens": 1744
+  },
+  "filtered": true,
+  "files": [
+    "pkg/github/repositories_helper.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "build_cmd": "go test -run=^$ ./pkg/github",
+  "baseline_ms": 23865,
+  "timeout_ms": 119325,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 75
+  },
+  "results": [
+    {
+      "id": 3,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 246,
+      "original": "\t_, _ = fmt.Fprintf(h, \"blob %d\\x00\", len(content))",
+      "mutated": "\t_, _ = fmt.Fprintf(h, \"blob %d\\x00\", utf8.RuneCount(content))",
+      "category": "data_encoding",
+      "severity": "high",
+      "title": "Count Unicode characters instead of bytes in Git blob headers",
+      "explanation": "Git blob headers require the content size in bytes. Counting Unicode code points produces incorrect object identifiers for files containing multibyte UTF-8 characters, causing valid internationalized files to fail verification while ASCII files continue to work.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/repositories_blob_utf8_test.go b/pkg/github/repositories_blob_utf8_test.go\nnew file mode 100644\nindex 0000000..b9a2322\n--- /dev/null\n+++ b/pkg/github/repositories_blob_utf8_test.go\n@@ -0,0 +1,21 @@\n+package github\n+\n+import (\n+\t\"crypto/sha1\"\n+\t\"crypto/sha256\"\n+\t\"fmt\"\n+\t\"testing\"\n+)\n+\n+func TestGitBlobSHAMatchesUTF8(t *testing.T) {\n+\tcontent := []byte(\"é\")\n+\tblob := []byte(\"blob 2\\x00é\")\n+\tfor _, sha := range []string{\n+\t\tfmt.Sprintf(\"%x\", sha1.Sum(blob)),\n+\t\tfmt.Sprintf(\"%x\", sha256.Sum256(blob)),\n+\t} {\n+\t\tif !gitBlobSHAMatches(content, sha) {\n+\t\t\tt.Errorf(\"expected UTF-8 content to match Git blob SHA %s\", sha)\n+\t\t}\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 246,
+      "end_line": 246,
+      "outcome": "SURVIVED",
+      "duration_ms": 23829,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 187ea67..96b3725 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -244,5 +244,5 @@ func gitBlobSHAMatches(content []byte, sha string) bool {\n \n func hashGitBlob(h hash.Hash, content []byte) string {\n-\t_, _ = fmt.Fprintf(h, \"blob %d\\x00\", len(content))\n+\t_, _ = fmt.Fprintf(h, \"blob %d\\x00\", utf8.RuneCount(content))\n \t_, _ = h.Write(content)\n \treturn hex.EncodeToString(h.Sum(nil))\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Git blob headers encode the content length in bytes. utf8.RuneCount counts Unicode code points, producing an incorrect header for multibyte UTF-8 content and causing valid SHA-1 and SHA-256 blob verification to fail.",
+        "trigger": "Call gitBlobSHAMatches with content []byte(\"é\") and its correct Git blob SHA. The original hashes the header \"blob 2\\x00\", while the patch hashes \"blob 1\\x00\".",
+        "missing_test": "Independently compute SHA-1 and SHA-256 digests of []byte(\"blob 2\\x00é\") and assert that gitBlobSHAMatches([]byte(\"é\"), sha) returns true for both hexadecimal digests."
+      }
+    },
+    {
+      "id": 1,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 239,
+      "original": "\tif len(sha) == sha256.Size*2 {",
+      "mutated": "\tif len(sha) == sha256.Size {",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "Confuse SHA-256 digest size with hexadecimal length",
+      "explanation": "Comparing the hexadecimal identifier length against the raw digest size prevents valid 64-character SHA-256 identifiers from selecting SHA-256. File reads in SHA-256 repositories consequently fail blob verification.",
+      "line": 239,
+      "end_line": 239,
+      "outcome": "KILLED",
+      "duration_ms": 27743,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 187ea67..15708e0 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -237,5 +237,5 @@ func gitBlobSHA(content []byte) string {\n func gitBlobSHAMatches(content []byte, sha string) bool {\n \th := sha1.New() //nolint:gosec // Git object IDs use SHA-1 by definition.\n-\tif len(sha) == sha256.Size*2 {\n+\tif len(sha) == sha256.Size {\n \t\th = sha256.New()\n \t}\n",
+      "detail": "exit status 1\n16\n            \tError:      \tShould be false\n            \tTest:       \tTest_GetFileContents_SymlinkDisclosure/internal_text_in_a_SHA-256_repository\n    --- FAIL: Test_GetFileContents_SymlinkDisclosure/SHA-256_repository_file_remains_one_request (0.00s)\n        repositories_test.go:59: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:59\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/helper_test.go:672\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/helper_test.go:761\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:36\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/net/http/client.go:266\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/net/http/client.go:187\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/net/http/client.go:745\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.4.darwin-arm64/src/net/http/client.go:604\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/github.com/google/go-github/v92@v92.0.0/github/github.go:1275\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/github.com/google/go-github/v92@v92.0.0/github/github.go:1364\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/github.com/google/go-github/v92@v92.0.0/github/github.go:1428\n            \t            \t\t\t\t/Users/leonevomap/go/pkg/mod/github.com/google/go-github/v92@v92.0.0/github/git_blobs.go:61\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_helper.go:255\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_helper.go:182\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories.go:1110\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/dependencies.go:261\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/inventory/server_tool.go:419\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repository_identifiers.go:36\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:77\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:789\n            \tError:      \tShould be true\n            \tTest:       \tTest_GetFileContents_SymlinkDisclosure/SHA-256_repository_file_remains_one_request\n            \tMessages:   \tunexpected blob request: 2cf8d83d9ee29543b34a87727421fdecb7e3f3a183d337639025de576db9ebb4\n--- FAIL: Test_gitBlobSHAMatches (0.00s)\n    repositories_test.go:837: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:837\n        \tError:      \tShould be true\n        \tTest:       \tTest_gitBlobSHAMatches\n    repositories_test.go:838: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:838\n        \tError:      \tShould be true\n        \tTest:       \tTest_gitBlobSHAMatches\n    repositories_test.go:839: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1540071539/tree/pkg/github/repositories_test.go:839\n        \tError:      \tShould be true\n        \tTest:       \tTest_gitBlobSHAMatches\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/v2/pkg/github\t14.744s\nFAIL"
+    },
+    {
+      "id": 2,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 242,
+      "original": "\treturn strings.EqualFold(hashGitBlob(h, content), sha)",
+      "mutated": "\treturn hashGitBlob(h, content) == sha",
+      "category": "comparison_logic",
+      "severity": "medium",
+      "title": "Reject valid uppercase and mixed-case blob identifiers",
+      "explanation": "The computed hexadecimal digest is lowercase. Case-sensitive comparison rejects equivalent uppercase or mixed-case identifiers, causing unnecessary blob lookups and subsequent verification errors.",
+      "line": 242,
+      "end_line": 242,
+      "outcome": "KILLED",
+      "duration_ms": 28023,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 187ea67..de15dd6 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -240,5 +240,5 @@ func gitBlobSHAMatches(content []byte, sha string) bool {\n \t\th = sha256.New()\n \t}\n-\treturn strings.EqualFold(hashGitBlob(h, content), sha)\n+\treturn hashGitBlob(h, content) == sha\n }\n \n",
+      "detail": "exit status 1\n--- FAIL: Test_gitBlobSHAMatches (0.00s)\n    repositories_test.go:837: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1324897926/tree/pkg/github/repositories_test.go:837\n        \tError:      \tShould be true\n        \tTest:       \tTest_gitBlobSHAMatches\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/v2/pkg/github\t14.478s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 452,
+      "original": "\tif len(s) != 40 && len(s) != 64 {",
+      "mutated": "\tif len(s) < 40 || len(s) > 64 {",
+      "category": "input_validation",
+      "severity": "high",
+      "title": "Accept intermediate hexadecimal lengths as complete Git identifiers",
+      "explanation": "The inclusive range accepts hexadecimal strings containing 41 through 63 characters. Reference resolution consequently treats matching branch or tag names as definitive commit identifiers and skips the API lookup needed to resolve them.",
+      "line": 452,
+      "end_line": 452,
+      "outcome": "KILLED",
+      "duration_ms": 23975,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 187ea67..094fa19 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -450,5 +450,5 @@ func filterPaths(entries []*github.TreeEntry, path string, maxResults int) []str\n // A SHA is a 40-character (SHA-1) or 64-character (SHA-256) hexadecimal string.\n func looksLikeSHA(s string) bool {\n-\tif len(s) != 40 && len(s) != 64 {\n+\tif len(s) < 40 || len(s) > 64 {\n \t\treturn false\n \t}\n",
+      "detail": "exit status 1\n--- FAIL: Test_looksLikeSHA (0.00s)\n    --- FAIL: Test_looksLikeSHA/63_characters (0.00s)\n        repositories_test.go:5481: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-4026324524/tree/pkg/github/repositories_test.go:5481\n            \tError:      \tNot equal: \n            \t            \texpected: false\n            \t            \tactual  : true\n            \tTest:       \tTest_looksLikeSHA/63_characters\n    --- FAIL: Test_looksLikeSHA/too_long_-_41_characters (0.00s)\n        repositories_test.go:5481: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-4026324524/tree/pkg/github/repositories_test.go:5481\n            \tError:      \tNot equal: \n            \t            \texpected: false\n            \t            \tactual  : true\n            \tTest:       \tTest_looksLikeSHA/too_long_-_41_characters\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/v2/pkg/github\t14.758s\nFAIL"
+    }
+  ]
+}

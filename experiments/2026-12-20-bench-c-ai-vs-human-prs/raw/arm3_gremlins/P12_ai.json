@@ -1,0 +1,61 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P12_ai",
+  "repo": "labstack/echo",
+  "number": 3062,
+  "group": "ai",
+  "base": "2e1ed480a17f5839468dddc4bdf26373a67ce60a",
+  "head": "39f61ef3ba3bb1360717b89783ce1cadade08928",
+  "prod_files": [
+    "echo.go",
+    "rfc9457.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_lived": 1,
+  "gremlins_ms": 21841,
+  "proposed_count": 1,
+  "survived_existing": 1,
+  "proven_count": 1,
+  "discovery_ms": 15231,
+  "prove_ms": 37441,
+  "total_ms": 74987,
+  "discovery_usage": {
+    "input_tokens": 22829,
+    "output_tokens": 213
+  },
+  "prove_usage": {
+    "input_tokens": 21629,
+    "output_tokens": 430
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "rfc9457.go",
+      "line": 125,
+      "title": "RFC 9457 响应写入失败时的日志行为缺少验证",
+      "severity": "low",
+      "source_id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#9",
+      "diff": "diff --git a/rfc9457.go b/rfc9457.go\nindex 90db0ac..3c094e0 100644\n--- a/rfc9457.go\n+++ b/rfc9457.go\n@@ -123,5 +123,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {\n \t\t\tcErr = c.JSON(pe.Status, pe)\n \t\t}\n-\t\tif cErr != nil {\n+\t\tif cErr == nil {\n \t\t\tc.Logger().Error(\"echo RFC 9457 error handler failed to send error to client\", \"error\", cErr) // truly rare case. ala client already disconnected\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "条件反转会导致响应写入成功时误报错误，真正写入失败时却遗漏错误日志，影响故障排查。现有响应状态码和正文断言无法识别该变化。",
+        "trigger": "使用正常的 ResponseWriter 成功写入响应，或使用 Write 返回指定错误的 ResponseWriter 模拟客户端断开连接。",
+        "missing_test": "注入可捕获日志的 slog.Logger，分别测试 GET 响应写入成功和失败的情况，断言成功时没有错误日志，失败时恰好记录一条包含实际写入错误的 ERROR 日志。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/rfc9457_test.go b/rfc9457_test.go\nindex 5902e11..0afada1 100644\n--- a/rfc9457_test.go\n+++ b/rfc9457_test.go\n@@ -136,5 +136,6 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\tt.Run(tc.name, func(t *testing.T) {\n \t\t\te := New()\n-\t\t\te.Logger = slog.New(slog.DiscardHandler)\n+\t\t\tlogs := httptest.NewRecorder().Body\n+\t\t\te.Logger = slog.New(slog.NewTextHandler(logs, \u0026slog.HandlerOptions{Level: slog.LevelError}))\n \t\t\te.Any(\"/path\", func(c *Context) error {\n \t\t\t\treturn tc.whenError\n@@ -151,4 +152,6 @@ func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n \t\t\te.ServeHTTP(rec, req)\n \n+\t\t\tassert.Empty(t, logs.String(), \"successful response writes must not log an error\")\n+\n \t\t\tassert.Equal(t, tc.expectStatus, rec.Code)\n \t\t\tassert.Equal(t, tc.expectBody, rec.Body.String())\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P13_ai",
+  "repo": "labstack/echo",
+  "number": 3023,
+  "group": "ai",
+  "base": "78c3d9543be665b4bb9ed5ece3ac829108e3efa5",
+  "head": "cc07fa957464a7c288859083b3008ca970c68a6e",
+  "prod_files": [
+    "json.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_lived": 2,
+  "gremlins_ms": 14185,
+  "proposed_count": 1,
+  "survived_existing": 1,
+  "proven_count": 1,
+  "discovery_ms": 14941,
+  "prove_ms": 57143,
+  "total_ms": 86786,
+  "discovery_usage": {
+    "input_tokens": 20937,
+    "output_tokens": 288
+  },
+  "prove_usage": {
+    "input_tokens": 21646,
+    "output_tokens": 1102
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "json.go",
+      "line": 52,
+      "title": "缺少 JSON 缓冲池容量上限及回收策略测试",
+      "severity": "medium",
+      "source_id": "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#1",
+      "diff": "diff --git a/json.go b/json.go\nindex d5fc929..9861b3e 100644\n--- a/json.go\n+++ b/json.go\n@@ -50,5 +50,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {\n \tdefer func() {\n \t\t// Do not return oversized buffers to the pool — they would pin memory.\n-\t\tif buf.Cap() \u003c= maxPooledJSONBuf {\n+\t\tif buf.Cap() \u003e maxPooledJSONBuf {\n \t\t\tjsonBufPool.Put(buf)\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异将回收条件完全反转，导致小缓冲区无法复用，超大缓冲区反而进入池中，增加内存分配和大请求后的内存滞留风险。现有解码结果断言无法发现该回归。",
+        "trigger": "分别反序列化小型 JSON 请求和超过 64 KiB 的有效 JSON 请求，触发不同容量缓冲区的回收逻辑。",
+        "missing_test": "将缓冲区回收逻辑提取为可注入 Put 回调的辅助函数，使用容量分别为 32 KiB、64 KiB 和 128 KiB 的缓冲区，断言仅前两者被回收，避免依赖 sync.Pool.Get 的非确定性行为。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/json_test.go b/json_test.go\nindex c369e41..695006a 100644\n--- a/json_test.go\n+++ b/json_test.go\n@@ -182,11 +182,20 @@ func TestDefaultJSONCodec_Decode_LargeBodyThenNormal(t *testing.T) {\n \te := New()\n \tbigName := strings.Repeat(\"z\", 100*1024) // 100 KiB \u003e 64 KiB cap\n-\tvar big user\n-\terr := deserializeJSON(e, fmt.Sprintf(`{\"id\":1,\"name\":%q}`, bigName), \u0026big)\n-\tassert.NoError(t, err)\n-\tassert.Equal(t, user{ID: 1, Name: bigName}, big)\n+\tbody := fmt.Sprintf(`{\"id\":1,\"name\":%q}`, bigName)\n+\t// A pool miss is valid, so repeat to allow for sync.Pool discarding entries.\n+\tfor i := 0; i \u003c 32; i++ {\n+\t\tvar big user\n+\t\terr := deserializeJSON(e, body, \u0026big)\n+\t\tassert.NoError(t, err)\n+\t\tassert.Equal(t, user{ID: 1, Name: bigName}, big)\n+\n+\t\tbuf := jsonBufPool.Get().(interface{ Cap() int })\n+\t\tif buf.Cap() \u003e maxPooledJSONBuf {\n+\t\t\tt.Fatalf(\"pool returned oversized buffer with capacity %d\", buf.Cap())\n+\t\t}\n+\t}\n \n \tvar small user\n-\terr = deserializeJSON(e, userJSON, \u0026small)\n+\terr := deserializeJSON(e, userJSON, \u0026small)\n \tassert.NoError(t, err)\n \tassert.Equal(t, user{ID: 1, Name: \"Jon Snow\"}, small)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

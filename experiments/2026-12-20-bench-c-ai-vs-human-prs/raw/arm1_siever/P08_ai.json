@@ -1,0 +1,122 @@
+{
+  "head": "46036e89c0da10ab32496743b951dd2b6f04c7e9",
+  "base": "376a017ff44d8497020e1a06dc973d457fe47fa8",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 2079,
+  "duration_ms": 180931,
+  "usage": {
+    "input_tokens": 118683,
+    "output_tokens": 4229
+  },
+  "filtered": true,
+  "files": [
+    "middleware/cache/cache.go",
+    "middleware/cache/cachecontrol.go"
+  ],
+  "test_cmd": "go test ./middleware/cache",
+  "build_cmd": "go test -run=^$ ./middleware/cache",
+  "baseline_ms": 7382,
+  "timeout_ms": 36914,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 75
+  },
+  "results": [
+    {
+      "id": 3,
+      "file": "middleware/cache/cachecontrol.go",
+      "line_hint": 141,
+      "original": "\t\t\t\tparsed.maxAge = min(v, maxDeltaSeconds)",
+      "mutated": "\t\t\t\tparsed.maxAge = min(uint64(uint32(v)), maxDeltaSeconds)",
+      "category": "integer_truncation",
+      "severity": "medium",
+      "title": "Narrow max-age before applying the storage lifetime ceiling",
+      "explanation": "Converting the parsed lifetime to uint32 before clamping causes values above the unsigned 32-bit limit to wrap. Large valid max-age directives can produce unexpectedly short lifetimes or disable caching entirely when the wrapped value is zero.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/cache/coverage_test.go b/middleware/cache/coverage_test.go\nindex c5d6390f..381aa5d2 100644\n--- a/middleware/cache/coverage_test.go\n+++ b/middleware/cache/coverage_test.go\n@@ -374,4 +374,8 @@ func Test_parseUintDirective(t *testing.T) {\n \trequire.False(t, parsed.maxAgeSet)\n \trequire.False(t, parsed.sMaxAgeSet)\n+\n+\tparsed = parseResponseCacheControl([]byte(\"max-age=4294967296\"))\n+\trequire.True(t, parsed.maxAgeSet)\n+\trequire.Equal(t, uint64(math.MaxInt32), parsed.maxAge)\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 141,
+      "end_line": 141,
+      "outcome": "SURVIVED",
+      "duration_ms": 10230,
+      "diff": "diff --git a/middleware/cache/cachecontrol.go b/middleware/cache/cachecontrol.go\nindex b6e66c49..3decd7a4 100644\n--- a/middleware/cache/cachecontrol.go\n+++ b/middleware/cache/cachecontrol.go\n@@ -139,5 +139,5 @@ func parseResponseCacheControl(cc []byte) responseCacheControl {\n \t\t\tif v, ok := parseUintDirective(value); ok {\n \t\t\t\tparsed.maxAgeSet = true\n-\t\t\t\tparsed.maxAge = min(v, maxDeltaSeconds)\n+\t\t\t\tparsed.maxAge = min(uint64(uint32(v)), maxDeltaSeconds)\n \t\t\t}\n \t\tcase utils.EqualFold(utils.UnsafeString(key), \"s-maxage\"):\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The uint32 conversion discards the upper 32 bits before clamping. For max-age=4294967296, the original returns 2147483647 seconds, while the patch returns zero, preventing storage of an otherwise cacheable response.",
+        "trigger": "Cache-Control: max-age=4294967296",
+        "missing_test": "Call parseResponseCacheControl([]byte(\"max-age=4294967296\")) and assert that maxAgeSet is true and maxAge equals uint64(2147483647). The patch produces zero."
+      }
+    },
+    {
+      "id": 1,
+      "file": "middleware/cache/cache.go",
+      "line_hint": 1160,
+      "original": "\t\t\t\tageVal = v",
+      "mutated": "\t\t\t\tageVal = v / 1000",
+      "category": "unit_conversion",
+      "severity": "high",
+      "title": "Interpret upstream Age values as milliseconds",
+      "explanation": "Dividing the Age header by 1000 understates the time a response has already spent in upstream caches. When the Date header does not reveal the missing age, Fiber can serve responses beyond their intended freshness lifetime.",
+      "line": 1161,
+      "end_line": 1161,
+      "outcome": "KILLED",
+      "duration_ms": 11208,
+      "diff": "diff --git a/middleware/cache/cache.go b/middleware/cache/cache.go\nindex 8199f3e7..a78f7800 100644\n--- a/middleware/cache/cache.go\n+++ b/middleware/cache/cache.go\n@@ -1159,5 +1159,5 @@ func New(config ...Config) fiber.Handler {\n \t\t\t// Age is a delta-seconds too (RFC 9111 Section 5.1).\n \t\t\tif v, ok := parseUintDirective(b); ok {\n-\t\t\t\tageVal = v\n+\t\t\t\tageVal = v / 1000\n \t\t\t}\n \t\t} else {\n",
+      "detail": "exit status 1\nredacted]\": delete failed\n2026/12/20 23:33:46.763788 cache.go:924: [Warn] cache: failed to delete cached response for key \"[redacted]\": cache: failed to delete key \"[redacted]\": delete failed\n--- FAIL: Test_CacheDeltaSecondsOverflow (0.00s)\n    --- FAIL: Test_CacheDeltaSecondsOverflow/response_Age_above_a_generated_lifetime (0.00s)\n        cache_test.go:2525: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:2525\n            \tError:      \tNot equal: \n            \t            \texpected: \"unreachable\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-unreachable\n            \t            \t+miss\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_Age_above_a_generated_lifetime\n            \tMessages:   \tGET /: X-Cache\n    --- FAIL: Test_CacheDeltaSecondsOverflow/response_Age/age_and_lifetime_above_the_ceiling (0.00s)\n        cache_test.go:2513: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:2513\n            \tError:      \tNot equal: \n            \t            \texpected: \"unreachable\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-unreachable\n            \t            \t+miss\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_Age/age_and_lifetime_above_the_ceiling\n            \tMessages:   \tGET /: X-Cache\n--- FAIL: Test_CacheStoreAndServe (0.00s)\n    --- FAIL: Test_CacheStoreAndServe/an_upstream_Age_exhausting_max-age (0.00s)\n        cache_test.go:1991: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/testhelpers_test.go:79\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:1991\n            \tError:      \tNot equal: \n            \t            \texpected: \"unreachable\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-unreachable\n            \t            \t+miss\n            \tTest:       \tTest_CacheStoreAndServe/an_upstream_Age_exhausting_max-age\n            \tMessages:   \trequest 1\n--- FAIL: Test_CacheDateAndAgeHandling (0.00s)\n    --- FAIL: Test_CacheDateAndAgeHandling/stale_due_to_past_date_despite_max-age (0.00s)\n        cache_test.go:2287: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1935957477/tree/middleware/cache/cache_test.go:2287\n            \tError:      \tNot equal: \n            \t            \texpected: \"unreachable\"\n            \t            \tactual  : \"hit\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-unreachable\n            \t            \t+hit\n            \tTest:       \tTest_CacheDateAndAgeHandling/stale_due_to_past_date_despite_max-age\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/cache\t5.117s\nFAIL"
+    },
+    {
+      "id": 2,
+      "file": "middleware/cache/cachecontrol.go",
+      "line_hint": 72,
+      "original": "\t\treturn math.MaxUint64, true",
+      "mutated": "\t\treturn 0, false",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Discard overflowing numeric cache directives",
+      "explanation": "Digit-only values exceeding uint64 become invalid instead of saturating at the maximum representable value. An overflowing Age header is consequently ignored, allowing an already stale response to enter the cache with an apparent age of zero.",
+      "line": 72,
+      "end_line": 72,
+      "outcome": "KILLED",
+      "duration_ms": 10241,
+      "diff": "diff --git a/middleware/cache/cachecontrol.go b/middleware/cache/cachecontrol.go\nindex b6e66c49..4b5dfb4f 100644\n--- a/middleware/cache/cachecontrol.go\n+++ b/middleware/cache/cachecontrol.go\n@@ -70,5 +70,5 @@ func parseUintDirective(val []byte) (uint64, bool) {\n \t\t\treturn 0, false\n \t\t}\n-\t\treturn math.MaxUint64, true\n+\t\treturn 0, false\n \t}\n \treturn parsed, true\n",
+      "detail": "exit status 1\nche/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:2513\n            \tError:      \tNot equal: \n            \t            \texpected: \"unreachable\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-unreachable\n            \t            \t+miss\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_Age/too_large_to_parse\n            \tMessages:   \tGET /: X-Cache\n    --- FAIL: Test_CacheDeltaSecondsOverflow/request_directives (0.00s)\n        cache_test.go:2562: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:2562\n            \tError:      \tShould be true\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/request_directives\n    --- FAIL: Test_CacheDeltaSecondsOverflow/response_s-maxage_with_Authorization (0.00s)\n        cache_test.go:2553: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:2553\n            \tError:      \tNot equal: \n            \t            \texpected: \"miss\"\n            \t            \tactual  : \"unreachable\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-miss\n            \t            \t+unreachable\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_s-maxage_with_Authorization\n            \tMessages:   \tGET /: X-Cache\n    --- FAIL: Test_CacheDeltaSecondsOverflow/request_min-fresh/Expires (0.00s)\n        cache_test.go:2490: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:2490\n            \tError:      \tNot equal: \n            \t            \texpected: \"miss\"\n            \t            \tactual  : \"hit\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-miss\n            \t            \t+hit\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/request_min-fresh/Expires\n            \tMessages:   \tGET /: X-Cache\n    --- FAIL: Test_CacheDeltaSecondsOverflow/request_max-stale (0.00s)\n        cache_test.go:2501: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3797423445/tree/middleware/cache/cache_test.go:2501\n            \tError:      \tNot equal: \n            \t            \texpected: \"hit\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-hit\n            \t            \t+miss\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/request_max-stale\n            \tMessages:   \tGET /: X-Cache\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/cache\t4.727s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "middleware/cache/cachecontrol.go",
+      "line_hint": 146,
+      "original": "\t\t\t\tparsed.sMaxAge = min(v, maxDeltaSeconds)",
+      "mutated": "\t\t\t\tparsed.sMaxAge = min(v, parsed.maxAge)",
+      "category": "directive_precedence",
+      "severity": "high",
+      "title": "Incorrectly constrain shared-cache freshness by max-age",
+      "explanation": "Using the previously parsed max-age as the ceiling prevents s-maxage from independently controlling shared-cache freshness. Responses specifying only s-maxage receive a zero lifetime, and responses with both directives become sensitive to their order.",
+      "line": 146,
+      "end_line": 146,
+      "outcome": "KILLED",
+      "duration_ms": 10492,
+      "diff": "diff --git a/middleware/cache/cachecontrol.go b/middleware/cache/cachecontrol.go\nindex b6e66c49..bdb85abc 100644\n--- a/middleware/cache/cachecontrol.go\n+++ b/middleware/cache/cachecontrol.go\n@@ -144,5 +144,5 @@ func parseResponseCacheControl(cc []byte) responseCacheControl {\n \t\t\tif v, ok := parseUintDirective(value); ok {\n \t\t\t\tparsed.sMaxAgeSet = true\n-\t\t\t\tparsed.sMaxAge = min(v, maxDeltaSeconds)\n+\t\t\t\tparsed.sMaxAge = min(v, parsed.maxAge)\n \t\t\t}\n \t\tcase utils.EqualFold(utils.UnsafeString(key), \"must-revalidate\"):\n",
+      "detail": "exit status 1\nled\n--- FAIL: Test_CacheDeltaSecondsOverflow (0.00s)\n    --- FAIL: Test_CacheDeltaSecondsOverflow/response_s-maxage_with_Authorization (0.00s)\n        cache_test.go:2553: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:2553\n            \tError:      \tNot equal: \n            \t            \texpected: \"miss\"\n            \t            \tactual  : \"unreachable\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-miss\n            \t            \t+unreachable\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_s-maxage_with_Authorization\n            \tMessages:   \tGET /: X-Cache\n    --- FAIL: Test_CacheDeltaSecondsOverflow/response_s-maxage (0.00s)\n        cache_test.go:2534: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:2534\n            \tError:      \tNot equal: \n            \t            \texpected: \"miss\"\n            \t            \tactual  : \"unreachable\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-miss\n            \t            \t+unreachable\n            \tTest:       \tTest_CacheDeltaSecondsOverflow/response_s-maxage\n            \tMessages:   \tGET /: X-Cache\n--- FAIL: Test_SetCookieResponseSharedCacheOptIn (0.00s)\n    --- FAIL: Test_SetCookieResponseSharedCacheOptIn/s-maxage=60 (0.00s)\n        cache_test.go:996: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:996\n            \tError:      \tNot equal: \n            \t            \texpected: \"miss\"\n            \t            \tactual  : \"unreachable\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-miss\n            \t            \t+unreachable\n            \tTest:       \tTest_SetCookieResponseSharedCacheOptIn/s-maxage=60\n            \tMessages:   \tGET /: X-Cache\n--- FAIL: Test_CacheSMaxAgeOverridesMaxAge (0.00s)\n    --- FAIL: Test_CacheSMaxAgeOverridesMaxAge/when_longer (0.00s)\n        cache_test.go:2091: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:483\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:493\n            \t            \t\t\t\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2347567888/tree/middleware/cache/cache_test.go:2091\n            \tError:      \tNot equal: \n            \t            \texpected: \"hit\"\n            \t            \tactual  : \"miss\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-hit\n            \t            \t+miss\n            \tTest:       \tTest_CacheSMaxAgeOverridesMaxAge/when_longer\n            \tMessages:   \tGET /: X-Cache\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/cache\t4.910s\nFAIL"
+    }
+  ]
+}

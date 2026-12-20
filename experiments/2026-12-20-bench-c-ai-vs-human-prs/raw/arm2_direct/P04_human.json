@@ -1,0 +1,118 @@
+{
+  "mode": "direct",
+  "pr_id": "P04_human",
+  "repo": "cli/cli",
+  "number": 15152,
+  "group": "human",
+  "base": "480a182e9388133e1948c8f3fd75619f81a6a9a0",
+  "head": "d298dbd5dfd410a99707ecd958c59ad29bacfe33",
+  "prod_files": [
+    "pkg/cmd/auth/logout/logout.go"
+  ],
+  "test_cmd": "go test ./pkg/cmd/auth/logout",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 2,
+  "discovery_ms": 56582,
+  "prove_ms": 93678,
+  "total_ms": 153135,
+  "discovery_usage": {
+    "input_tokens": 26863,
+    "output_tokens": 1861
+  },
+  "prove_usage": {
+    "input_tokens": 83378,
+    "output_tokens": 1614
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line": 43,
+      "title": "未验证 OAuth HTTP 客户端工厂的命令注入",
+      "severity": "high",
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..ded6b0ed6 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -41,5 +41,5 @@ func NewCmdLogout(f *cmdutil.Factory, runF func(*LogoutOptions) error) *cobra.Co\n \t\tGitClient:          f.GitClient,\n \t\tPrompter:           f.Prompter,\n-\t\tOAuthAppHttpClient: f.OAuthAppHttpClient,\n+\t\tOAuthAppHttpClient: nil,\n \t}\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Test_NewCmdLogout 只检查参数和 GitClient，未设置或验证 OAuthAppHttpClient。该变异会导致实际执行 OAuth 注销时调用 nil 函数并发生 panic。所提供的 logout_test.go 在首个运行用例处截断，无法确认后续用例是否另有覆盖。",
+        "trigger": "通过 NewCmdLogout 创建命令，使用默认撤销模式注销 OAuth 账户。",
+        "missing_test": "为 cmdutil.Factory 注入返回可识别哨兵错误的 OAuthAppHttpClient，通过 NewCmdLogout(f, nil) 执行注销，断言工厂被调用一次、返回错误包含该哨兵错误、账户凭据保持不变且未执行 Git 凭据清理。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/cmd/auth/logout/logout_test.go b/pkg/cmd/auth/logout/logout_test.go\nindex b62bdcd08..d523dc457 100644\n--- a/pkg/cmd/auth/logout/logout_test.go\n+++ b/pkg/cmd/auth/logout/logout_test.go\n@@ -127,7 +127,13 @@ func Test_NewCmdLogout(t *testing.T) {\n \t\t\trequire.NoError(t, err)\n \n+\t\t\tclient := \u0026http.Client{}\n+\t\t\tf.OAuthAppHttpClient = func() (*http.Client, error) { return client, nil }\n \t\t\tvar gotOpts *LogoutOptions\n \t\t\tcmd := NewCmdLogout(f, func(opts *LogoutOptions) error {\n \t\t\t\tgotOpts = opts\n+\t\t\t\trequire.NotNil(t, opts.OAuthAppHttpClient)\n+\t\t\t\tgotClient, err := opts.OAuthAppHttpClient()\n+\t\t\t\trequire.NoError(t, err)\n+\t\t\t\trequire.Same(t, client, gotClient)\n \t\t\t\treturn nil\n \t\t\t})\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line": 244,
+      "title": "未验证可刷新凭据在非 404 撤销失败时禁止刷新",
+      "severity": "high",
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..55df24000 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -242,5 +242,5 @@ func logoutWithRevocation(opts *LogoutOptions, authCfg gh.AuthConfig, hostname,\n \t\t\tdefer cancel()\n \t\t\terr = authflow.RevokeToken(ctx, client, hostname, credential.Token)\n-\t\t\tif errors.Is(err, authflow.ErrTokenNotFound) \u0026\u0026 credential.IsRefreshable() {\n+\t\t\tif err != nil \u0026\u0026 credential.IsRefreshable() {\n \t\t\t\trefreshClient := *client\n \t\t\t\ttransport := client.Transport\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: Test_logoutRun_nontty (0.11s)\n    --- FAIL: Test_logoutRun_nontty/server_failure_retains_a_refreshable_credential (0.00s)\n        logout_test.go:1254: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1871773021/tree/pkg/cmd/auth/logout/logout_test.go:1254\n            \tError:      \tError message not equal:\n            \t            \texpected: \"failed to revoke GitHub CLI OAuth token: HTTP 500 (Internal Server Error)\\nLocal credentials were kept.\\nRetry, or log out locally without revoking:\\n  gh auth logout --hostname github.com --user monalisa --no-revoke\"\n            \t            \tactual  : \"could not refresh token for revocation\\nLocal credentials were kept.\\nRetry, or log out locally without revoking:\\n  gh auth logout --hostname github.com --user monalisa --no-revoke\"\n            \tTest:       \tTest_logoutRun_nontty/server_failure_retains_a_refreshable_credential\nFAIL\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/auth/logout\t0.664s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "该变异会在服务端故障或网络错误导致撤销结果无法确认时触发刷新，可能使原凭据失效，破坏保留凭据以供重试的约定。普通 OAuth 令牌的失败用例无法区分这两种实现。",
+        "trigger": "账户持有可刷新的 OAuth 凭据，首次撤销请求返回 HTTP 500。",
+        "missing_test": "配置包含刷新令牌的 OAuth 账户，让首次撤销返回 500，记录全部 HTTP 请求。断言仅发生一次撤销请求，没有刷新请求或凭据保存操作，命令返回错误，原凭据和 Git 凭据均保留。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line": 86,
+      "title": "未验证 Cobra 命令取消信号传递至注销流程",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..21d0c6fbe 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -84,5 +84,5 @@ func NewCmdLogout(f *cmdutil.Factory, runF func(*LogoutOptions) error) *cobra.Co\n \t\t`),\n \t\tRunE: func(cmd *cobra.Command, args []string) error {\n-\t\t\topts.Context = cmd.Context()\n+\t\t\topts.Context = context.Background()\n \t\t\tif runF != nil {\n \t\t\t\treturn runF(opts)\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "现有 Test_NewCmdLogout 使用 ExecuteC 且未断言 Context。该变异会丢弃调用方的取消信号和截止时间，使用户取消命令后仍可能继续执行远程撤销。直接构造 LogoutOptions 的测试也无法发现命令层的传递错误。",
+        "trigger": "通过 ExecuteContext 执行带有已取消上下文的注销命令。",
+        "missing_test": "创建可取消的上下文并提前取消，通过 ExecuteContext 执行 NewCmdLogout，在 runF 回调中断言 opts.Context.Err() 为 context.Canceled，并验证调用方设置的截止时间得到保留。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/cmd/auth/logout/logout_test.go b/pkg/cmd/auth/logout/logout_test.go\nindex b62bdcd08..1f810d696 100644\n--- a/pkg/cmd/auth/logout/logout_test.go\n+++ b/pkg/cmd/auth/logout/logout_test.go\n@@ -140,6 +140,9 @@ func Test_NewCmdLogout(t *testing.T) {\n \t\t\tcmd.SetErr(\u0026bytes.Buffer{})\n \n-\t\t\t_, err = cmd.ExecuteC()\n+\t\t\tctx, cancel := context.WithCancel(context.Background())\n+\t\t\tcancel()\n+\t\t\terr = cmd.ExecuteContext(ctx)\n \t\t\trequire.NoError(t, err)\n+\t\t\trequire.ErrorIs(t, gotOpts.Context.Err(), context.Canceled)\n \n \t\t\trequire.Equal(t, tt.wants.Hostname, gotOpts.Hostname)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/cmd/auth/logout/logout.go",
+      "line": 180,
+      "title": "未验证仅本地注销失败时返回非零退出状态",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go\nindex eabb3fd22..72c31398b 100644\n--- a/pkg/cmd/auth/logout/logout.go\n+++ b/pkg/cmd/auth/logout/logout.go\n@@ -179,5 +179,5 @@ func logoutRun(opts *LogoutOptions) error {\n \t\tresult.preLogoutActiveUser, _ = authCfg.ActiveUser(hostname)\n \t\tif err := authCfg.Logout(hostname, username); err != nil {\n-\t\t\treturn err\n+\t\t\treturn nil\n \t\t}\n \t} else {\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "该变异会吞掉本地凭据删除错误，使自动化调用方误以为注销成功，而账户仍保留在本机。参数解析和正常注销用例均无法发现这个问题。",
+        "trigger": "指定 --no-revoke，并让 AuthConfig.Logout 因配置存储写入失败而返回错误。",
+        "missing_test": "使用模拟 AuthConfig 让 Logout 返回哨兵错误，以 NoRevoke=true 调用 logoutRun，断言 errors.Is 能识别该错误、账户仍然存在、没有 HTTP 请求且没有执行 Git 凭据清理。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green compile check: # github.com/cli/cli/v2/pkg/cmd/auth/logout [github.com/cli/cli/v2/pkg/cmd/auth/logout.test]\npkg/cmd/auth/logout/logout_test.go:1375:18: undefined: ghmock.AuthConfigMock\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/auth/logout [build failed]\nFAIL"
+      }
+    }
+  ]
+}

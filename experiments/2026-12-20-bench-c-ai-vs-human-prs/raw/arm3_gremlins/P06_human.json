@@ -1,0 +1,26 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P06_human",
+  "repo": "gofiber/fiber",
+  "number": 5071,
+  "group": "human",
+  "base": "6a2f583feb5432e703382733123b32b6007c13da",
+  "head": "890a6d484e26fd28f08ff3f3fd564bc98f9a440d",
+  "prod_files": [
+    "middleware/openapi/schema.go"
+  ],
+  "test_cmd": "go test ./middleware/openapi",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 37593,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 38228,
+  "results": null
+}

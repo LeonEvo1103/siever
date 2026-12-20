@@ -1,0 +1,30 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P14_human",
+  "repo": "d2lang/d2",
+  "number": 3480,
+  "group": "human",
+  "base": "8aa1d7fc1f87db39b904ffa1b0715f4ed6955014",
+  "head": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+  "prod_files": [
+    "internal/d2layouts/d2grid/diagonal_routes.go",
+    "internal/d2layouts/d2grid/loop_clearance.go",
+    "internal/d2layouts/d2grid/parallel_labels.go"
+  ],
+  "test_cmd": "go test ./internal/d2layouts/d2grid",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_timed_out": true,
+  "gremlins_exit_code": 124,
+  "gremlins_ms": 241030,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 250189,
+  "results": null
+}

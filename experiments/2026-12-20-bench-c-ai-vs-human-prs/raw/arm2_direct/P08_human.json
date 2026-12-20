@@ -1,0 +1,121 @@
+{
+  "mode": "direct",
+  "pr_id": "P08_human",
+  "repo": "gofiber/fiber",
+  "number": 4869,
+  "group": "human",
+  "base": "99f4873c9514213f8ecad1a69202c6ea4ff7d2d8",
+  "head": "2696a098d623e199a81e11408cc9f7c9bef9da3c",
+  "prod_files": [
+    "binder/form.go",
+    "binder/mapping.go"
+  ],
+  "test_cmd": "go test ./binder",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 48415,
+  "prove_ms": 63083,
+  "total_ms": 111876,
+  "discovery_usage": {
+    "input_tokens": 24417,
+    "output_tokens": 1642
+  },
+  "prove_usage": {
+    "input_tokens": 81944,
+    "output_tokens": 638
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "title": "归一化后的同名表单字段可能覆盖已有值",
+      "severity": "high",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..bea0c070 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1116,5 +1116,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \t\treturn err\n \t}\n-\tif _, filed := d.values[key]; !filed \u0026\u0026 len(values) \u003e 0 \u0026\u0026\n+\tif len(values) \u003e 0 \u0026\u0026\n \t\t(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {\n \t\t// Clipped, so that a later append for the same key copies the slice.\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "移除已有键检查后，快速路径会直接覆盖先前保存的值。现有括号解析测试仅验证键名转换，未验证多个原始键归一化后的值合并行为。",
+        "trigger": "依次绑定 tags 和 tags[]，两个键归一化后均为 tags，且各自的值均不含逗号。",
+        "missing_test": "使用 bindMap 模式创建 bindData，针对带有 Tags []string 字段的结构体依次调用 bindValues，分别传入 tags 对应的 [\"a\"] 和 tags[] 对应的 [\"b\"]，断言 d.values[\"tags\"] 等于 [\"a\",\"b\"]。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/mapping_test.go b/binder/mapping_test.go\nindex 8bedd22f..ef57e0e8 100644\n--- a/binder/mapping_test.go\n+++ b/binder/mapping_test.go\n@@ -1394,2 +1394,13 @@ func Test_FormBinder_NestedElementBytes(t *testing.T) {\n \t})\n }\n+\n+func Test_BindData_BindValuesMergesNormalizedKeys(t *testing.T) {\n+\tt.Parallel()\n+\tvar out struct {\n+\t\tTags []string `query:\"tags\"`\n+\t}\n+\tdata := \u0026bindData{values: make(map[string][]string), mode: bindMap}\n+\trequire.NoError(t, data.bindValues(\"query\", \u0026out, \"tags\", []string{\"a\"}, false))\n+\trequire.NoError(t, data.bindValues(\"query\", \u0026out, \"tags[]\", []string{\"b\"}, false))\n+\trequire.Equal(t, []string{\"a\", \"b\"}, data.values[\"tags\"])\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "binder/mapping.go",
+      "line": 1119,
+      "title": "重复字段中后续出现的逗号分隔值可能未拆分",
+      "severity": "high",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..75e5dda6 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1117,5 +1117,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \t}\n \tif _, filed := d.values[key]; !filed \u0026\u0026 len(values) \u003e 0 \u0026\u0026\n-\t\t(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {\n+\t\t(!enableSplitting || !hasComma(values[0])) {\n \t\t// Clipped, so that a later append for the same key copies the slice.\n \t\td.values[key] = slices.Clip(values)\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "仅检查首个值会遗漏后续值中的逗号，使整个切片错误进入快速路径。所提供的测试未验证同一 multipart 字段同时包含普通值和后续逗号分隔值的情况。",
+        "trigger": "开启 EnableSplitting，向切片字段 tags 依次提交两个 multipart 值 a 和 b,c。",
+        "missing_test": "构造包含两个同名 tags 字段的 multipart 请求，分别写入 a 和 b,c，绑定到声明了 form:\"tags\" 标签的 []string 字段，断言绑定成功且结果严格等于 [\"a\",\"b\",\"c\"]。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/binder_test.go b/binder/binder_test.go\nindex f95f59e5..b98927db 100644\n--- a/binder/binder_test.go\n+++ b/binder/binder_test.go\n@@ -202,2 +202,15 @@ func Test_SetParserDecoder_AliasTagIgnored(t *testing.T) {\n \trequire.Equal(t, \"hello\", d.Greeting)\n }\n+\n+func Test_FormBinding_SplitLaterMultipartValue(t *testing.T) {\n+\tt.Parallel()\n+\treq := newMultipartRequestWith(t, func(mw *multipart.Writer) {\n+\t\trequire.NoError(t, mw.WriteField(\"tags\", \"a\"))\n+\t\trequire.NoError(t, mw.WriteField(\"tags\", \"b,c\"))\n+\t})\n+\tvar out struct {\n+\t\tTags []string `form:\"tags\"`\n+\t}\n+\trequire.NoError(t, (\u0026FormBinding{EnableSplitting: true}).Bind(req, \u0026out))\n+\trequire.Equal(t, []string{\"a\", \"b\", \"c\"}, out.Tags)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "binder/mapping.go",
+      "line": 1121,
+      "title": "追加字段值时可能修改请求原始切片的底层数组",
+      "severity": "medium",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..6be88ef8 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1119,5 +1119,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \t\t(!enableSplitting || !slices.ContainsFunc(values, hasComma)) {\n \t\t// Clipped, so that a later append for the same key copies the slice.\n-\t\td.values[key] = slices.Clip(values)\n+\t\td.values[key] = values\n \t\treturn nil\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "移除 slices.Clip 后，后续追加操作可能复用原始切片的剩余容量并覆盖调用方持有的数据。仅检查最终绑定结果无法发现这种副作用。",
+        "trigger": "首次绑定的值切片长度为 1、容量为 2，随后对同一归一化键追加另一个值。",
+        "missing_test": "创建 backing := []string{\"a\",\"sentinel\"}，先调用 bindValues 绑定 backing[:1]，再为同一键绑定 [\"b\"]。断言绑定结果为 [\"a\",\"b\"]，同时 backing[1] 仍为 \"sentinel\"。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/binder/mapping_test.go b/binder/mapping_test.go\nindex 8bedd22f..4f6c5e1b 100644\n--- a/binder/mapping_test.go\n+++ b/binder/mapping_test.go\n@@ -1394,2 +1394,12 @@ func Test_FormBinder_NestedElementBytes(t *testing.T) {\n \t})\n }\n+\n+func Test_BindData_BindValuesPreservesCallerSlice(t *testing.T) {\n+\tt.Parallel()\n+\tdata := \u0026bindData{values: make(map[string][]string), mode: bindMap}\n+\tbacking := []string{\"a\", \"sentinel\"}\n+\trequire.NoError(t, data.bindValues(\"query\", nil, \"tags\", backing[:1], false))\n+\trequire.NoError(t, data.bindValues(\"query\", nil, \"tags\", []string{\"b\"}, false))\n+\trequire.Equal(t, []string{\"a\", \"b\"}, data.values[\"tags\"])\n+\trequire.Equal(t, \"sentinel\", backing[1])\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "binder/mapping.go",
+      "line": 1116,
+      "title": "结构体 multipart 绑定可能静默忽略括号不匹配错误",
+      "severity": "medium",
+      "diff": "diff --git a/binder/mapping.go b/binder/mapping.go\nindex 631a1f8f..789bb217 100644\n--- a/binder/mapping.go\n+++ b/binder/mapping.go\n@@ -1114,5 +1114,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str\n \tkey, err := bindKey(key, true)\n \tif err != nil {\n-\t\treturn err\n+\t\treturn nil\n \t}\n \tif _, filed := d.values[key]; !filed \u0026\u0026 len(values) \u003e 0 \u0026\u0026\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: Test_Binders_ErrorPaths (0.00s)\n    --- FAIL: Test_Binders_ErrorPaths/multipart_binder_invalid_key (0.00s)\n        binder_test.go:78: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3466176093/tree/binder/binder_test.go:78\n            \tError:      \tAn error is expected but got nil.\n            \tTest:       \tTest_Binders_ErrorPaths/multipart_binder_invalid_key\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/binder\t0.349s\nFAIL",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "新引入的 bindValues 路径负责传播 bindKey 的错误。吞掉错误会使格式错误的字段被静默丢弃，绑定却返回成功。现有 parseParamSquareBrackets 单元测试无法验证这条错误传播路径。",
+        "trigger": "向结构体绑定包含字段名 user[name 的 multipart 请求，该字段名缺少右括号。",
+        "missing_test": "构造字段名为 user[name、值为 john 的 multipart 请求，调用 FormBinding.Bind 绑定到结构体，使用 require.ErrorIs 断言返回 ErrUnmatchedBrackets，并分别覆盖开启和关闭 EnableSplitting 的情况。"
+      }
+    }
+  ]
+}

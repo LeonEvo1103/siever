@@ -1,0 +1,82 @@
+Starting...
+Warning: --diff without --fail-on: the run can pass while changed mutants time out or error
+Gathering files diff...
+Gathering coverage... 
+ok  	github.com/xtls/xray-core/transport/internet	0.566s	coverage: 12.3% of statements
+	github.com/xtls/xray-core/transport/internet/browser_dialer		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask	3.957s	coverage: 66.5% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/filter	3.862s	coverage: 63.1% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/fragment		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/header/custom	5.381s	coverage: 56.4% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/mkcp/aes128gcm		coverage: 0.0% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/mkcp/header		coverage: 0.0% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/mkcp/original		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/noise	3.499s	coverage: 66.1% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/proxyprotocol	4.882s	coverage: 45.0% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/realm		coverage: 0.0% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/salamander		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/sudoku	5.101s	coverage: 58.1% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/udphop		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/xdns	5.526s	coverage: 6.6% of statements
+ok  	github.com/xtls/xray-core/transport/internet/finalmask/xicmp	6.156s	coverage: 1.4% of statements
+	github.com/xtls/xray-core/transport/internet/finalmask/xmc		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/grpc	6.442s	coverage: 12.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/grpc/encoding	6.667s	coverage: 12.9% of statements
+ok  	github.com/xtls/xray-core/transport/internet/headers/http	4.261s	coverage: 52.8% of statements
+	github.com/xtls/xray-core/transport/internet/headers/noop		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/httpupgrade	4.243s	coverage: 65.7% of statements
+ok  	github.com/xtls/xray-core/transport/internet/hysteria	4.548s	coverage: 1.1% of statements
+	github.com/xtls/xray-core/transport/internet/hysteria/congestion		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/hysteria/congestion/bbr	4.814s	coverage: 11.1% of statements
+ok  	github.com/xtls/xray-core/transport/internet/hysteria/congestion/brutal	4.884s	coverage: 54.7% of statements
+	github.com/xtls/xray-core/transport/internet/hysteria/congestion/common		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/kcp	16.375s	coverage: 87.3% of statements
+ok  	github.com/xtls/xray-core/transport/internet/masque	5.371s	coverage: 68.6% of statements
+ok  	github.com/xtls/xray-core/transport/internet/masque/connectip	7.140s	coverage: 92.3% of statements
+	github.com/xtls/xray-core/transport/internet/reality		coverage: 0.0% of statements
+ok  	github.com/xtls/xray-core/transport/internet/splithttp	7.125s	coverage: 52.9% of statements
+	github.com/xtls/xray-core/transport/internet/stat		coverage: 0.0% of statements
+	github.com/xtls/xray-core/transport/internet/tagged		coverage: 0.0% of statements
+	github.com/xtls/xray-core/transport/internet/tcp		coverage: 0.0% of statements
+2026/12/21 00:18:57.299411 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.299425 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.300095 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.300112 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.300342 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.300653 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.300664 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.300703 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.300950 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.300956 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.301001 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.301248 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.301262 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.301264 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.301478 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.301482 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.301483 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+2026/12/21 00:18:57.301708 [Error] transport/internet/tls: transport/internet/tls: Failed to query ECH DNS record for domain: encryptedsni.com at server: udp://1.1.1.1 > transport/internet/tls: no valid ECH config found in DNS response
+2026/12/21 00:18:57.301712 [Debug] transport/internet/tls: Trying to query ECH config for domain: encryptedsni.com with ECH server: udp://1.1.1.1
+2026/12/21 00:18:57.301726 [Debug] transport/internet: dialing to udp:1.1.1.1:53
+panic: Get "https://cloudflare.com/cdn-cgi/trace": tls: malformed ECHConfigList [recovered, repanicked]
+
+goroutine 9 [running]:
+sync.(*WaitGroup).Go.func1.1()
+	/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.darwin-arm64/src/sync/waitgroup.go:251 +0x48
+panic({0x1055d5d60?, 0x68ee13090240?})
+	/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.darwin-arm64/src/runtime/panic.go:859 +0x120
+github.com/xtls/xray-core/common.Must(...)
+	/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3485131106/tree/common/common.go:22
+github.com/xtls/xray-core/transport/internet/tls.TestECHDial.func1()
+	/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3485131106/tree/transport/internet/tls/ech_test.go:31 +0x244
+sync.(*WaitGroup).Go.func1()
+	/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.darwin-arm64/src/sync/waitgroup.go:258 +0x48
+created by sync.(*WaitGroup).Go in goroutine 8
+	/Users/leonevomap/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.27.0.darwin-arm64/src/sync/waitgroup.go:238 +0x78
+FAIL	github.com/xtls/xray-core/transport/internet/tls	6.892s
+ok  	github.com/xtls/xray-core/transport/internet/udp	8.221s	coverage: 22.7% of statements
+ok  	github.com/xtls/xray-core/transport/internet/websocket	7.237s	coverage: 41.4% of statements
+	github.com/xtls/xray-core/transport/internet/xdrive		coverage: 0.0% of statements
+FAIL
+
+ERROR: failed to gather coverage: impossible to executeCoverage coverage: exit status 1

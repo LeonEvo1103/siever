@@ -1,0 +1,27 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P05_human",
+  "repo": "XTLS/Xray-core",
+  "number": 7596,
+  "group": "human",
+  "base": "9e3b7b3054d574af3a2bb1aa4127947a1eaacce0",
+  "head": "d0a99089d135baefd4dc83d57244ca0b407e6d56",
+  "prod_files": [
+    "transport/internet/system_dialer.go"
+  ],
+  "test_cmd": "go test ./transport/internet",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_exit_code": 1,
+  "gremlins_ms": 43694,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 45326,
+  "results": null
+}

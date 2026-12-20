@@ -1,0 +1,90 @@
+{"grades":[{"blind_id":"C076","grade":"B","rationale":"bytes.TrimSpace 会移除 JSON 规范不允许的首尾空白字符，例如垂直制表符和不换行空格，使部分原本非法的输入通过反序列化。行为确有变化，但影响范围较窄。"},{"blind_id":"C077","grade":"A","rationale":"将连接重置判断放宽为任意非空读取错误，导致超时等其他读取错误也被误判为连接重置。破坏了错误分类的核心语义，值得专门测试。"},{"blind_id":"C078","grade":"A","rationale":"仅检查路径首段是否存在，导致首段存在但完整路径不存在的 near 引用也可能被错误添加导入前缀，进而改变引用目标或导致编译失败。值得用嵌套路径和同名字段场景覆盖。"}]}
+
+--- STDERR ---
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0-alpha.5.1
+--------
+workdir: /private/tmp
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a29448-cee3-75c0-ab3b-d44fdcc842fe
+--------
+user
+You are an independent, skeptical senior Go maintainer performing a blind quality audit of 3 surviving PR mutations from real Go open-source repositories.
+Each diff below represents a behavioral mutation on a PR's changed code that survived the PR's existing test suite. You do NOT know which tool generated each diff, nor whether the PR was AI-assisted or human-written.
+
+For EVERY item (C076 through C078), assign a strict grade:
+- "A": Genuine, high-value behavioral/correctness/security regression that a real maintainer would want a unit test to catch before or after merge.
+- "B": Real behavioral difference, but narrow edge case, defensive/minor detail, or low practical impact.
+- "C": Equivalent mutant, dead/unreachable change, logging/cosmetic/error-wording noise, or trivial non-behavioral artifact.
+
+Do NOT run any tools or read any external files. Base your judgment solely on the diffs below.
+Return ONLY JSON matching the schema.
+
+## C076 · labstack/echo · `json.go`
+
+```diff
+diff --git a/json.go b/json.go
+index d5fc929..ed4e1dc 100644
+--- a/json.go
++++ b/json.go
+@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+-	if err := json.Unmarshal(buf.Bytes(), target); err != nil {
++	if err := json.Unmarshal(bytes.TrimSpace(buf.Bytes()), target); err != nil {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+```
+
+## C077 · traefik/traefik · `pkg/tcp/proxy.go`
+
+```diff
+diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go
+index f5d62849..4f4c3b66 100644
+--- a/pkg/tcp/proxy.go
++++ b/pkg/tcp/proxy.go
+@@ -117,5 +117,5 @@ func isReadConnResetError(err error) bool {
+ 
+ 	if oerr.Op == "read" {
+-		return errors.Is(oerr.Err, errConnReset)
++		return oerr.Err != nil
+ 	}
+```
+
+## C078 · d2lang/d2 · `d2ir/compile.go`
+
+```diff
+diff --git a/d2ir/compile.go b/d2ir/compile.go
+index 2ae7f77a7..c375ec064 100644
+--- a/d2ir/compile.go
++++ b/d2ir/compile.go
+@@ -3221,5 +3221,5 @@ func (c *compiler) extendNearKeys(m, importM *Map, prefix []d2ast.String) {
+ 			}
+ 			ida := near.IDA()
+-			if len(ida) == 0 || importM.GetField(ida...) == nil {
++			if len(ida) == 0 || importM.GetField(ida[0]) == nil {
+ 				continue
+ 			}
+```
+
+
+2026-12-20T16:28:49.842421Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+2026-12-20T16:28:50.307120Z  WARN codex_mcp_startup: MCP server unavailable server_name="openaiDeveloperDocs" reason="startup still pending; omitted from this turn"
+2026-12-20T16:28:50.856700Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+deprecated: `[features].codex_hooks` is deprecated. Use `[features].hooks` instead.
+Enable it with `--enable hooks` or `[features].hooks` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+warning: failed to parse hooks config /Users/leonevomap/.codex/hooks.json: unknown field `_evolver_managed`, expected `description` or `hooks` at line 25 column 20
+hook: SessionStart
+hook: SessionStart Completed
+codex
+{"grades":[{"blind_id":"C076","grade":"B","rationale":"bytes.TrimSpace 会移除 JSON 规范不允许的首尾空白字符，例如垂直制表符和不换行空格，使部分原本非法的输入通过反序列化。行为确有变化，但影响范围较窄。"},{"blind_id":"C077","grade":"A","rationale":"将连接重置判断放宽为任意非空读取错误，导致超时等其他读取错误也被误判为连接重置。破坏了错误分类的核心语义，值得专门测试。"},{"blind_id":"C078","grade":"A","rationale":"仅检查路径首段是否存在，导致首段存在但完整路径不存在的 near 引用也可能被错误添加导入前缀，进而改变引用目标或导致编译失败。值得用嵌套路径和同名字段场景覆盖。"}]}
+tokens used
+19,056

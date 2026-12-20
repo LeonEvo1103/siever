@@ -1,0 +1,441 @@
+{"grades":[{"blind_id":"C026","grade":"B","rationale":"替换了会话 ID 的上下文写入接口，可能导致外层会话恢复后不同读取路径得到不一致的值。仅凭差异无法确认两个接口的存储语义是否完全相同。"},{"blind_id":"C027","grade":"A","rationale":"直接覆盖已有中间件列表，导致此前配置的认证、访问控制或其他处理逻辑丢失，破坏中间件组合行为。"},{"blind_id":"C028","grade":"A","rationale":"信号量容量从 1 增至 2，允许两个完整重建任务并发执行，破坏原有互斥保证，可能产生竞态和不一致的构建结果。"},{"blind_id":"C029","grade":"A","rationale":"恢复外层中间件时遗漏会话 ID，可能使上下文继续保留内层会话的 ID，造成会话身份与中间件实例不一致。"},{"blind_id":"C030","grade":"A","rationale":"当 old 为 nil 时，所有线段相交检查都会被跳过，可能将存在障碍的路线判定为可用，直接破坏布线路径的正确性。"},{"blind_id":"C031","grade":"A","rationale":"允许作者 ID 缺失的待处理评审通过当前用户身份匹配，可能返回错误的评审 ID，破坏评审归属判断。"},{"blind_id":"C032","grade":"B","rationale":"缓冲区长度无法反映底层分配容量，可能将容量超限的缓冲区放回池中，增加内存滞留，但通常不影响反序列化结果。"},{"blind_id":"C033","grade":"B","rationale":"常规非空指针目标通常仍能正常解码，但非指针目标、空指针及部分 JSON null 输入的行为会改变，可能出现返回成功却未更新调用方数据的情况。"},{"blind_id":"C034","grade":"B","rationale":"漏掉首字符为逗号的输入，导致带有前导空字段的列表无法按原逻辑识别，影响范围较窄。"},{"blind_id":"C035","grade":"A","rationale":"移除 OAuth 应用 HTTP 客户端的依赖注入，使依赖该客户端的登出流程可能失败或触发空指针调用，值得覆盖真实命令初始化路径。"},{"blind_id":"C036","grade":"A","rationale":"刷新成功后未将访问令牌写入共享结果，等待同一次刷新的并发调用者可能收到空令牌，导致认证失败。"},{"blind_id":"C037","grade":"B","rationale":"GraphQL 同时返回部分节点和错误时，查询错误会被忽略，可能产生不完整的评审查找结果，但依赖部分成功的响应场景。"},{"blind_id":"C038","grade":"A","rationale":"将导入字段自身的定位基准改为父字段，可能使导入内容中的 near 引用缺少一层路径，导致引用解析错误或布局异常。"},{"blind_id":"C039","grade":"A","rationale":"读取请求体时只要已取得部分字节就忽略错误。如果这些字节恰好构成有效 JSON，框架可能接受读取失败或截断的请求。"},{"blind_id":"C040","grade":"A","rationale":"将 near 引用处理的第二个映射参数替换为目标映射，改变导入内容的引用解析范围，可能错误处理导入对象与已有对象之间的关系。"},{"blind_id":"C041","grade":"A","rationale":"multipart 表单不再走原有的错误返回分支，可能使绑定流程忽略本应传播的错误，影响文件上传和表单请求的正确处理。"},{"blind_id":"C042","grade":"A","rationale":"仅检查元素的底层类型会错误接受由自定义字符串类型组成的切片。此类切片不一定能接收 []string，后续反射赋值可能触发 panic。"},{"blind_id":"C043","grade":"B","rationale":"已有 Content-Type 时会追加第二个媒体类型，造成响应头冲突，客户端可能无法正确识别问题详情格式。首次设置时行为相同。"},{"blind_id":"C044","grade":"A","rationale":"成功探测空闲状态后没有归还信号量许可，可能使调度器永久处于忙碌状态，阻止后续完整重建。"},{"blind_id":"C045","grade":"B","rationale":"常规非空指针目标通常仍能正常解码，但非指针目标、空指针及部分 JSON null 输入的行为会改变，可能出现返回成功却未更新调用方数据的情况。"},{"blind_id":"C046","grade":"B","rationale":"直接类型断言无法识别被包装的 net.OpError，导致部分连接重置错误被错误分类，直接返回的网络错误仍可正常识别。"},{"blind_id":"C047","grade":"B","rationale":"已有 Content-Type 时会追加第二个媒体类型，造成响应头冲突，客户端可能无法正确识别问题详情格式。首次设置时行为相同。"},{"blind_id":"C048","grade":"A","rationale":"直接类型断言丢失对包装错误的支持，使带有明确 HTTP 状态码的错误可能退化为默认错误状态，改变客户端可见的响应语义。"},{"blind_id":"C049","grade":"B","rationale":"当错误链同时包含 ProblemError 和 ProblemErrorer 时，改变了两者的处理优先级，可能返回不同的问题详情，但需要特定的错误组合。"},{"blind_id":"C050","grade":"A","rationale":"带有 Retry-After 和非空 OAuth 错误码的 403 响应不再保证被识别为可重试错误，可能将临时限流误判为终止性认证失败，影响令牌刷新恢复能力。"}]}
+
+--- STDERR ---
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0-alpha.5.1
+--------
+workdir: /private/tmp
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a29447-6a6e-72c3-91ff-c58a19c1008e
+--------
+user
+You are an independent, skeptical senior Go maintainer performing a blind quality audit of 25 surviving PR mutations from real Go open-source repositories.
+Each diff below represents a behavioral mutation on a PR's changed code that survived the PR's existing test suite. You do NOT know which tool generated each diff, nor whether the PR was AI-assisted or human-written.
+
+For EVERY item (C026 through C050), assign a strict grade:
+- "A": Genuine, high-value behavioral/correctness/security regression that a real maintainer would want a unit test to catch before or after merge.
+- "B": Real behavioral difference, but narrow edge case, defensive/minor detail, or low practical impact.
+- "C": Equivalent mutant, dead/unreachable change, logging/cosmetic/error-wording noise, or trivial non-behavioral artifact.
+
+Do NOT run any tools or read any external files. Base your judgment solely on the diffs below.
+Return ONLY JSON matching the schema.
+
+## C026 · gofiber/fiber · `middleware/session/middleware.go`
+
+```diff
+diff --git a/middleware/session/middleware.go b/middleware/session/middleware.go
+index e4160916..6a1b6877 100644
+--- a/middleware/session/middleware.go
++++ b/middleware/session/middleware.go
+@@ -841,5 +841,5 @@ func restoreMiddlewareContext(c fiber.Ctx, outer *Middleware) {
+ 	valuesMu.Lock()
+ 	defer valuesMu.Unlock()
+-	fiber.StoreInContext(c, sessionIDContextKey, id)
++	ctxlocal.Set(c, sessionIDContextKey, id)
+ 	fiber.StoreInContext(c, middlewareContextKey, outer)
+ }
+```
+
+## C027 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index 29420679..0d9ee737 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -860,5 +860,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig
+ 	}
+ 
+-	rt.Middlewares = append(rt.Middlewares, rewriteTargetMiddlewareName)
++	rt.Middlewares = []string{rewriteTargetMiddlewareName}
+ }
+```
+
+## C028 · gohugoio/hugo · `commands/hugobuilder.go`
+
+```diff
+diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go
+index a3b9b99b..0a712b5f 100644
+--- a/commands/hugobuilder.go
++++ b/commands/hugobuilder.go
+@@ -757,5 +757,5 @@ type fullRebuildScheduler struct {
+ 
+ func newFullRebuildScheduler() *fullRebuildScheduler {
+-	return &fullRebuildScheduler{sem: semaphore.NewWeighted(1)}
++	return &fullRebuildScheduler{sem: semaphore.NewWeighted(2)}
+ }
+```
+
+## C029 · gofiber/fiber · `middleware/session/middleware.go`
+
+```diff
+diff --git a/middleware/session/middleware.go b/middleware/session/middleware.go
+index e4160916..cac89cde 100644
+--- a/middleware/session/middleware.go
++++ b/middleware/session/middleware.go
+@@ -838,8 +838,6 @@ func restoreMiddlewareContext(c fiber.Ctx, outer *Middleware) {
+ 		return
+ 	}
+-	id := outer.Session.ID() // before valuesMu, which is never held around the lock of a session
+ 	valuesMu.Lock()
+ 	defer valuesMu.Unlock()
+-	fiber.StoreInContext(c, sessionIDContextKey, id)
+ 	fiber.StoreInContext(c, middlewareContextKey, outer)
+ }
+```
+
+## C030 · d2lang/d2 · `internal/d2layouts/d2grid/diagonal_routes.go`
+
+```diff
+diff --git a/internal/d2layouts/d2grid/diagonal_routes.go b/internal/d2layouts/d2grid/diagonal_routes.go
+index 54be2b4f5..ca0157f74 100644
+--- a/internal/d2layouts/d2grid/diagonal_routes.go
++++ b/internal/d2layouts/d2grid/diagonal_routes.go
+@@ -125,5 +125,5 @@ func (p *loopPlan) clearLine(e *d2graph.Edge, path geo.Route, old, other *geo.Po
+ 				}
+ 			}
+-			if s.Intersects(wire) && (old == nil || !crossesLane(wire, old, other) || !crossesLane(wire, a, b)) {
++			if s.Intersects(wire) && old != nil && (!crossesLane(wire, old, other) || !crossesLane(wire, a, b)) {
+ 				return false
+ 			}
+```
+
+## C031 · github/github-mcp-server · `pkg/github/pullrequests.go`
+
+```diff
+diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go
+index 19885ca..b1a855b 100644
+--- a/pkg/github/pullrequests.go
++++ b/pkg/github/pullrequests.go
+@@ -2264,5 +2264,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.
+ 
+ 		for _, review := range getPendingReviewsQuery.Repository.PullRequest.Reviews.Nodes {
+-			if review.Author.id() == getViewerQuery.Viewer.ID {
++			if review.Author.id() == nil || review.Author.id() == getViewerQuery.Viewer.ID {
+ 				reviewID := review.ID
+ 				return &reviewID, nil
+```
+
+## C032 · labstack/echo · `json.go`
+
+```diff
+diff --git a/json.go b/json.go
+index d5fc929..1f96a31 100644
+--- a/json.go
++++ b/json.go
+@@ -50,5 +50,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {
+ 	defer func() {
+ 		// Do not return oversized buffers to the pool — they would pin memory.
+-		if buf.Cap() <= maxPooledJSONBuf {
++		if buf.Len() <= maxPooledJSONBuf {
+ 			jsonBufPool.Put(buf)
+ 		}
+```
+
+## C033 · labstack/echo · `json.go`
+
+```diff
+diff --git a/json.go b/json.go
+index d5fc929..6b112df 100644
+--- a/json.go
++++ b/json.go
+@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+-	if err := json.Unmarshal(buf.Bytes(), target); err != nil {
++	if err := json.Unmarshal(buf.Bytes(), &target); err != nil {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+```
+
+## C034 · gofiber/fiber · `binder/mapping.go`
+
+```diff
+diff --git a/binder/mapping.go b/binder/mapping.go
+index 631a1f8f..8ee29446 100644
+--- a/binder/mapping.go
++++ b/binder/mapping.go
+@@ -1129,5 +1129,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str
+ 
+ func hasComma(s string) bool {
+-	return strings.IndexByte(s, ',') >= 0
++	return strings.IndexByte(s, ',') > 0
+ }
+```
+
+## C035 · cli/cli · `pkg/cmd/auth/logout/logout.go`
+
+```diff
+diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go
+index eabb3fd22..ded6b0ed6 100644
+--- a/pkg/cmd/auth/logout/logout.go
++++ b/pkg/cmd/auth/logout/logout.go
+@@ -41,5 +41,5 @@ func NewCmdLogout(f *cmdutil.Factory, runF func(*LogoutOptions) error) *cobra.Co
+ 		GitClient:          f.GitClient,
+ 		Prompter:           f.Prompter,
+-		OAuthAppHttpClient: f.OAuthAppHttpClient,
++		OAuthAppHttpClient: nil,
+ 	}
+```
+
+## C036 · github/github-mcp-server · `internal/oauth/manager.go`
+
+```diff
+diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go
+index ef3b5de..d45aae2 100644
+--- a/internal/oauth/manager.go
++++ b/internal/oauth/manager.go
+@@ -203,5 +203,4 @@ func (m *Manager) accessToken() (string, uint64) {
+ 		}
+ 		m.refreshErrLogged = false
+-		flight.token = tok.AccessToken
+ 		m.mu.Unlock()
+ 		close(flight.done)
+```
+
+## C037 · github/github-mcp-server · `pkg/github/pullrequests.go`
+
+```diff
+diff --git a/pkg/github/pullrequests.go b/pkg/github/pullrequests.go
+index 19885ca..0e32425 100644
+--- a/pkg/github/pullrequests.go
++++ b/pkg/github/pullrequests.go
+@@ -2256,5 +2256,5 @@ func getPendingPullRequestReviewForViewer(ctx context.Context, client *githubv4.
+ 		}
+ 
+-		if err := client.Query(ctx, &getPendingReviewsQuery, vars); err != nil {
++		if err := client.Query(ctx, &getPendingReviewsQuery, vars); err != nil && len(getPendingReviewsQuery.Repository.PullRequest.Reviews.Nodes) == 0 {
+ 			return nil, ghErrors.NewGitHubGraphQLErrorResponse(ctx,
+ 				"failed to get pending pull request reviews",
+```
+
+## C038 · d2lang/d2 · `d2ir/compile.go`
+
+```diff
+diff --git a/d2ir/compile.go b/d2ir/compile.go
+index 2ae7f77a7..e425056aa 100644
+--- a/d2ir/compile.go
++++ b/d2ir/compile.go
+@@ -3001,5 +3001,5 @@ func (c *compiler) _compileField(f *Field, refctx *RefContext) {
+ 				return
+ 			}
+-			c.extendNearKeys(n, n, BoardIDA(f))
++			c.extendNearKeys(n, n, BoardIDA(ParentField(ParentMap(f))))
+ 			overlayMapIndexed(f.Map(), n)
+ 			impDir := refctx.Key.Value.Import.Dir()
+```
+
+## C039 · labstack/echo · `json.go`
+
+```diff
+diff --git a/json.go b/json.go
+index d5fc929..8efd2c8 100644
+--- a/json.go
++++ b/json.go
+@@ -54,5 +54,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {
+ 		}
+ 	}()
+-	if _, err := buf.ReadFrom(c.Request().Body); err != nil {
++	if n, err := buf.ReadFrom(c.Request().Body); err != nil && n == 0 {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+```
+
+## C040 · d2lang/d2 · `d2ir/compile.go`
+
+```diff
+diff --git a/d2ir/compile.go b/d2ir/compile.go
+index 2ae7f77a7..b4e51c743 100644
+--- a/d2ir/compile.go
++++ b/d2ir/compile.go
+@@ -1866,5 +1866,5 @@ func (c *compiler) compileMapWithChecks(dst *Map, ast, scopeAST *d2ast.Map, chec
+ 				return
+ 			}
+-			c.extendNearKeys(impn.Map(), impn.Map(), BoardIDA(ParentField(dst)))
++			c.extendNearKeys(impn.Map(), dst, BoardIDA(ParentField(dst)))
+ 			if impnf, ok := impn.(*Field); ok {
+ 				if dstf := ParentField(dst); dstf != nil {
+```
+
+## C041 · labstack/echo · `bind.go`
+
+```diff
+diff --git a/bind.go b/bind.go
+index 87fe1e7..7346fc0 100644
+--- a/bind.go
++++ b/bind.go
+@@ -144,5 +144,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {
+ 		// own decoders, and BindBody handles unsupported media types.
+ 		switch bindBodyMediaType(req) {
+-		case MIMEApplicationForm, MIMEMultipartForm:
++		case MIMEApplicationForm:
+ 			return err
+ 		}
+```
+
+## C042 · labstack/echo · `bind.go`
+
+```diff
+diff --git a/bind.go b/bind.go
+index 87fe1e7..a35a745 100644
+--- a/bind.go
++++ b/bind.go
+@@ -250,5 +250,5 @@ func bindData(destination any, data map[string][]string, tag string, dataFiles m
+ 		keyType, elemType := typ.Key(), typ.Elem()
+ 		stringType := reflect.TypeFor[string]()
+-		bindsSlice := elemType.Kind() == reflect.Slice && reflect.TypeFor[[]string]().AssignableTo(elemType)
++		bindsSlice := elemType.Kind() == reflect.Slice && elemType.Elem().Kind() == reflect.String
+ 		if !bindsSlice && !stringType.AssignableTo(elemType) {
+ 			return errUnsupportedBindMapValue
+```
+
+## C043 · labstack/echo · `rfc9457.go`
+
+```diff
+diff --git a/rfc9457.go b/rfc9457.go
+index 90db0ac..84c93f9 100644
+--- a/rfc9457.go
++++ b/rfc9457.go
+@@ -115,5 +115,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {
+ 		}
+ 
+-		c.Response().Header().Set(HeaderContentType, MIMEApplicationProblemJSON)
++		c.Response().Header().Add(HeaderContentType, MIMEApplicationProblemJSON)
+ 
+ 		var cErr error
+```
+
+## C044 · gohugoio/hugo · `commands/hugobuilder.go`
+
+```diff
+diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go
+index a3b9b99b..9c229a7d 100644
+--- a/commands/hugobuilder.go
++++ b/commands/hugobuilder.go
+@@ -764,5 +764,5 @@ func (s *fullRebuildScheduler) busy() bool {
+ 		return true
+ 	}
+-	s.sem.Release(1)
++	s.sem.Release(0)
+ 	return false
+ }
+```
+
+## C045 · labstack/echo · `json.go`
+
+```diff
+diff --git a/json.go b/json.go
+index d5fc929..6b112df 100644
+--- a/json.go
++++ b/json.go
+@@ -57,5 +57,5 @@ func (d DefaultJSONSerializer) Deserialize(c *Context, target any) error {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+-	if err := json.Unmarshal(buf.Bytes(), target); err != nil {
++	if err := json.Unmarshal(buf.Bytes(), &target); err != nil {
+ 		return ErrBadRequest.Wrap(err)
+ 	}
+```
+
+## C046 · traefik/traefik · `pkg/tcp/proxy.go`
+
+```diff
+diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go
+index f5d62849..e697d32a 100644
+--- a/pkg/tcp/proxy.go
++++ b/pkg/tcp/proxy.go
+@@ -111,5 +111,5 @@ func isSocketNotConnectedError(err error) bool {
+ // as io.Copy relies on (*net.TCPConn).ReadFrom or (*net.TCPConn).WriteTo when available.
+ func isReadConnResetError(err error) bool {
+-	oerr, ok := errors.AsType[*net.OpError](err)
++	oerr, ok := err.(*net.OpError)
+ 	if !ok {
+ 		return false
+```
+
+## C047 · labstack/echo · `rfc9457.go`
+
+```diff
+diff --git a/rfc9457.go b/rfc9457.go
+index 90db0ac..84c93f9 100644
+--- a/rfc9457.go
++++ b/rfc9457.go
+@@ -115,5 +115,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {
+ 		}
+ 
+-		c.Response().Header().Set(HeaderContentType, MIMEApplicationProblemJSON)
++		c.Response().Header().Add(HeaderContentType, MIMEApplicationProblemJSON)
+ 
+ 		var cErr error
+```
+
+## C048 · labstack/echo · `rfc9457.go`
+
+```diff
+diff --git a/rfc9457.go b/rfc9457.go
+index 90db0ac..580a50f 100644
+--- a/rfc9457.go
++++ b/rfc9457.go
+@@ -83,6 +83,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {
+ 			pe = &ProblemError{}
+ 
+-			var sc HTTPStatusCoder
+-			if errors.As(err, &sc) {
++			if sc, ok := err.(HTTPStatusCoder); ok {
+ 				pe.Status = sc.StatusCode()
+ 			}
+```
+
+## C049 · labstack/echo · `rfc9457.go`
+
+```diff
+diff --git a/rfc9457.go b/rfc9457.go
+index 90db0ac..c9f5ebe 100644
+--- a/rfc9457.go
++++ b/rfc9457.go
+@@ -75,5 +75,5 @@ func ProblemDetailsHTTPErrorHandler(exposeError bool) HTTPErrorHandler {
+ 		var pder ProblemErrorer
+ 		switch {
+-		case errors.As(err, &pe):
++		case errors.As(err, &pe) && !errors.As(err, &pder):
+ 		case errors.As(err, &pder):
+ 			if pe = pder.ProblemError(); pe == nil {
+```
+
+## C050 · github/github-mcp-server · `internal/oauth/manager.go`
+
+```diff
+diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go
+index ef3b5de..ee2a1cb 100644
+--- a/internal/oauth/manager.go
++++ b/internal/oauth/manager.go
+@@ -221,5 +221,5 @@ func isTerminalRefreshError(err error) bool {
+ 		re.Response.StatusCode == http.StatusRequestTimeout ||
+ 		re.Response.StatusCode == http.StatusTooManyRequests ||
+-		(re.Response.StatusCode == http.StatusForbidden && re.Response.Header.Get("Retry-After") != "")) {
++		(re.Response.StatusCode == http.StatusForbidden && re.ErrorCode == "" && re.Response.Header.Get("Retry-After") != "")) {
+ 		return false
+ 	}
+```
+
+
+2026-12-20T16:27:18.583892Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+2026-12-20T16:27:19.049114Z  WARN codex_mcp_startup: MCP server unavailable server_name="openaiDeveloperDocs" reason="startup still pending; omitted from this turn"
+2026-12-20T16:27:19.599337Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+deprecated: `[features].codex_hooks` is deprecated. Use `[features].hooks` instead.
+Enable it with `--enable hooks` or `[features].hooks` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+warning: failed to parse hooks config /Users/leonevomap/.codex/hooks.json: unknown field `_evolver_managed`, expected `description` or `hooks` at line 25 column 20
+hook: SessionStart
+hook: SessionStart Completed
+codex
+{"grades":[{"blind_id":"C026","grade":"B","rationale":"替换了会话 ID 的上下文写入接口，可能导致外层会话恢复后不同读取路径得到不一致的值。仅凭差异无法确认两个接口的存储语义是否完全相同。"},{"blind_id":"C027","grade":"A","rationale":"直接覆盖已有中间件列表，导致此前配置的认证、访问控制或其他处理逻辑丢失，破坏中间件组合行为。"},{"blind_id":"C028","grade":"A","rationale":"信号量容量从 1 增至 2，允许两个完整重建任务并发执行，破坏原有互斥保证，可能产生竞态和不一致的构建结果。"},{"blind_id":"C029","grade":"A","rationale":"恢复外层中间件时遗漏会话 ID，可能使上下文继续保留内层会话的 ID，造成会话身份与中间件实例不一致。"},{"blind_id":"C030","grade":"A","rationale":"当 old 为 nil 时，所有线段相交检查都会被跳过，可能将存在障碍的路线判定为可用，直接破坏布线路径的正确性。"},{"blind_id":"C031","grade":"A","rationale":"允许作者 ID 缺失的待处理评审通过当前用户身份匹配，可能返回错误的评审 ID，破坏评审归属判断。"},{"blind_id":"C032","grade":"B","rationale":"缓冲区长度无法反映底层分配容量，可能将容量超限的缓冲区放回池中，增加内存滞留，但通常不影响反序列化结果。"},{"blind_id":"C033","grade":"B","rationale":"常规非空指针目标通常仍能正常解码，但非指针目标、空指针及部分 JSON null 输入的行为会改变，可能出现返回成功却未更新调用方数据的情况。"},{"blind_id":"C034","grade":"B","rationale":"漏掉首字符为逗号的输入，导致带有前导空字段的列表无法按原逻辑识别，影响范围较窄。"},{"blind_id":"C035","grade":"A","rationale":"移除 OAuth 应用 HTTP 客户端的依赖注入，使依赖该客户端的登出流程可能失败或触发空指针调用，值得覆盖真实命令初始化路径。"},{"blind_id":"C036","grade":"A","rationale":"刷新成功后未将访问令牌写入共享结果，等待同一次刷新的并发调用者可能收到空令牌，导致认证失败。"},{"blind_id":"C037","grade":"B","rationale":"GraphQL 同时返回部分节点和错误时，查询错误会被忽略，可能产生不完整的评审查找结果，但依赖部分成功的响应场景。"},{"blind_id":"C038","grade":"A","rationale":"将导入字段自身的定位基准改为父字段，可能使导入内容中的 near 引用缺少一层路径，导致引用解析错误或布局异常。"},{"blind_id":"C039","grade":"A","rationale":"读取请求体时只要已取得部分字节就忽略错误。如果这些字节恰好构成有效 JSON，框架可能接受读取失败或截断的请求。"},{"blind_id":"C040","grade":"A","rationale":"将 near 引用处理的第二个映射参数替换为目标映射，改变导入内容的引用解析范围，可能错误处理导入对象与已有对象之间的关系。"},{"blind_id":"C041","grade":"A","rationale":"multipart 表单不再走原有的错误返回分支，可能使绑定流程忽略本应传播的错误，影响文件上传和表单请求的正确处理。"},{"blind_id":"C042","grade":"A","rationale":"仅检查元素的底层类型会错误接受由自定义字符串类型组成的切片。此类切片不一定能接收 []string，后续反射赋值可能触发 panic。"},{"blind_id":"C043","grade":"B","rationale":"已有 Content-Type 时会追加第二个媒体类型，造成响应头冲突，客户端可能无法正确识别问题详情格式。首次设置时行为相同。"},{"blind_id":"C044","grade":"A","rationale":"成功探测空闲状态后没有归还信号量许可，可能使调度器永久处于忙碌状态，阻止后续完整重建。"},{"blind_id":"C045","grade":"B","rationale":"常规非空指针目标通常仍能正常解码，但非指针目标、空指针及部分 JSON null 输入的行为会改变，可能出现返回成功却未更新调用方数据的情况。"},{"blind_id":"C046","grade":"B","rationale":"直接类型断言无法识别被包装的 net.OpError，导致部分连接重置错误被错误分类，直接返回的网络错误仍可正常识别。"},{"blind_id":"C047","grade":"B","rationale":"已有 Content-Type 时会追加第二个媒体类型，造成响应头冲突，客户端可能无法正确识别问题详情格式。首次设置时行为相同。"},{"blind_id":"C048","grade":"A","rationale":"直接类型断言丢失对包装错误的支持，使带有明确 HTTP 状态码的错误可能退化为默认错误状态，改变客户端可见的响应语义。"},{"blind_id":"C049","grade":"B","rationale":"当错误链同时包含 ProblemError 和 ProblemErrorer 时，改变了两者的处理优先级，可能返回不同的问题详情，但需要特定的错误组合。"},{"blind_id":"C050","grade":"A","rationale":"带有 Retry-After 和非空 OAuth 错误码的 403 响应不再保证被识别为可重试错误，可能将临时限流误判为终止性认证失败，影响令牌刷新恢复能力。"}]}
+tokens used
+24,325

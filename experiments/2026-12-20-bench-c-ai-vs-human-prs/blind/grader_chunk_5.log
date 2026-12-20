@@ -1,0 +1,217 @@
+{"grades":[{"blind_id":"C079","grade":"A","rationale":"反转了连接重置错误的操作类型判断，导致真正的读取重置被漏判，其他操作的重置被误判，直接破坏该函数的核心语义。"},{"blind_id":"C080","grade":"C","rationale":"中间件仍正常调用，变化仅限于成功时错误记录日志、失败时遗漏日志，未改变配置处理逻辑。"},{"blind_id":"C081","grade":"C","rationale":"反转条件仅影响错误日志的输出，中间件调用及其配置副作用保持不变。"},{"blind_id":"C082","grade":"A","rationale":"整数除法使超时时长变为零，导致撤销令牌时上下文立即过期，可能使远端令牌在登出后仍然有效。"},{"blind_id":"C083","grade":"A","rationale":"空上下文无法获得默认值，传入 WithTimeout 时会触发 panic，同时有效上下文会被覆盖，丢失调用方的取消信号和截止时间。"},{"blind_id":"C084","grade":"B","rationale":"首字符为逗号时会错误返回 false，影响以空字段开头的多值输入，属于明确但范围有限的解析边界问题。"},{"blind_id":"C085","grade":"A","rationale":"HTTP 500 被排除在服务端错误的特殊处理范围之外，可能把常见的暂时性刷新失败误判为终止性错误，影响认证恢复。"},{"blind_id":"C086","grade":"A","rationale":"将半跨度上限改为两倍跨度，破坏可达区间的几何约束，可能使下界超过上界，导致嵌套路由分配错误。"},{"blind_id":"C087","grade":"B","rationale":"仅在可用间距恰好等于标记间距时提前启用拥挤布局策略，可能改变端口排列，影响范围有限。"},{"blind_id":"C088","grade":"B","rationale":"仅在无标记端口的可用间距恰好等于半间距时进一步缩小边距，属于较窄的布局边界差异。"},{"blind_id":"C089","grade":"A","rationale":"反转提前返回条件使所有非空前缀都跳过 near 引用扩展，可能导致导入后的引用解析错误，直接破坏编译器的前缀处理逻辑。"}]}
+
+--- STDERR ---
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0-alpha.5.1
+--------
+workdir: /private/tmp
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a29451-6558-70b0-909a-2c9426310e79
+--------
+user
+You are an independent, skeptical senior Go maintainer performing a blind quality audit of 11 surviving PR mutations from real Go open-source repositories.
+Each diff below represents a behavioral mutation on a PR's changed code that survived the PR's existing test suite. You do NOT know which tool generated each diff, nor whether the PR was AI-assisted or human-written.
+
+For EVERY item (C079 through C089), assign a strict grade:
+- "A": Genuine, high-value behavioral/correctness/security regression that a real maintainer would want a unit test to catch before or after merge.
+- "B": Real behavioral difference, but narrow edge case, defensive/minor detail, or low practical impact.
+- "C": Equivalent mutant, dead/unreachable change, logging/cosmetic/error-wording noise, or trivial non-behavioral artifact.
+
+Do NOT run any tools or read any external files. Base your judgment solely on the diffs below.
+Return ONLY JSON matching the schema.
+
+## C079 · traefik/traefik · `pkg/tcp/proxy.go`
+
+```diff
+diff --git a/pkg/tcp/proxy.go b/pkg/tcp/proxy.go
+index f5d62849..6f821e8f 100644
+--- a/pkg/tcp/proxy.go
++++ b/pkg/tcp/proxy.go
+@@ -116,5 +116,5 @@ func isReadConnResetError(err error) bool {
+ 	}
+ 
+-	if oerr.Op == "read" {
++	if oerr.Op != "read" {
+ 		return errors.Is(oerr.Err, errConnReset)
+ 	}
+```
+
+## C080 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index 29420679..64312438 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -489,5 +489,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration
+ 				}
+ 
+-				if err := p.applyMiddlewares(ingress.Namespace, routerKey, pa.Path, ingressConfig, hasTLS, rt, conf); err != nil {
++				if err := p.applyMiddlewares(ingress.Namespace, routerKey, pa.Path, ingressConfig, hasTLS, rt, conf); err == nil {
+ 					logger.Error().Err(err).Msg("Error applying middlewares")
+ 				}
+```
+
+## C081 · traefik/traefik · `pkg/provider/kubernetes/ingress-nginx/kubernetes.go`
+
+```diff
+diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+index a8681c48..e7554b75 100644
+--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
++++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go
+@@ -741,5 +741,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration
+ 				}
+ 
+-				if err := p.applyMiddlewares(ctxIngress, ingress, key, "", "", ingress.Spec.DefaultBackend, hosts, rt, conf, serverSnippets[rule.Host]); err != nil {
++				if err := p.applyMiddlewares(ctxIngress, ingress, key, "", "", ingress.Spec.DefaultBackend, hosts, rt, conf, serverSnippets[rule.Host]); err == nil {
+ 					logger.Error().Err(err).Msg("Error applying middlewares")
+```
+
+## C082 · cli/cli · `pkg/cmd/auth/logout/logout.go`
+
+```diff
+diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go
+index eabb3fd22..99efb33b9 100644
+--- a/pkg/cmd/auth/logout/logout.go
++++ b/pkg/cmd/auth/logout/logout.go
+@@ -239,5 +239,5 @@ func logoutWithRevocation(opts *LogoutOptions, authCfg gh.AuthConfig, hostname,
+ 				ctx = context.Background()
+ 			}
+-			ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
++			ctx, cancel := context.WithTimeout(ctx, 15/time.Second)
+ 			defer cancel()
+ 			err = authflow.RevokeToken(ctx, client, hostname, credential.Token)
+```
+
+## C083 · cli/cli · `pkg/cmd/auth/logout/logout.go`
+
+```diff
+diff --git a/pkg/cmd/auth/logout/logout.go b/pkg/cmd/auth/logout/logout.go
+index eabb3fd22..b04387b06 100644
+--- a/pkg/cmd/auth/logout/logout.go
++++ b/pkg/cmd/auth/logout/logout.go
+@@ -236,5 +236,5 @@ func logoutWithRevocation(opts *LogoutOptions, authCfg gh.AuthConfig, hostname,
+ 			}
+ 			ctx := opts.Context
+-			if ctx == nil {
++			if ctx != nil {
+ 				ctx = context.Background()
+ 			}
+```
+
+## C084 · gofiber/fiber · `binder/mapping.go`
+
+```diff
+diff --git a/binder/mapping.go b/binder/mapping.go
+index 631a1f8f..8ee29446 100644
+--- a/binder/mapping.go
++++ b/binder/mapping.go
+@@ -1129,5 +1129,5 @@ func (d *bindData) bindValues(aliasTag string, out any, key string, values []str
+ 
+ func hasComma(s string) bool {
+-	return strings.IndexByte(s, ',') >= 0
++	return strings.IndexByte(s, ',') > 0
+ }
+```
+
+## C085 · github/github-mcp-server · `internal/oauth/manager.go`
+
+```diff
+diff --git a/internal/oauth/manager.go b/internal/oauth/manager.go
+index ef3b5de..a104d93 100644
+--- a/internal/oauth/manager.go
++++ b/internal/oauth/manager.go
+@@ -218,5 +218,5 @@ func isTerminalRefreshError(err error) bool {
+ 		return false
+ 	}
+-	if re.Response != nil && (re.Response.StatusCode >= http.StatusInternalServerError ||
++	if re.Response != nil && (re.Response.StatusCode > http.StatusInternalServerError ||
+ 		re.Response.StatusCode == http.StatusRequestTimeout ||
+ 		re.Response.StatusCode == http.StatusTooManyRequests ||
+```
+
+## C086 · d2lang/d2 · `d2layouts/d2talalayout/internal/routing/nested_channels.go`
+
+```diff
+diff --git a/d2layouts/d2talalayout/internal/routing/nested_channels.go b/d2layouts/d2talalayout/internal/routing/nested_channels.go
+index 522d78b70..b96e5012c 100644
+--- a/d2layouts/d2talalayout/internal/routing/nested_channels.go
++++ b/d2layouts/d2talalayout/internal/routing/nested_channels.go
+@@ -272,5 +272,5 @@ func allocateNestedTracks(g *layoutgraph.Graph, tracks []*nestedTrack, labels *n
+ 				}
+ 				slot := [2]float64{slotLo, slotHi}
+-				reach := [2]float64{l + min((h-l)/2, loNear), h - min((h-l)/2, hiNear)}
++				reach := [2]float64{l + min((h-l)*2, loNear), h - min((h-l)/2, hiNear)}
+ 				p.Y = min(slot[1], max(slot[0], p.Y))
+ 				if out {
+```
+
+## C087 · d2lang/d2 · `d2layouts/d2talalayout/internal/routing/nested_port_alignment.go`
+
+```diff
+diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
+index 024a5ccdd..633741ea7 100644
+--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
++++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
+@@ -65,5 +65,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {
+ 		for _, r := range owners {
+ 			sort.SliceStable(r.list, func(i, j int) bool { return *r.list[i].p < *r.list[j].p })
+-			if room := r.span / float64(len(r.list)+1); room < fanMarkerPitch {
++			if room := r.span / float64(len(r.list)+1); room <= fanMarkerPitch {
+ 				// On a short or crowded face, half a pitch at the corners will do.
+ 				// Source tails have no arrowheads, so half a pitch between them will
+```
+
+## C088 · d2lang/d2 · `d2layouts/d2talalayout/internal/routing/nested_port_alignment.go`
+
+```diff
+diff --git a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
+index 024a5ccdd..5d54036d7 100644
+--- a/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
++++ b/d2layouts/d2talalayout/internal/routing/nested_port_alignment.go
+@@ -72,5 +72,5 @@ func alignNestedPorts(tracks []*nestedTrack, guard *routeWorkGuard) error {
+ 				if !r.marked {
+ 					r.pitch = fanMarkerPitch / 2
+-					if room < r.pitch {
++					if room <= r.pitch {
+ 						r.margin = layoutgraph.MinPortClearance / 4
+ 					}
+```
+
+## C089 · d2lang/d2 · `d2ir/compile.go`
+
+```diff
+diff --git a/d2ir/compile.go b/d2ir/compile.go
+index 2ae7f77a7..144ccce5d 100644
+--- a/d2ir/compile.go
++++ b/d2ir/compile.go
+@@ -3202,5 +3202,5 @@ func isImagePath(m *Map, f *Field, keyword string) bool {
+ // and are skipped.
+ func (c *compiler) extendNearKeys(m, importM *Map, prefix []d2ast.String) {
+-	if len(prefix) == 0 {
++	if len(prefix) != 0 {
+ 		return
+ 	}
+```
+
+
+2026-12-20T16:38:12.663351Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+2026-12-20T16:38:13.107327Z  WARN codex_mcp_startup: MCP server unavailable server_name="openaiDeveloperDocs" reason="startup still pending; omitted from this turn"
+deprecated: `[features].codex_hooks` is deprecated. Use `[features].hooks` instead.
+Enable it with `--enable hooks` or `[features].hooks` in config.toml. See https://developers.openai.com/codex/config-basic#feature-flags for details.
+warning: failed to parse hooks config /Users/leonevomap/.codex/hooks.json: unknown field `_evolver_managed`, expected `description` or `hooks` at line 25 column 20
+2026-12-20T16:38:13.658431Z  WARN codex_mcp_startup: MCP server unavailable server_name="sentry" reason="authentication required; sign in to the MCP server"
+hook: SessionStart
+hook: SessionStart Completed
+codex
+{"grades":[{"blind_id":"C079","grade":"A","rationale":"反转了连接重置错误的操作类型判断，导致真正的读取重置被漏判，其他操作的重置被误判，直接破坏该函数的核心语义。"},{"blind_id":"C080","grade":"C","rationale":"中间件仍正常调用，变化仅限于成功时错误记录日志、失败时遗漏日志，未改变配置处理逻辑。"},{"blind_id":"C081","grade":"C","rationale":"反转条件仅影响错误日志的输出，中间件调用及其配置副作用保持不变。"},{"blind_id":"C082","grade":"A","rationale":"整数除法使超时时长变为零，导致撤销令牌时上下文立即过期，可能使远端令牌在登出后仍然有效。"},{"blind_id":"C083","grade":"A","rationale":"空上下文无法获得默认值，传入 WithTimeout 时会触发 panic，同时有效上下文会被覆盖，丢失调用方的取消信号和截止时间。"},{"blind_id":"C084","grade":"B","rationale":"首字符为逗号时会错误返回 false，影响以空字段开头的多值输入，属于明确但范围有限的解析边界问题。"},{"blind_id":"C085","grade":"A","rationale":"HTTP 500 被排除在服务端错误的特殊处理范围之外，可能把常见的暂时性刷新失败误判为终止性错误，影响认证恢复。"},{"blind_id":"C086","grade":"A","rationale":"将半跨度上限改为两倍跨度，破坏可达区间的几何约束，可能使下界超过上界，导致嵌套路由分配错误。"},{"blind_id":"C087","grade":"B","rationale":"仅在可用间距恰好等于标记间距时提前启用拥挤布局策略，可能改变端口排列，影响范围有限。"},{"blind_id":"C088","grade":"B","rationale":"仅在无标记端口的可用间距恰好等于半间距时进一步缩小边距，属于较窄的布局边界差异。"},{"blind_id":"C089","grade":"A","rationale":"反转提前返回条件使所有非空前缀都跳过 near 引用扩展，可能导致导入后的引用解析错误，直接破坏编译器的前缀处理逻辑。"}]}
+tokens used
+21,133

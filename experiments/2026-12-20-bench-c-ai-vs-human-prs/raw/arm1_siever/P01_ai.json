@@ -1,0 +1,135 @@
+{
+  "head": "c053fced6e13d204442f20f368fa97ee4cb5944e",
+  "base": "9d817bf16ff7d90738888d8920f2c3317406b370",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 3,
+  "duration_ms": 418466,
+  "usage": {
+    "input_tokens": 83404,
+    "output_tokens": 5750
+  },
+  "filtered": true,
+  "files": [
+    "commands/hugobuilder.go",
+    "commands/server.go"
+  ],
+  "test_cmd": "go test ./commands",
+  "build_cmd": "go test -run=^$ ./commands",
+  "baseline_ms": 78819,
+  "timeout_ms": 394098,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 0,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 2,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 2,
+    "valid": 2,
+    "score": 0
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "commands/hugobuilder.go",
+      "line_hint": 759,
+      "original": "\treturn &fullRebuildScheduler{sem: semaphore.NewWeighted(1)}",
+      "mutated": "\treturn &fullRebuildScheduler{sem: semaphore.NewWeighted(2)}",
+      "category": "concurrency_limit",
+      "severity": "high",
+      "title": "Allow overlapping full rebuilds",
+      "explanation": "Increasing semaphore capacity allows two full rebuilds to execute concurrently. Configuration reloads, static file copies, and site builds can overlap, potentially producing inconsistent output. The scheduler can also report itself idle while one rebuild is running.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/commands/hugobuilder_test.go b/commands/hugobuilder_test.go\nindex 9a259ad2..c0b7e19d 100644\n--- a/commands/hugobuilder_test.go\n+++ b/commands/hugobuilder_test.go\n@@ -112,4 +112,5 @@ func TestFullRebuildSchedulerDoesNotBlock(t *testing.T) {\n \n \t// The first rebuild is now running, waiting for the build lock.\n+\tc.Check(s.busy(), qt.Equals, true)\n \tdone := make(chan struct{})\n \tgo func() {\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 759,
+      "end_line": 759,
+      "outcome": "SURVIVED",
+      "duration_ms": 43402,
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..0a712b5f 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -757,5 +757,5 @@ type fullRebuildScheduler struct {\n \n func newFullRebuildScheduler() *fullRebuildScheduler {\n-\treturn &fullRebuildScheduler{sem: semaphore.NewWeighted(1)}\n+\treturn &fullRebuildScheduler{sem: semaphore.NewWeighted(2)}\n }\n \n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Increasing semaphore capacity to two permits concurrent rebuilds. It also makes busy() return false while one rebuild is running and no request is pending, allowing redundant go.mod rebuilds. The existing test serializes callbacks with an external mutex and does not directly assert scheduler exclusivity.",
+        "trigger": "Schedule a rebuild that signals entry and blocks on a channel. After receiving the signal, call busy() before scheduling any additional rebuild.",
+        "missing_test": "Assert that busy() returns true while the first callback is blocked. Schedule a second callback and assert that it cannot enter until the first callback is released."
+      }
+    },
+    {
+      "id": 3,
+      "file": "commands/hugobuilder.go",
+      "line_hint": 772,
+      "original": "\tif !s.pending.CompareAndSwap(false, true) {\n\t\treturn\n\t}",
+      "mutated": "\tif s.pending.Load() {\n\t\treturn\n\t}\n\ts.pending.Store(true)",
+      "category": "atomicity_violation",
+      "severity": "high",
+      "title": "Lose atomic coalescing of concurrent rebuild requests",
+      "explanation": "Separate atomic reads and writes allow concurrent callers to observe an empty queue before either marks it pending. Both callers then enqueue rebuilds, causing redundant full builds and delayed updates during bursts of filesystem events.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/commands/hugobuilder_concurrent_test.go b/commands/hugobuilder_concurrent_test.go\nnew file mode 100644\nindex 00000000..ff71199e\n--- /dev/null\n+++ b/commands/hugobuilder_concurrent_test.go\n@@ -0,0 +1,48 @@\n+package commands\n+\n+import (\n+\t\"runtime\"\n+\t\"sync\"\n+\t\"sync/atomic\"\n+\t\"testing\"\n+\t\"testing/synctest\"\n+)\n+\n+func TestFullRebuildSchedulerCoalescesConcurrentCalls(t *testing.T) {\n+\tsynctest.Test(t, func(t *testing.T) {\n+\t\tconst rounds, callers = 1000, 4\n+\t\ts := newFullRebuildScheduler()\n+\t\trelease := make(chan struct{})\n+\t\tvar count int\n+\t\trebuild := func() {\n+\t\t\tcount++\n+\t\t\t<-release\n+\t\t}\n+\n+\t\ts.schedule(rebuild)\n+\t\tfor range rounds {\n+\t\t\t// Keep the active rebuild blocked until every caller returns.\n+\t\t\tsynctest.Wait()\n+\t\t\tvar ready atomic.Int32\n+\t\t\tvar wg sync.WaitGroup\n+\t\t\tfor range callers {\n+\t\t\t\twg.Go(func() {\n+\t\t\t\t\tready.Add(1)\n+\t\t\t\t\tfor spins := 0; ready.Load() != callers; spins++ {\n+\t\t\t\t\t\tif spins%1024 == 1023 {\n+\t\t\t\t\t\t\truntime.Gosched()\n+\t\t\t\t\t\t}\n+\t\t\t\t\t}\n+\t\t\t\t\ts.schedule(rebuild)\n+\t\t\t\t})\n+\t\t\t}\n+\t\t\twg.Wait()\n+\t\t\trelease <- struct{}{}\n+\t\t}\n+\t\tclose(release)\n+\t\tsynctest.Wait()\n+\t\tif count != rounds+1 {\n+\t\t\tt.Fatalf(\"got %d rebuilds, want %d\", count, rounds+1)\n+\t\t}\n+\t})\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 772,
+      "end_line": 774,
+      "outcome": "SURVIVED",
+      "duration_ms": 40738,
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..0f0a41f0 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -770,7 +770,8 @@ func (s *fullRebuildScheduler) busy() bool {\n // schedule queues rebuild unless one is already queued and not yet started.\n func (s *fullRebuildScheduler) schedule(rebuild func()) {\n-\tif !s.pending.CompareAndSwap(false, true) {\n+\tif s.pending.Load() {\n \t\treturn\n \t}\n+\ts.pending.Store(true)\n \tgo func() {\n \t\ts.sem.Acquire(context.Background(), 1)\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Separate atomic Load and Store operations lose the atomic check-and-set guarantee. Two concurrent callers can both observe false and enqueue rebuilds. The semaphore serializes their execution but does not eliminate the duplicate. The existing test makes both follow-up calls sequentially in one goroutine.",
+        "trigger": "Block an active rebuild after it clears pending. Have two goroutines call schedule concurrently, with both executing pending.Load() before either executes pending.Store(true). Both enqueue a follow-up rebuild.",
+        "missing_test": "Block the first callback, release multiple concurrent schedule callers through a shared barrier, and wait for all callers to return before releasing the first callback. After all workers finish, assert exactly two callback executions in total. Repeat under parallel execution to expose the interleaving."
+      }
+    },
+    {
+      "id": 1,
+      "file": "commands/hugobuilder.go",
+      "line_hint": 705,
+      "original": "\t\tif c.fullRebuilds.busy() {",
+      "mutated": "\t\tif !c.fullRebuilds.busy() {",
+      "category": "logic_inversion",
+      "severity": "high",
+      "title": "Ignore go.mod changes when the rebuild scheduler is idle",
+      "explanation": "The inverted condition discards legitimate dependency changes when no rebuild is running. It also permits redundant rebuild requests from go.mod updates generated during an active build.",
+      "line": 705,
+      "end_line": 705,
+      "outcome": "UNCOVERED",
+      "duration_ms": 3273,
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..74b9485a 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -703,5 +703,5 @@ func (c *hugoBuilder) fullRebuild(changeType string) {\n \t\t// go.mod may be changed during the build itself, and\n \t\t// we really want to prevent superfluous builds.\n-\t\tif c.fullRebuilds.busy() {\n+\t\tif !c.fullRebuilds.busy() {\n \t\t\treturn\n \t\t}\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 4,
+      "file": "commands/server.go",
+      "line_hint": 103,
+      "original": "\t\tdebounce:     debounce.New(4 * time.Second),",
+      "mutated": "\t\tdebounce:     debounce.New(4 * time.Millisecond),",
+      "category": "time_unit_error",
+      "severity": "medium",
+      "title": "Shorten the debounce interval by a factor of 1,000",
+      "explanation": "Using milliseconds instead of seconds causes events separated by ordinary editor or filesystem delays to fall outside the debounce window. Operations that previously shared a single callback can trigger repeated processing, increasing resource consumption and reducing responsiveness.",
+      "line": 103,
+      "end_line": 103,
+      "outcome": "UNCOVERED",
+      "duration_ms": 575,
+      "diff": "diff --git a/commands/server.go b/commands/server.go\nindex 6e77f76b..76d74526 100644\n--- a/commands/server.go\n+++ b/commands/server.go\n@@ -101,5 +101,5 @@ func newHugoBuilder(r *rootCommand, s *serverCommand, onConfigLoaded ...func(rel\n \t\tvisitedURLs:  visitedURLs,\n \t\tfullRebuilds: newFullRebuildScheduler(),\n-\t\tdebounce:     debounce.New(4 * time.Second),\n+\t\tdebounce:     debounce.New(4 * time.Millisecond),\n \t\tonConfigLoaded: func(reloaded bool) error {\n \t\t\tfor _, wc := range onConfigLoaded {\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    }
+  ]
+}

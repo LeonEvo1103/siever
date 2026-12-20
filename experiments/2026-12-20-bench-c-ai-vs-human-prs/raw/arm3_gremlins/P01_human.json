@@ -1,0 +1,30 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P01_human",
+  "repo": "gohugoio/hugo",
+  "number": 15772,
+  "group": "human",
+  "base": "f7023a9687eee6e6c784037aa811152ca59616c6",
+  "head": "c0a538442f4e16e3ca5b037ec40c26ac9b610736",
+  "prod_files": [
+    "helpers/docshelper.go",
+    "markup/highlight/chromalexers/chromalexers.go",
+    "markup/highlight/chromastyles.go",
+    "markup/highlight/config.go",
+    "markup/highlight/highlight.go"
+  ],
+  "test_cmd": "go test ./helpers ./markup/highlight ./markup/highlight/chromalexers",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 88899,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 91982,
+  "results": null
+}

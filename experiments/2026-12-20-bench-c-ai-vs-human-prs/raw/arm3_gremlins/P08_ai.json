@@ -1,0 +1,27 @@
+{
+  "mode": "gremlins",
+  "pr_id": "P08_ai",
+  "repo": "gofiber/fiber",
+  "number": 4895,
+  "group": "ai",
+  "base": "376a017ff44d8497020e1a06dc973d457fe47fa8",
+  "head": "46036e89c0da10ab32496743b951dd2b6f04c7e9",
+  "prod_files": [
+    "middleware/cache/cache.go",
+    "middleware/cache/cachecontrol.go"
+  ],
+  "test_cmd": "go test ./middleware/cache",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "gremlins_ms": 63732,
+  "proposed_count": 0,
+  "survived_existing": 0,
+  "proven_count": 0,
+  "discovery_ms": 0,
+  "prove_ms": 0,
+  "total_ms": 64655,
+  "results": null
+}

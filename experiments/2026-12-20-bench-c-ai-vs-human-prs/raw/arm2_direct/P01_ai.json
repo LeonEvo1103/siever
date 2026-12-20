@@ -1,0 +1,102 @@
+{
+  "mode": "direct",
+  "pr_id": "P01_ai",
+  "repo": "gohugoio/hugo",
+  "number": 15782,
+  "group": "ai",
+  "base": "9d817bf16ff7d90738888d8920f2c3317406b370",
+  "head": "c053fced6e13d204442f20f368fa97ee4cb5944e",
+  "prod_files": [
+    "commands/hugobuilder.go",
+    "commands/server.go"
+  ],
+  "test_cmd": "go test ./commands",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 2,
+  "discovery_ms": 81526,
+  "prove_ms": 335943,
+  "total_ms": 420361,
+  "discovery_usage": {
+    "input_tokens": 22689,
+    "output_tokens": 2761
+  },
+  "prove_usage": {
+    "input_tokens": 59634,
+    "output_tokens": 2867
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "commands/hugobuilder.go",
+      "line": 766,
+      "title": "空闲状态探测后调度器无法再次执行重建",
+      "severity": "high",
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..9c229a7d 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -764,5 +764,5 @@ func (s *fullRebuildScheduler) busy() bool {\n \t\treturn true\n \t}\n-\ts.sem.Release(1)\n+\ts.sem.Release(0)\n \treturn false\n }\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "busy() 成功获取信号量后必须归还许可。变异会永久占用许可，使后续重建一直等待。现有测试在 busy() 首次返回 false 后仅检查执行次数，没有再次调度任务，因此无法发现许可泄漏。",
+        "trigger": "调度器空闲时调用 busy()，随后提交新的重建任务。实际场景包括空闲时收到 go.mod 变更。",
+        "missing_test": "创建调度器，断言首次 busy() 返回 false，随后调用 schedule 提交一个关闭完成通道的回调，断言回调在超时前完成，并验证调度器最终恢复空闲。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/commands/hugobuilder_test.go b/commands/hugobuilder_test.go\nindex 9a259ad2..e760e03b 100644\n--- a/commands/hugobuilder_test.go\n+++ b/commands/hugobuilder_test.go\n@@ -130,3 +130,4 @@ func TestFullRebuildSchedulerDoesNotBlock(t *testing.T) {\n \t}\n \tc.Assert(count.Load(), qt.Equals, int32(2))\n+\tc.Assert(s.busy(), qt.Equals, false)\n }\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "commands/hugobuilder.go",
+      "line": 705,
+      "title": "正在重建时未忽略 go.mod 变更",
+      "severity": "high",
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..764cebb7 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -703,5 +703,5 @@ func (c *hugoBuilder) fullRebuild(changeType string) {\n \t\t// go.mod may be changed during the build itself, and\n \t\t// we really want to prevent superfluous builds.\n-\t\tif c.fullRebuilds.busy() {\n+\t\tif c.fullRebuilds.pending.Load() {\n \t\t\treturn\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "重建开始后 pending 已被清除，但信号量仍被占用。仅检查 pending 会把构建自身产生的 go.mod 变更排入队列，导致多余重建，甚至反复触发构建。现有测试只验证事件分类和通用调度逻辑，没有调用 fullRebuild 验证此特殊分支。",
+        "trigger": "首个重建回调已经开始执行且没有其他排队任务时，收到 go.mod 写入事件。",
+        "missing_test": "使用已初始化的 builder，通过通道阻塞其调度器中的首个回调，等待回调确认启动后调用 fullRebuild(configChangeGoMod)。在释放首个回调前断言 pending 仍为 false，释放后验证没有额外的配置重载。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/commands/hugobuilder_test.go b/commands/hugobuilder_test.go\nindex 9a259ad2..57ce5a07 100644\n--- a/commands/hugobuilder_test.go\n+++ b/commands/hugobuilder_test.go\n@@ -131,2 +131,17 @@ func TestFullRebuildSchedulerDoesNotBlock(t *testing.T) {\n \tc.Assert(count.Load(), qt.Equals, int32(2))\n }\n+\n+func TestFullRebuildIgnoresGoModWhileRunning(t *testing.T) {\n+\ts := newFullRebuildScheduler()\n+\tb := hugoBuilder{fullRebuilds: s}\n+\n+\t// Simulate a running rebuild with no queued rebuild.\n+\tif !s.sem.TryAcquire(1) {\n+\t\tt.Fatal(\"failed to acquire rebuild semaphore\")\n+\t}\n+\tb.fullRebuild(configChangeGoMod)\n+\tif s.pending.Load() {\n+\t\tt.Fatal(\"go.mod change queued a rebuild while another was running\")\n+\t}\n+\ts.sem.Release(1)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "commands/hugobuilder.go",
+      "line": 710,
+      "title": "同一 builder 的配置重建绕过共享调度器",
+      "severity": "high",
+      "diff": "diff --git a/commands/hugobuilder.go b/commands/hugobuilder.go\nindex a3b9b99b..bbc0661c 100644\n--- a/commands/hugobuilder.go\n+++ b/commands/hugobuilder.go\n@@ -708,5 +708,5 @@ func (c *hugoBuilder) fullRebuild(changeType string) {\n \t}\n \n-\tc.fullRebuilds.schedule(func() {\n+\tnewFullRebuildScheduler().schedule(func() {\n \t\tc.printChangeDetected(changeType)\n \n",
+      "status": "REJECTED",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "每次调用都创建独立调度器会破坏同一 builder 内的串行执行和重复请求合并。现有测试直接操作单个调度器实例，即使 fullRebuild 完全绕过该实例也会通过。",
+        "trigger": "一个重建正在执行时，连续收到两次普通配置文件变更。",
+        "missing_test": "在已初始化的 builder 上阻塞一个正在运行的调度器回调，连续调用两次 fullRebuild(configChangeConfig)。断言调用及时返回、共享调度器的 pending 为 true，且释放阻塞前没有新的配置重载。释放后通过 onConfigLoaded 计数验证只执行一次后续重建。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green compile check: "
+      }
+    }
+  ]
+}
