@@ -1,0 +1,58 @@
+[
+  {
+    "repo": "golang-lru",
+    "file": "simplelru/lru.go",
+    "line": 25,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": true
+  },
+  {
+    "repo": "golang-lru",
+    "file": "simplelru/lru.go",
+    "line": 53,
+    "gremlins_mutated_line": false,
+    "gremlins_lived_on_line": false
+  },
+  {
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 153,
+    "gremlins_mutated_line": false,
+    "gremlins_lived_on_line": false
+  },
+  {
+    "repo": "cobra",
+    "file": "args.go",
+    "line": 119,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": true
+  },
+  {
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1015,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": true
+  },
+  {
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1144,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": false
+  },
+  {
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1197,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": false
+  },
+  {
+    "repo": "uuid",
+    "file": "uuid.go",
+    "line": 237,
+    "gremlins_mutated_line": true,
+    "gremlins_lived_on_line": true
+  }
+]

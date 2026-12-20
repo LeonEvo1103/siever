@@ -1,0 +1,194 @@
+[
+  {
+    "id": "M01",
+    "tool": "siever",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1144,
+    "raw_meta": "根命令上下文覆盖子命令显式设置的上下文"
+  },
+  {
+    "id": "M02",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "expirable/expirable_lru.go",
+    "line": 69,
+    "raw_meta": "CONDITIONALS_BOUNDARY"
+  },
+  {
+    "id": "M03",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 574,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M04",
+    "tool": "siever",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1015,
+    "raw_meta": "命令执行失败时错误返回成功"
+  },
+  {
+    "id": "M05",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1424,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M06",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "expirable/expirable_lru.go",
+    "line": 52,
+    "raw_meta": "ARITHMETIC_BASE"
+  },
+  {
+    "id": "M07",
+    "tool": "siever",
+    "repo": "golang-lru",
+    "file": "simplelru/lru.go",
+    "line": 25,
+    "raw_meta": "错误接受零容量缓存"
+  },
+  {
+    "id": "M08",
+    "tool": "siever",
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 153,
+    "raw_meta": "PeekOrAdd 命中时返回候选值"
+  },
+  {
+    "id": "M09",
+    "tool": "gremlins",
+    "repo": "uuid",
+    "file": "version7.go",
+    "line": 96,
+    "raw_meta": "ARITHMETIC_BASE"
+  },
+  {
+    "id": "M10",
+    "tool": "siever",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1197,
+    "raw_meta": "仅缺少一个必填标志时绕过校验"
+  },
+  {
+    "id": "M11",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "doc/util.go",
+    "line": 42,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M12",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "doc/rest_docs.go",
+    "line": 163,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M13",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 190,
+    "raw_meta": "INVERT_LOGICAL"
+  },
+  {
+    "id": "M14",
+    "tool": "siever",
+    "repo": "golang-lru",
+    "file": "simplelru/lru.go",
+    "line": 53,
+    "raw_meta": "重复添加已有键时保留旧值"
+  },
+  {
+    "id": "M15",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "doc/rest_docs.go",
+    "line": 166,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M16",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1165,
+    "raw_meta": "INVERT_LOGICAL"
+  },
+  {
+    "id": "M17",
+    "tool": "siever",
+    "repo": "uuid",
+    "file": "uuid.go",
+    "line": 237,
+    "raw_meta": "仅在两侧括号同时错误时拒绝输入"
+  },
+  {
+    "id": "M18",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 64,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M19",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1721,
+    "raw_meta": "CONDITIONALS_NEGATION"
+  },
+  {
+    "id": "M20",
+    "tool": "gremlins",
+    "repo": "cobra",
+    "file": "command.go",
+    "line": 1354,
+    "raw_meta": "CONDITIONALS_BOUNDARY"
+  },
+  {
+    "id": "M21",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 178,
+    "raw_meta": "INVERT_LOGICAL"
+  },
+  {
+    "id": "M22",
+    "tool": "gremlins",
+    "repo": "golang-lru",
+    "file": "lru.go",
+    "line": 64,
+    "raw_meta": "INVERT_LOGICAL"
+  },
+  {
+    "id": "M23",
+    "tool": "siever",
+    "repo": "cobra",
+    "file": "args.go",
+    "line": 119,
+    "raw_meta": "位置参数数量达到上限时错误拒绝"
+  },
+  {
+    "id": "M24",
+    "tool": "gremlins",
+    "repo": "uuid",
+    "file": "uuid.go",
+    "line": 237,
+    "raw_meta": "INVERT_LOGICAL"
+  }
+]
