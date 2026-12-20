@@ -1,0 +1,101 @@
+{
+  "experiment": "2026-12-20-bench-b-gremlins-llm",
+  "preregistered_at": "2026-12-20T21:27:00+08:00",
+  "parameters": {
+    "k_per_repo": 6,
+    "wall_clock_cap_seconds": 600,
+    "concurrency": 2,
+    "provider": "codex",
+    "model": "gpt-6.3-astra",
+    "reasoning": "high",
+    "prove_runs": 3,
+    "siever_repeats": 3,
+    "primary_siever_run": 1
+  },
+  "repos": [
+    {
+      "id": "gobreaker",
+      "repo": "sony/gobreaker",
+      "url": "https://github.com/sony/gobreaker",
+      "commit": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+      "domain": "circuit-breaker / state-machine",
+      "test_cmd": "go test .",
+      "target_files": ["gobreaker.go"],
+      "gremlins_exclude": ["^example/", "^v2/"]
+    },
+    {
+      "id": "semver",
+      "repo": "Masterminds/semver",
+      "url": "https://github.com/Masterminds/semver",
+      "commit": "dd2b995c61c39ddd668b23ac919b04d607be35ab",
+      "domain": "semver / constraint-solver",
+      "test_cmd": "go test .",
+      "target_files": ["version.go", "constraints.go"],
+      "gremlins_exclude": ["(^|/)collection\\.go$", "(^|/)doc\\.go$"]
+    },
+    {
+      "id": "jwt",
+      "repo": "golang-jwt/jwt",
+      "url": "https://github.com/golang-jwt/jwt",
+      "commit": "fbcecfe98dc2c57aade2cf21eea0ff1e757ae201",
+      "domain": "auth / jwt-parsing-and-validation",
+      "test_cmd": "go test .",
+      "target_files": ["parser.go", "validator.go", "token.go"],
+      "gremlins_exclude": [
+        "^cmd/",
+        "^request/",
+        "^test/",
+        "(^|/)doc\\.go$",
+        "(^|/)token_option\\.go$",
+        "(^|/)claims\\.go$",
+        "(^|/)signing_method\\.go$",
+        "(^|/)none\\.go$",
+        "(^|/)registered_claims\\.go$",
+        "(^|/)ed25519.*\\.go$",
+        "(^|/)ecdsa.*\\.go$",
+        "(^|/)errors\\.go$",
+        "(^|/)mldsa\\.go$",
+        "(^|/)rsa.*\\.go$",
+        "(^|/)hmac\\.go$",
+        "(^|/)map_claims\\.go$",
+        "(^|/)types\\.go$",
+        "(^|/)parser_option\\.go$"
+      ]
+    },
+    {
+      "id": "doublestar",
+      "repo": "bmatcuk/doublestar",
+      "url": "https://github.com/bmatcuk/doublestar",
+      "commit": "1c5863465fed03a9ecc2af548eadb40cea93c90e",
+      "domain": "glob / pattern-matching",
+      "test_cmd": "go test .",
+      "target_files": ["match.go", "validate.go"],
+      "gremlins_exclude": [
+        "^examples/",
+        "(^|/)doublestar\\.go$",
+        "(^|/)utils.*\\.go$",
+        "(^|/)glob.*\\.go$"
+      ]
+    },
+    {
+      "id": "cast",
+      "repo": "spf13/cast",
+      "url": "https://github.com/spf13/cast",
+      "commit": "71edbfe13ab10d07ac826cdaabce0822678da643",
+      "domain": "type-coercion",
+      "test_cmd": "go test .",
+      "target_files": ["number.go", "time.go"],
+      "gremlins_exclude": [
+        "^generator/",
+        "^internal/",
+        "(^|/)indirect\\.go$",
+        "(^|/)alias\\.go$",
+        "(^|/)cast\\.go$",
+        "(^|/)slice\\.go$",
+        "(^|/)basic\\.go$",
+        "(^|/)map\\.go$",
+        "(^|/)zz_generated\\.go$"
+      ]
+    }
+  ]
+}
