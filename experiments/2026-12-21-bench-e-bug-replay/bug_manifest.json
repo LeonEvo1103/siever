@@ -1,0 +1,374 @@
+[
+  {
+    "repo": "traefik/traefik",
+    "stars": 66049,
+    "fix_pr_number": 0,
+    "fix_commit_sha": "3872ea8d18dc38f9a9acb22ea488524fe41ec689",
+    "fix_base_sha": "f5efe1e69b38d8a98c16f8839c6dde3b5e79b52a",
+    "fix_subject": "Fix custom error pages behavior for ingress-nginx provider",
+    "fix_date": "2026-03-02T10:12:05-03:00",
+    "fix_prod_files": [
+      "pkg/middlewares/customerrors/custom_errors.go",
+      "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+    ],
+    "fix_prod_lines": 14,
+    "intro_sha": "0aedf85236a5923a2d9c148c62b63f36bd58e0f2",
+    "intro_base": "b9525e53a895ae24425511eedd6385aa9ba0a4f6",
+    "intro_subject": "Add custom-http-errors and default-backend annotations",
+    "intro_date": "2026-02-25T12:06:05+01:00",
+    "intro_prod_files": [
+      "pkg/config/dynamic/middlewares.go",
+      "pkg/middlewares/customerrors/custom_errors.go",
+      "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+      "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+    ],
+    "intro_prod_lines": 203,
+    "pkgs": [
+      "./pkg/config/dynamic",
+      "./pkg/middlewares/customerrors",
+      "./pkg/provider/kubernetes/ingress-nginx"
+    ],
+    "test_cmd": "go test ./pkg/config/dynamic ./pkg/middlewares/customerrors ./pkg/provider/kubernetes/ingress-nginx",
+    "intro_baseline_tests": 109,
+    "intro_baseline_ms": 27412,
+    "fix_on_intro_diff": "diff --git a/pkg/middlewares/customerrors/custom_errors.go b/pkg/middlewares/customerrors/custom_errors.go\nindex f0550edb..6eda5097 100644\n--- a/pkg/middlewares/customerrors/custom_errors.go\n+++ b/pkg/middlewares/customerrors/custom_errors.go\n@@ -160,8 +160,12 @@ func (c *customErrors) ServeHTTP(rw http.ResponseWriter, req *http.Request) {\n \t\tutils.CopyHeaders(pageReq.Header, req.Header)\n \t}\n \n-\tc.backendHandler.ServeHTTP(newCodeModifier(rw, code),\n-\t\tpageReq.WithContext(req.Context()))\n+\tif len(c.forwardNginxHeaders) > 0 {\n+\t\tc.backendHandler.ServeHTTP(rw, pageReq.WithContext(req.Context()))\n+\t} else {\n+\t\tc.backendHandler.ServeHTTP(newCodeModifier(rw, code),\n+\t\t\tpageReq.WithContext(req.Context()))\n+\t}\n }\n \n func newRequest(baseURL string) (*http.Request, error) {\ndiff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex f64bbd07..cc01f50f 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -968,8 +968,6 @@ func (p *Provider) applyCustomHTTPErrors(namespace, ingressName, routerName stri\n \t\treturn errors.New(\"targeted ingress backend has no service\")\n \t}\n \n-\t// TODO: here we always use the default backend as a fallback, but it is not guaranteed to be created,\n-\t// so we should check if it exists before and create a dummy service if not, which is too complicated to check without pre computed model.\n \tserviceName := defaultBackendName\n \tif defaultBackend := ptr.Deref(config.DefaultBackend, \"\"); defaultBackend != \"\" {\n \t\tbackend := netv1.IngressBackend{Service: &netv1.IngressServiceBackend{Name: defaultBackend}}\n@@ -980,6 +978,10 @@ func (p *Provider) applyCustomHTTPErrors(namespace, ingressName, routerName stri\n \n \t\tserviceName = fmt.Sprintf(\"default-backend-%s\", routerName)\n \t\tconf.HTTP.Services[serviceName] = service\n+\t} else if _, ok := conf.HTTP.Services[defaultBackendName]; !ok {\n+\t\t// No default backend available (no annotation and no global default).\n+\t\t// Skip the middleware \u2014 matches nginx behavior where errors pass through.\n+\t\treturn nil\n \t}\n \n \tk8sServiceName := targetedService.Service.Name\n",
+    "case_id": "E01"
+  },
+  {
+    "repo": "traefik/traefik",
+    "stars": 66049,
+    "fix_pr_number": 0,
+    "fix_commit_sha": "1ee0c8b4f054a3c442da4bd0572a3fc776622f23",
+    "fix_base_sha": "24ac779a5c0885d90328482bbec0caf56203a251",
+    "fix_subject": "Fix nginx rewrite target",
+    "fix_date": "2026-02-25T17:26:05+01:00",
+    "fix_prod_files": [
+      "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+    ],
+    "fix_prod_lines": 21,
+    "intro_sha": "dc6d54532d57315e111093600c5a75ec2a594526",
+    "intro_base": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+    "intro_subject": "Add rewrite-target nginx annotations support",
+    "intro_date": "2026-01-13T11:18:04+01:00",
+    "intro_prod_files": [
+      "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+      "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+    ],
+    "intro_prod_lines": 33,
+    "pkgs": [
+      "./pkg/provider/kubernetes/ingress-nginx"
+    ],
+    "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+    "intro_baseline_tests": 35,
+    "intro_baseline_ms": 12116,
+    "fix_on_intro_diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..bb213a56 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -847,16 +847,25 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo\n }\n \n func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {\n-\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {\n+\tif ingressConfig.RewriteTarget == nil {\n \t\treturn\n \t}\n \n \trewriteTargetMiddlewareName := routerName + \"-rewrite-target\"\n-\tconf.HTTP.Middlewares[rewriteTargetMiddlewareName] = &dynamic.Middleware{\n-\t\tReplacePathRegex: &dynamic.ReplacePathRegex{\n-\t\t\tRegex:       rulePath,\n-\t\t\tReplacement: *ingressConfig.RewriteTarget,\n-\t\t},\n+\n+\tif ptr.Deref(ingressConfig.UseRegex, false) {\n+\t\tconf.HTTP.Middlewares[rewriteTargetMiddlewareName] = &dynamic.Middleware{\n+\t\t\tReplacePathRegex: &dynamic.ReplacePathRegex{\n+\t\t\t\tRegex:       rulePath,\n+\t\t\t\tReplacement: *ingressConfig.RewriteTarget,\n+\t\t\t},\n+\t\t}\n+\t} else {\n+\t\tconf.HTTP.Middlewares[rewriteTargetMiddlewareName] = &dynamic.Middleware{\n+\t\t\tReplacePath: &dynamic.ReplacePath{\n+\t\t\t\tPath: *ingressConfig.RewriteTarget,\n+\t\t\t},\n+\t\t}\n \t}\n \n \trt.Middlewares = append(rt.Middlewares, rewriteTargetMiddlewareName)\n",
+    "case_id": "E02"
+  },
+  {
+    "repo": "cli/cli",
+    "stars": 47653,
+    "fix_pr_number": 13681,
+    "fix_commit_sha": "cd68c69dbd5ea0793cece6355f0911ca6a68ffc1",
+    "fix_base_sha": "9ad0bccb4778a344f918d33d4eb7924eddaed9ac",
+    "fix_subject": "Merge pull request #13681 from toller892/fix/universal-install-location",
+    "fix_date": "2026-06-24T09:40:46+01:00",
+    "fix_prod_files": [
+      "internal/skills/registry/registry.go"
+    ],
+    "fix_prod_lines": 2,
+    "intro_sha": "082f15a8fd1419d95d9296161d3203842f3c9794",
+    "intro_base": "998b6212b38f653f997c79fc42e6f13197008581",
+    "intro_subject": "Add support for installation in multiple agent hosts in `gh skills install` (#13209)",
+    "intro_date": "2026-04-18T15:22:09-06:00",
+    "intro_prod_files": [
+      "internal/skills/registry/registry.go",
+      "pkg/cmd/skills/install/install.go",
+      "pkg/cmd/skills/publish/publish.go"
+    ],
+    "intro_prod_lines": 346,
+    "pkgs": [
+      "./internal/skills/registry",
+      "./pkg/cmd/skills/install",
+      "./pkg/cmd/skills/publish"
+    ],
+    "test_cmd": "go test ./internal/skills/registry ./pkg/cmd/skills/install ./pkg/cmd/skills/publish",
+    "intro_baseline_tests": 167,
+    "intro_baseline_ms": 5262,
+    "fix_on_intro_diff": "diff --git a/internal/skills/registry/registry.go b/internal/skills/registry/registry.go\nindex a5e018176..9a55cb44a 100644\n--- a/internal/skills/registry/registry.go\n+++ b/internal/skills/registry/registry.go\n@@ -296,7 +296,7 @@ var Agents = []AgentHost{\n \t\tID:         \"universal\",\n \t\tName:       \"Universal\",\n \t\tProjectDir: sharedProjectSkillsDir,\n-\t\tUserDir:    \".config/agents/skills\",\n+\t\tUserDir:    sharedProjectSkillsDir,\n \t},\n \t{\n \t\tID:         \"warp\",\n",
+    "case_id": "E03"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "stars": 43582,
+    "fix_pr_number": 6557,
+    "fix_commit_sha": "8b419d833df0e25935667c2b510178137d3b18ad",
+    "fix_base_sha": "a12801c13b0a72efd2058be6d97763921b1236e2",
+    "fix_subject": "Routing: Fix `process` for macOS IPv4-mapped sockets (#6557)",
+    "fix_date": "2026-08-12T05:40:07Z",
+    "fix_prod_files": [
+      "common/net/find_process_darwin.go"
+    ],
+    "fix_prod_lines": 4,
+    "intro_sha": "987290ba480d3bb4cf57454decee3b338b1c8deb",
+    "intro_base": "d7fa2076c3e5401173bf9b58f7b07f9aa5174443",
+    "intro_subject": "Routing: `process` supports macOS as well (#6447)",
+    "intro_date": "2026-07-08T11:03:24Z",
+    "intro_prod_files": [
+      "common/net/find_process_darwin.go",
+      "common/net/find_process_others.go"
+    ],
+    "intro_prod_lines": 350,
+    "pkgs": [
+      "./common/net"
+    ],
+    "test_cmd": "go test ./common/net",
+    "intro_baseline_tests": 19,
+    "intro_baseline_ms": 664,
+    "fix_on_intro_diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..2ababaa3 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -198,7 +198,9 @@ func darwinSocketInfoMatchLevel(info []byte, network string, srcAddr netip.Addr,\n \n \tvflag := info[darwinInSockInfoVFlagOff]\n \tif srcAddr.Is4() {\n-\t\tif family != unix.AF_INET || vflag&darwinInSockInfoIPv4 == 0 {\n+\t\t// Dual-stack sockets expose IPv4-mapped connections as AF_INET6\n+\t\t// while marking the endpoint as IPv4 in ini_vflag.\n+\t\tif (family != unix.AF_INET && family != unix.AF_INET6) || vflag&darwinInSockInfoIPv4 == 0 {\n \t\t\treturn darwinSocketNoMatch\n \t\t}\n \t} else {\n",
+    "case_id": "E04"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "stars": 41113,
+    "fix_pr_number": 5058,
+    "fix_commit_sha": "3dcee94324474bb1b6f90dc2a390497ac52ba640",
+    "fix_base_sha": "f612530bb24938e4e4b9617548741bea79dab7cf",
+    "fix_subject": "Merge pull request #5058 from Dev-next-gen/fix/log-unpaired-keyvals",
+    "fix_date": "2026-12-17T09:03:20+01:00",
+    "fix_prod_files": [
+      "log/default.go"
+    ],
+    "fix_prod_lines": 4,
+    "intro_sha": "bca1a0113b896ad56199de06374590f18eaa7372",
+    "intro_base": "132fcd996f865deb04a8682e6cc98e5d98b8b880",
+    "intro_subject": "fix: address PR review feedback (Copilot + CodeRabbit)",
+    "intro_date": "2026-05-02T17:20:43+02:00",
+    "intro_prod_files": [
+      "log/default.go",
+      "middleware/basicauth/basicauth.go",
+      "middleware/csrf/csrf.go"
+    ],
+    "intro_prod_lines": 52,
+    "pkgs": [
+      "./log",
+      "./middleware/basicauth",
+      "./middleware/csrf"
+    ],
+    "test_cmd": "go test ./log ./middleware/basicauth ./middleware/csrf",
+    "intro_baseline_tests": 232,
+    "intro_baseline_ms": 2716,
+    "fix_on_intro_diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..37c3891b 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -6,6 +6,7 @@ import (\n \t\"log\"\n \t\"os\"\n \t\"reflect\"\n+\t\"slices\"\n \n \t\"github.com/gofiber/utils/v2\"\n \t\"github.com/valyala/bytebufferpool\"\n@@ -123,7 +124,8 @@ func (l *defaultLogger) privateLogw(lv Level, format string, keysAndValues []any\n \t// Write keys and values privateLog buffer\n \tif len(keysAndValues) > 0 {\n \t\tif (len(keysAndValues) & 1) == 1 {\n-\t\t\tkeysAndValues = append(keysAndValues, \"KEYVALS UNPAIRED\")\n+\t\t\t// Capped, so the caller's array is not written past its length.\n+\t\t\tkeysAndValues = append(slices.Clip(keysAndValues), \"KEYVALS UNPAIRED\")\n \t\t}\n \n \t\tfor i := 0; i < len(keysAndValues); i += 2 {\n",
+    "case_id": "E05"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "stars": 41113,
+    "fix_pr_number": 4902,
+    "fix_commit_sha": "d93bfa25a0c4109e43866b614de62f1783165d45",
+    "fix_base_sha": "a2af5fd935df95d097bf7578acd39915ad4d7df1",
+    "fix_subject": "Merge pull request #4902 from ninadsutrave/fix-group-name-unlock",
+    "fix_date": "2026-11-21T14:51:02+01:00",
+    "fix_prod_files": [
+      "group.go"
+    ],
+    "fix_prod_lines": 3,
+    "intro_sha": "c955d76f5d45a251fde2197deef59a6ec07e6aa1",
+    "intro_base": "4c12938309cfc10637fa949a27f149d5a4c50b27",
+    "intro_subject": ":bug: bug: fix middleware naming and returned values of group methods (#2477)",
+    "intro_date": "2023-06-05T13:00:51+02:00",
+    "intro_prod_files": [
+      "app.go",
+      "group.go",
+      "router.go"
+    ],
+    "intro_prod_lines": 70,
+    "pkgs": [
+      "."
+    ],
+    "test_cmd": "go test .",
+    "intro_baseline_tests": 373,
+    "intro_baseline_ms": 15102,
+    "fix_on_intro_diff": "diff --git a/group.go b/group.go\nindex 0e546a3f..95dff13a 100644\n--- a/group.go\n+++ b/group.go\n@@ -31,6 +31,8 @@ func (grp *Group) Name(name string) Router {\n \t}\n \n \tgrp.app.mutex.Lock()\n+\tdefer grp.app.mutex.Unlock()\n+\n \tif grp.parentGroup != nil {\n \t\tgrp.name = grp.parentGroup.name + name\n \t} else {\n@@ -40,7 +42,6 @@ func (grp *Group) Name(name string) Router {\n \tif err := grp.app.hooks.executeOnGroupNameHooks(*grp); err != nil {\n \t\tpanic(err)\n \t}\n-\tgrp.app.mutex.Unlock()\n \n \treturn grp\n }\n",
+    "case_id": "E06"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "stars": 35426,
+    "fix_pr_number": 4067,
+    "fix_commit_sha": "df181e566bda578db905b26aeac2d43dd87a5061",
+    "fix_base_sha": "b121f7beb5ad0c561f1f36ec58666d6e7a8a3a28",
+    "fix_subject": "fix(repos): support SHA-256 object IDs in get_file_contents (#4067)",
+    "fix_date": "2026-12-20T13:49:52Z",
+    "fix_prod_files": [
+      "pkg/github/repositories_helper.go"
+    ],
+    "fix_prod_lines": 34,
+    "intro_sha": "f8d38356e97a499c7ad9769f8e6b6fc1534b8f3f",
+    "intro_base": "8aeb670b0ba0e63074902616641f981b1538a749",
+    "intro_subject": "refactor(repos): simplify symlink read disclosure",
+    "intro_date": "2026-08-19T13:06:59+02:00",
+    "intro_prod_files": [
+      "pkg/github/repositories.go",
+      "pkg/github/repositories_helper.go"
+    ],
+    "intro_prod_lines": 276,
+    "pkgs": [
+      "./pkg/github"
+    ],
+    "test_cmd": "go test ./pkg/github",
+    "intro_baseline_tests": 2063,
+    "intro_baseline_ms": 1401,
+    "fix_on_intro_diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..c56ad90 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -3,9 +3,11 @@ package github\n import (\n \t\"context\"\n \t\"crypto/sha1\" //nolint:gosec // Git object IDs use SHA-1 by definition.\n+\t\"crypto/sha256\"\n \t\"encoding/hex\"\n \t\"encoding/json\"\n \t\"fmt\"\n+\t\"hash\"\n \t\"net/http\"\n \t\"net/url\"\n \tpathpkg \"path\"\n@@ -174,7 +176,7 @@ func inspectRepositoryFile(ctx context.Context, client *github.Client, owner, re\n \t\tif !looksLikeSHA(file.GetSHA()) {\n \t\t\treturn nil, nil, fmt.Errorf(\"contents API returned malformed Git blob SHA %q\", file.GetSHA())\n \t\t}\n-\t\tif strings.EqualFold(gitBlobSHA(content), file.GetSHA()) {\n+\t\tif gitBlobSHAMatches(content, file.GetSHA()) {\n \t\t\treturn &repositoryFileRead{Content: content, ContentAvailable: true}, nil, nil\n \t\t}\n \t\ttarget, resp, err := getVerifiedBlob(ctx, client, owner, repo, file.GetSHA())\n@@ -225,10 +227,24 @@ func repositoryContentBytes(file *github.RepositoryContent) ([]byte, bool, error\n }\n \n func gitBlobSHA(content []byte) string {\n-\thash := sha1.New() //nolint:gosec // Git object IDs use SHA-1 by definition.\n-\t_, _ = fmt.Fprintf(hash, \"blob %d\\x00\", len(content))\n-\t_, _ = hash.Write(content)\n-\treturn hex.EncodeToString(hash.Sum(nil))\n+\treturn hashGitBlob(sha1.New(), content) //nolint:gosec // Git object IDs use SHA-1 by definition.\n+}\n+\n+// gitBlobSHAMatches reports whether content hashes to sha as a Git blob. The\n+// hash function follows the length of sha: 64 characters means a SHA-256\n+// repository, otherwise SHA-1.\n+func gitBlobSHAMatches(content []byte, sha string) bool {\n+\th := sha1.New() //nolint:gosec // Git object IDs use SHA-1 by definition.\n+\tif len(sha) == sha256.Size*2 {\n+\t\th = sha256.New()\n+\t}\n+\treturn strings.EqualFold(hashGitBlob(h, content), sha)\n+}\n+\n+func hashGitBlob(h hash.Hash, content []byte) string {\n+\t_, _ = fmt.Fprintf(h, \"blob %d\\x00\", len(content))\n+\t_, _ = h.Write(content)\n+\treturn hex.EncodeToString(h.Sum(nil))\n }\n \n func getVerifiedBlob(ctx context.Context, client *github.Client, owner, repo, sha string) ([]byte, *github.Response, error) {\n@@ -242,7 +258,7 @@ func getVerifiedBlob(ctx context.Context, client *github.Client, owner, repo, sh\n \tif err != nil {\n \t\treturn nil, resp, err\n \t}\n-\tif !strings.EqualFold(gitBlobSHA(content), sha) {\n+\tif !gitBlobSHAMatches(content, sha) {\n \t\treturn nil, nil, fmt.Errorf(\"blob returned by the Git Blobs API does not match SHA %q\", sha)\n \t}\n \treturn content, nil, nil\n@@ -419,9 +435,9 @@ func filterPaths(entries []*github.TreeEntry, path string, maxResults int) []str\n }\n \n // looksLikeSHA returns true if the string appears to be a Git commit SHA.\n-// A SHA is a 40-character hexadecimal string.\n+// A SHA is a 40-character (SHA-1) or 64-character (SHA-256) hexadecimal string.\n func looksLikeSHA(s string) bool {\n-\tif len(s) != 40 {\n+\tif len(s) != 40 && len(s) != 64 {\n \t\treturn false\n \t}\n \tfor _, c := range s {\n@@ -440,7 +456,7 @@ func looksLikeSHA(s string) bool {\n //  1. If a specific commit `sha` is provided, it takes precedence and is used directly,\n //     and all reference resolution is skipped.\n //\n-//     1a. If `sha` is empty but `ref` looks like a commit SHA (40 hexadecimal characters),\n+//     1a. If `sha` is empty but `ref` looks like a commit SHA (40 or 64 hexadecimal characters),\n //     it is returned as-is without any API calls or reference resolution.\n //\n //  2. If no `sha` is provided and `ref` does not look like a SHA, the function resolves\n",
+    "case_id": "E07"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "stars": 35426,
+    "fix_pr_number": 3195,
+    "fix_commit_sha": "7b6646c373660e9554a3e2799a44b79e88b9ea9e",
+    "fix_base_sha": "c2a9364cbeb56d8f3c8976fd24faba7e37752312",
+    "fix_subject": "fix(issues): report silently dropped labels (#3195)",
+    "fix_date": "2026-09-01T15:15:10+02:00",
+    "fix_prod_files": [
+      "pkg/github/issues.go"
+    ],
+    "fix_prod_lines": 56,
+    "intro_sha": "6641c96d1130039b1122c4e15bb303f0b6dd2f87",
+    "intro_base": "85044de27e2e4592df94d3a91dd475c3d71295a5",
+    "intro_subject": "Fold atomic creation into issue tools",
+    "intro_date": "2026-08-25T13:48:54+02:00",
+    "intro_prod_files": [
+      "pkg/github/issues.go"
+    ],
+    "intro_prod_lines": 231,
+    "pkgs": [
+      "./pkg/github"
+    ],
+    "test_cmd": "go test ./pkg/github",
+    "intro_baseline_tests": 2276,
+    "intro_baseline_ms": 1901,
+    "fix_on_intro_diff": "diff --git a/pkg/github/issues.go b/pkg/github/issues.go\nindex dcb01fd..2301c98 100644\n--- a/pkg/github/issues.go\n+++ b/pkg/github/issues.go\n@@ -2933,6 +2933,50 @@ func resolveIssueTypeID(ctx context.Context, client *github.Client, owner, repo,\n \treturn \"\", resp, fmt.Errorf(\"issue type %q was not found in %s/%s\", issueTypeName, owner, repo)\n }\n \n+func unappliedIssueLabelsError(requested []string, issue *github.Issue) error {\n+\tapplied := make([]string, 0, len(issue.Labels))\n+\tfor _, label := range issue.Labels {\n+\t\tif label != nil {\n+\t\t\tapplied = append(applied, label.GetName())\n+\t\t}\n+\t}\n+\n+\tmissing := issueLabelDifference(requested, applied)\n+\tunexpected := issueLabelDifference(applied, requested)\n+\tif len(missing) == 0 && len(unexpected) == 0 {\n+\t\treturn nil\n+\t}\n+\n+\treturn fmt.Errorf(\n+\t\t\"requested=%q, applied=%q, missing=%q, unexpected=%q, issue_url=%q; the caller may lack AddLabelsToLabelable permission\",\n+\t\trequested,\n+\t\tapplied,\n+\t\tmissing,\n+\t\tunexpected,\n+\t\tissue.GetHTMLURL(),\n+\t)\n+}\n+\n+func issueLabelDifference(labels, other []string) []string {\n+\tvar difference []string\n+\tfor _, label := range labels {\n+\t\tif containsIssueLabel(other, label) || containsIssueLabel(difference, label) {\n+\t\t\tcontinue\n+\t\t}\n+\t\tdifference = append(difference, label)\n+\t}\n+\treturn difference\n+}\n+\n+func containsIssueLabel(labels []string, target string) bool {\n+\tfor _, label := range labels {\n+\t\tif strings.EqualFold(label, target) {\n+\t\t\treturn true\n+\t\t}\n+\t}\n+\treturn false\n+}\n+\n func CreateIssue(ctx context.Context, client *github.Client, owner string, repo string, title string, body string, assignees []string, labels []string, milestoneNum int, issueType string, issueFieldValues []*github.IssueRequestFieldValue) (*mcp.CallToolResult, error) {\n \tif title == \"\" {\n \t\treturn utils.NewToolResultError(\"missing required parameter: title\"), nil\n@@ -2973,6 +3017,12 @@ func CreateIssue(ctx context.Context, client *github.Client, owner string, repo\n \t\treturn ghErrors.NewGitHubAPIStatusErrorResponse(ctx, \"failed to create issue\", resp, body), nil\n \t}\n \n+\tif len(labels) > 0 {\n+\t\tif err := unappliedIssueLabelsError(labels, issue); err != nil {\n+\t\t\treturn ghErrors.NewGitHubAPIErrorResponse(ctx, \"issue created but requested labels were not fully applied\", resp, err), nil\n+\t\t}\n+\t}\n+\n \t// Return minimal response with just essential information\n \tminimalResponse := MinimalResponse{\n \t\tID:  fmt.Sprintf(\"%d\", issue.GetID()),\n@@ -3198,6 +3248,12 @@ func UpdateIssue(ctx context.Context, client *github.Client, gqlClient *githubv4\n \t\t}\n \t}\n \n+\tif updateOptions.LabelsProvided {\n+\t\tif err := unappliedIssueLabelsError(labels, updatedIssue); err != nil {\n+\t\t\treturn ghErrors.NewGitHubAPIErrorResponse(ctx, \"issue updated but requested labels were not fully applied\", resp, err), nil\n+\t\t}\n+\t}\n+\n \t// Return minimal response with just essential information\n \tminimalResponse := MinimalResponse{\n \t\tID:  fmt.Sprintf(\"%d\", updatedIssue.GetID()),\n",
+    "case_id": "E08"
+  },
+  {
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "fix_pr_number": 3290,
+    "fix_commit_sha": "3a88a58d7127a7404f92e29fad767b92e44ccedf",
+    "fix_base_sha": "f8cbfc0619b318d15e60e1c468e016c0ec812a47",
+    "fix_subject": "fix(middleware): reject negative context timeouts (#3290)",
+    "fix_date": "2026-12-20T17:41:54+01:00",
+    "fix_prod_files": [
+      "middleware/context_timeout.go"
+    ],
+    "fix_prod_lines": 4,
+    "intro_sha": "82a964c657e26b68998393d3e7291f1a474447f8",
+    "intro_base": "08093a4a1dbdcc90c2f6659ef02300d6eccef7f1",
+    "intro_subject": "Add context timeout middleware (#2380)",
+    "intro_date": "2023-02-01T22:38:20+02:00",
+    "intro_prod_files": [
+      "middleware/context_timeout.go"
+    ],
+    "intro_prod_lines": 72,
+    "pkgs": [
+      "./middleware"
+    ],
+    "test_cmd": "go test ./middleware",
+    "intro_baseline_tests": 401,
+    "intro_baseline_ms": 876,
+    "fix_on_intro_diff": "diff --git a/middleware/context_timeout.go b/middleware/context_timeout.go\nindex be260e1..b2f67c4 100644\n--- a/middleware/context_timeout.go\n+++ b/middleware/context_timeout.go\n@@ -37,8 +37,8 @@ func ContextTimeoutWithConfig(config ContextTimeoutConfig) echo.MiddlewareFunc {\n \n // ToMiddleware converts Config to middleware.\n func (config ContextTimeoutConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n-\tif config.Timeout == 0 {\n-\t\treturn nil, errors.New(\"timeout must be set\")\n+\tif config.Timeout <= 0 {\n+\t\treturn nil, errors.New(\"timeout must be positive\")\n \t}\n \tif config.Skipper == nil {\n \t\tconfig.Skipper = DefaultSkipper\n",
+    "case_id": "E09"
+  },
+  {
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "fix_pr_number": 3250,
+    "fix_commit_sha": "a62ccfc5d1f9fcc7b78dbc6eb064aaafcf9cf904",
+    "fix_base_sha": "fd4ba9715b983210882d4aad15d39e208d84f26f",
+    "fix_subject": "fix(server): clone TLSConfig in StartTLS instead of mutating caller config (#3250)",
+    "fix_date": "2026-12-11T16:45:33-08:00",
+    "fix_prod_files": [
+      "server.go"
+    ],
+    "fix_prod_lines": 12,
+    "intro_sha": "675712da34c15a72b87cd67a2e7f24510742fc76",
+    "intro_base": "7d228b2efe0fd06f82d75d2dde241a1feed7e2a1",
+    "intro_subject": "Add StartConfig.Listener so server with custom Listener is easier to create.",
+    "intro_date": "2026-03-19T13:32:07+02:00",
+    "intro_prod_files": [
+      "server.go"
+    ],
+    "intro_prod_lines": 36,
+    "pkgs": [
+      "."
+    ],
+    "test_cmd": "go test .",
+    "intro_baseline_tests": 1459,
+    "intro_baseline_ms": 1478,
+    "fix_on_intro_diff": "diff --git a/server.go b/server.go\nindex ed563c5..47e64f4 100644\n--- a/server.go\n+++ b/server.go\n@@ -34,10 +34,14 @@ type StartConfig struct {\n \t// CertFilesystem is filesystem is used to read `certFile` and `keyFile` when StartTLS method is called.\n \tCertFilesystem fs.FS\n \n-\t// TLSConfig is used to configure TLS. If Listener is set, TLSConfig is not used to create the listener.\n+\t// TLSConfig is used to configure TLS when StartConfig creates the listener.\n+\t// If Listener is set, TLSConfig is not used to create or configure the listener,\n+\t// and StartTLS clones a non-nil TLSConfig without mutating the caller's config.\n \tTLSConfig *tls.Config\n \n \t// Listener is used to start server with the custom listener.\n+\t// Echo serves Listener as provided without wrapping it in TLS; when used with\n+\t// StartTLS, a caller-supplied TLS listener must already carry its own certificates.\n \tListener net.Listener\n \t// ListenerNetwork is used configure on which Network listener will use.\n \t// If Listener is set, ListenerNetwork is not used.\n@@ -67,6 +71,8 @@ func (sc StartConfig) Start(ctx stdContext.Context, h http.Handler) error {\n // StartTLS starts given Handler with HTTPS server.\n // If `certFile` or `keyFile` is `string` the values are treated as file paths.\n // If `certFile` or `keyFile` is `[]byte` the values are treated as the certificate or key as-is.\n+// If `Listener` is set, StartTLS does not wrap or reconfigure it and does not mutate `TLSConfig`;\n+// a caller-supplied TLS listener must already carry its own certificates.\n func (sc StartConfig) StartTLS(ctx stdContext.Context, h http.Handler, certFile, keyFile any) error {\n \tcertFs := sc.CertFilesystem\n \tif certFs == nil {\n@@ -90,6 +96,10 @@ func (sc StartConfig) StartTLS(ctx stdContext.Context, h http.Handler, certFile,\n \t\t\tNextProtos: []string{\"h2\"},\n \t\t\t//NextProtos: []string{\"http/1.1\"}, // Disallow \"h2\", allow http\n \t\t}\n+\t} else {\n+\t\t// Clone performs a shallow copy of slice fields (e.g. Certificates), so replace\n+\t\t// Certificates with a fresh slice below rather than appending/mutating in place.\n+\t\tsc.TLSConfig = sc.TLSConfig.Clone()\n \t}\n \tsc.TLSConfig.Certificates = []tls.Certificate{cer}\n \treturn sc.start(ctx, h)\n",
+    "case_id": "E10"
+  },
+  {
+    "repo": "labstack/echo",
+    "stars": 32925,
+    "fix_pr_number": 3213,
+    "fix_commit_sha": "2ee4e03e0300adceebb3302b3d812aba498c4164",
+    "fix_base_sha": "f2be48fdd57441357086ee287dabf453d9b3214d",
+    "fix_subject": "fix(bind): match request media type case-insensitively in BindBody (#3213)",
+    "fix_date": "2026-12-10T15:46:19-08:00",
+    "fix_prod_files": [
+      "bind.go"
+    ],
+    "fix_prod_lines": 2,
+    "intro_sha": "fbd734fa3a869dcef11689271313c80d08846b41",
+    "intro_base": "f275a6b1109ee90f288b51a5e2a6fcc617491255",
+    "intro_subject": "fix(bind): reject unsupported map value types (#3235) (#3238)",
+    "intro_date": "2026-11-20T07:20:13-08:00",
+    "intro_prod_files": [
+      "bind.go"
+    ],
+    "intro_prod_lines": 63,
+    "pkgs": [
+      "."
+    ],
+    "test_cmd": "go test .",
+    "intro_baseline_tests": 2772,
+    "intro_baseline_ms": 1817,
+    "fix_on_intro_diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..a2ff770 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -113,7 +113,7 @@ func BindBody(c *Context, target any) (err error) {\n \n func bindBodyMediaType(req *http.Request) string {\n \tbase, _, _ := strings.Cut(req.Header.Get(HeaderContentType), \";\")\n-\treturn strings.TrimSpace(base)\n+\treturn strings.ToLower(strings.TrimSpace(base))\n }\n \n func wrapBindBodyError(err error) error {\n",
+    "case_id": "E11"
+  },
+  {
+    "repo": "d2lang/d2",
+    "stars": 26262,
+    "fix_pr_number": 3486,
+    "fix_commit_sha": "5430f8d4d3201d8d6e0f4716713fdf6c32e04636",
+    "fix_base_sha": "bb92d826055f38d77469549eb1d5af8f50a30f99",
+    "fix_subject": "Merge pull request #3486 from d2lang/fix/orthogonal-label-distance",
+    "fix_date": "2026-12-17T19:46:02-08:00",
+    "fix_prod_files": [
+      "lib/geo/route.go"
+    ],
+    "fix_prod_lines": 18,
+    "intro_sha": "52bb94d331057a8e277b296babc236aba73a85ca",
+    "intro_base": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+    "intro_subject": "Reuse trial positions and curved endpoints in grid placement",
+    "intro_date": "2026-12-17T12:30:43-08:00",
+    "intro_prod_files": [
+      "internal/d2layouts/d2grid/caption.go",
+      "internal/d2layouts/d2grid/parallel_labels.go",
+      "lib/geo/route.go",
+      "lib/label/label.go"
+    ],
+    "intro_prod_lines": 112,
+    "pkgs": [
+      "./internal/d2layouts/d2grid",
+      "./lib/geo",
+      "./lib/label"
+    ],
+    "test_cmd": "go test ./internal/d2layouts/d2grid ./lib/geo ./lib/label",
+    "intro_baseline_tests": 794,
+    "intro_baseline_ms": 11592,
+    "fix_on_intro_diff": "diff --git a/lib/geo/route.go b/lib/geo/route.go\nindex 0bcf3ad8f..8b8d3c35e 100644\n--- a/lib/geo/route.go\n+++ b/lib/geo/route.go\n@@ -34,9 +34,21 @@ func (route Route) pointAtDistance(distance float64) (Point, int) {\n \t\tlength = EuclideanDistance(curr.X, curr.Y, next.X, next.Y)\n \n \t\tif remaining <= length {\n-\t\t\tt := remaining / length\n-\t\t\t// point t% of the way between curr and next\n-\t\t\treturn *curr.Interpolate(next, t), i\n+\t\t\t// On an orthogonal segment the distance is already the\n+\t\t\t// coordinate offset. A round trip through a fraction can\n+\t\t\t// make a label at exactly its required gap look too close.\n+\t\t\t// Keep extrapolation on the original interpolation path.\n+\t\t\tswitch {\n+\t\t\tcase remaining == length:\n+\t\t\t\treturn *next, i\n+\t\t\tcase remaining >= 0 && curr.X == next.X:\n+\t\t\t\tdy := math.Copysign(remaining, next.Y-curr.Y)\n+\t\t\t\treturn Point{X: curr.X, Y: curr.Y + dy}, i\n+\t\t\tcase remaining >= 0 && curr.Y == next.Y:\n+\t\t\t\tdx := math.Copysign(remaining, next.X-curr.X)\n+\t\t\t\treturn Point{X: curr.X + dx, Y: curr.Y}, i\n+\t\t\t}\n+\t\t\treturn *curr.Interpolate(next, remaining/length), i\n \t\t}\n \t\tremaining -= length\n \t}\n",
+    "case_id": "E12"
+  }
+]

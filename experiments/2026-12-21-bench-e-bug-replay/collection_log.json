@@ -1,0 +1,606 @@
+[
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "1f0c86cb",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=18,ms=1185)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "ca19bd2f",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=404,ms=3840)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "bfcb6111",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=659,ms=21881)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "f081c01f",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=203,ms=4128)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "b76fde2f",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=150,ms=1039)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "87e6e14c",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=739,ms=20337)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "c22158c1",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=75,ms=2394)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "ce5d232b",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=0,ms=333)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "be8ffd62",
+    "pr": 0,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "ffbcdba9",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=0,ms=6)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "ae07063f",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=25,ms=1050)"
+  },
+  {
+    "repo": "gohugoio/hugo",
+    "fix_sha": "95e5e9f4",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=659,ms=23230)"
+  },
+  {
+    "repo": "traefik/traefik",
+    "fix_sha": "3872ea8d",
+    "pr": 0,
+    "ok": true
+  },
+  {
+    "repo": "traefik/traefik",
+    "fix_sha": "fc65ec88",
+    "pr": 0,
+    "ok": false,
+    "reason": "fixed_fails_existing(rc=1)"
+  },
+  {
+    "repo": "traefik/traefik",
+    "fix_sha": "1ee0c8b4",
+    "pr": 0,
+    "ok": true
+  },
+  {
+    "repo": "cli/cli",
+    "fix_sha": "acee7105",
+    "pr": 15065,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "cli/cli",
+    "fix_sha": "2c87c82f",
+    "pr": 13900,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "cli/cli",
+    "fix_sha": "74e77914",
+    "pr": 13313,
+    "ok": false,
+    "reason": "err:Command '['git', 'diff', '--name-status', '7d6fba0d7d6088c67e1ff6861ea30b4d62eab"
+  },
+  {
+    "repo": "cli/cli",
+    "fix_sha": "cd68c69d",
+    "pr": 13681,
+    "ok": true
+  },
+  {
+    "repo": "cli/cli",
+    "fix_sha": "50d6008f",
+    "pr": 13327,
+    "ok": false,
+    "reason": "fixed_fails_existing(rc=1)"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "fix_sha": "061c2df2",
+    "pr": 7193,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=0,ms=169)"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "fix_sha": "8ee131cb",
+    "pr": 6545,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=0,ms=168)"
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "fix_sha": "8b419d83",
+    "pr": 6557,
+    "ok": true
+  },
+  {
+    "repo": "XTLS/Xray-core",
+    "fix_sha": "ef77a420",
+    "pr": 5934,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=6,ms=1604)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "9e6a84fd",
+    "pr": 5077,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=4248,ms=33629)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "c7222641",
+    "pr": 5074,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=1589,ms=30449)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "3ad8e69e",
+    "pr": 5048,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=2312,ms=32096)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "3dcee943",
+    "pr": 5058,
+    "ok": true
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "694bb762",
+    "pr": 5037,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=2400,ms=31481)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "478b207a",
+    "pr": 5023,
+    "ok": false,
+    "reason": "err:Command '['go', 'test', '-json', '-count=1', './client']' timed out after 40 sec"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "ae2b2dbd",
+    "pr": 5011,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "6c1ec755",
+    "pr": 4993,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=925,ms=33115)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "5c2930d9",
+    "pr": 4995,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "790ce071",
+    "pr": 4946,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=1396,ms=30455)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "69755e02",
+    "pr": 4940,
+    "ok": false,
+    "reason": "fixed_fails_existing(rc=1)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "d93bfa25",
+    "pr": 4902,
+    "ok": true
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "a4c765fc",
+    "pr": 4860,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "99f4873c",
+    "pr": 4876,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=1357,ms=30339)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "34bae255",
+    "pr": 4856,
+    "ok": false,
+    "reason": "err:Command '['go', 'test', '-json', '-count=1', '.', './internal/headerlist']' time"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "c4723425",
+    "pr": 4840,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=2458,ms=33361)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "e4be5cf8",
+    "pr": 4811,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=1404,ms=30409)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "41164986",
+    "pr": 4778,
+    "ok": false,
+    "reason": "intro_base(rc=0,pass=2394,ms=33292)"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "40be9a58",
+    "pr": 4771,
+    "ok": false,
+    "reason": "err:Command '['go', 'test', '-json', '-count=1', './client']' timed out after 40 sec"
+  },
+  {
+    "repo": "gofiber/fiber",
+    "fix_sha": "410497fd",
+    "pr": 4728,
+    "ok": false,
+    "reason": "err:Command '['git', 'diff', '--no-color', 'a4879b721bb9785c3dc68ad077d0a59b854ea288"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "df181e56",
+    "pr": 4067,
+    "ok": true
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "9e9a6e12",
+    "pr": 3860,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "99d6d650",
+    "pr": 3665,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "f2a07cd1",
+    "pr": 3468,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "7b6646c3",
+    "pr": 3195,
+    "ok": true
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "5a3c558b",
+    "pr": 3131,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "fcdd6640",
+    "pr": 0,
+    "ok": false,
+    "reason": "fixed_fails_existing(rc=1)"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "24dc8b08",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "e95b7fda",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "51ea58e7",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "3bad3bc6",
+    "pr": 3112,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "1e7b3f9b",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=1352,ms=3514)"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "9cfe97e2",
+    "pr": 0,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=1352,ms=2332)"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "46651854",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "91de9a0b",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "30000614",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "d8a1627b",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "a4f801e3",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "bb19060e",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "0ea1f775",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "0c825b42",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "accc2e09",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "870f3c71",
+    "pr": 2763,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "b879ca26",
+    "pr": 2694,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "e0fba89e",
+    "pr": 2612,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "b2db21cb",
+    "pr": 0,
+    "ok": false,
+    "reason": "fixed_fails_existing(rc=1)"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "33849e98",
+    "pr": 2600,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "2bd162ac",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "github/github-mcp-server",
+    "fix_sha": "92667523",
+    "pr": 0,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'f5e26a85407cd7995606086bd3ae641261756662^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "3973c3c0",
+    "pr": 3277,
+    "ok": false,
+    "reason": "intro_base(rc=1,pass=1063,ms=2731)"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "fa5140d9",
+    "pr": 3288,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "cfbbe537",
+    "pr": 3289,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "3a88a58d",
+    "pr": 3290,
+    "ok": true
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "f8cbfc06",
+    "pr": 3228,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "e15191c0",
+    "pr": 3281,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "65b905ae",
+    "pr": 3275,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "8a88b5eb",
+    "pr": 3283,
+    "ok": false,
+    "reason": "fix_apply_conflict"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "18e08857",
+    "pr": 3276,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "a62ccfc5",
+    "pr": 3250,
+    "ok": true
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "771c9c50",
+    "pr": 3210,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', 'da85d23d685ce31105f1a88682edaeb284223c53^1']' ret"
+  },
+  {
+    "repo": "labstack/echo",
+    "fix_sha": "2ee4e03e",
+    "pr": 3213,
+    "ok": true
+  },
+  {
+    "repo": "d2lang/d2",
+    "fix_sha": "5430f8d4",
+    "pr": 3486,
+    "ok": true
+  },
+  {
+    "repo": "d2lang/d2",
+    "fix_sha": "6a9537e7",
+    "pr": 3405,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', '7e3ae79797f67b427680269d260007fdbfe8a0f4^1']' ret"
+  },
+  {
+    "repo": "d2lang/d2",
+    "fix_sha": "00d5059c",
+    "pr": 3035,
+    "ok": false,
+    "reason": "err:Command '['git', 'rev-parse', '7e3ae79797f67b427680269d260007fdbfe8a0f4^1']' ret"
+  }
+]
