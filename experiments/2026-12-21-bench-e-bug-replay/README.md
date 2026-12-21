@@ -33,13 +33,18 @@
 | `E11` | `labstack/echo` | Match media type case-insensitively (`#3213`) | 3 | 1 | No | No | Missed missing `strings.ToLower` |
 | `E12` | `d2lang/d2` | Fix orthogonal label distance (`#3486`) | 1 | 1 (420s saved) | No | No | Both hit other files in the 4-file intro commit |
 
-## 3. Why Hit Rate Was Only 8.33% (Structural Root Cause)
+## 3. Why We Stop (Structural Root Cause & Audit Clarifications)
 
-1. **Mutation-guided `--prove` pins *existing* behavior; most real bugs are *missing* logic.**
-   Because every `--prove` test must **pass on the buggy PR as written**, the loop only breaks lines that already exist. Real production bugs in this sample were overwhelmingly missing guards (`E09` `Timeout <= 0`), missing cleanup (`E06` `defer Unlock()`), missing defensive copies (`E10` `TLSConfig.Clone()`), missing normalization (`E11` case-insensitive media type, `E04` IPv4-mapped IPv6), or missing error reporting (`E08`).
-2. **Even on the 1 hit (`E02`), the test asserts the *buggy* behavior.**
-   `TestRewriteTargetRequiresUseRegex` passed on buggy `intro_sha` and failed on the fix. It only prevents the bug if a human reviewer reads the generated test closely enough to reject the asserted specification; if auto-merged, it would cement the bug instead.
-3. **Budget dilution (`K = 4`)**: On multi-file or table-driven commits (`E03`, `E12`), sampling 4 mutations easily lands on adjacent untested rows (`Trae CN` instead of `universal`).
+Two critical clarifications from post-run independent audit strengthen the **STOP** decision beyond the raw `8.33% < 10%` threshold:
+
+1. **Sample attribution caveat (`git log -L` found last touch, not true intro, on 6/12 cases).**
+   In `E01`, `E05`, `E06`, `E10`, `E11`, and `E12`, the buggy logic already existed at `intro_base`; `git log -n 1 -L` located the most recent commit touching those lines rather than the commit that originally introduced the bug. Only ~6 of the 12 cases (`E02`, `E03`, `E04`, `E07`, `E08`, `E09`) were truly introduced by `intro_sha` (`1 / 6` on that subset).
+2. **What a "hit" actually means — the structural flaw is decisive, not the number.**
+   Because `--prove` requires every generated test to **pass on the current code as written**, every generated test treats the current PR code as the specification. A "hit" under this setup can only happen when the test **cements the buggy behavior** (`E02` did exactly this: `TestRewriteTargetRequiresUseRegex` codified the bug as expected behavior, which only helps if a human reviewer spots the wrong expectation and actually makes fixing the bug harder if auto-merged).
+   - Therefore, **`siever` is structurally incapable of catching bugs introduced in the PR under review** — it is a regression-locking tool for already-trusted behavior, not a PR bug catcher.
+   - This structural limitation, more than whether the hit rate is `1/12` (`8.33%`) or `1/6`, is the decisive reason to **STOP** and archive `siever` (no code changes, no further experiments).
+3. **Additional factor — missing-logic bugs & budget dilution.**
+   Most real production bugs in this sample were missing guards, missing `defer Unlock()`, missing `Clone()`, or missing normalization rather than faulty existing branches, and `K = 4` sampling easily hits adjacent rows/files (`E03`, `E12`).
 
 ## 4. Artifacts Archived
 
