@@ -1,0 +1,17 @@
+{
+  "pr_id": "P03_ai",
+  "repo": "traefik/traefik",
+  "number": 13575,
+  "group": "ai",
+  "prod_lines": 117,
+  "test_lines": 1283,
+  "test_to_prod_ratio": 10.965811965811966,
+  "new_test_count": 0,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 108,
+  "mutants_tested": 0,
+  "revert_compile_fail": false,
+  "duration_ms": 1189,
+  "new_tests": null,
+  "mutants": null
+}

@@ -1,0 +1,91 @@
+{
+  "pr_id": "P02_ai",
+  "repo": "traefik/traefik",
+  "number": 14046,
+  "group": "ai",
+  "prod_lines": 40,
+  "test_lines": 74,
+  "test_to_prod_ratio": 1.85,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 20,
+  "mutants_tested": 5,
+  "revert_compile_fail": false,
+  "duration_ms": 83465,
+  "new_tests": [
+    {
+      "name": "TestIsReadConnResetError",
+      "file": "pkg/tcp/proxy_test.go",
+      "pkg": "./pkg/tcp",
+      "lines": 53,
+      "subtests": 1,
+      "code": "func TestIsReadConnResetError(t *testing.T) {\n\ttestCases := []struct {\n\t\tdesc        string\n\t\tresetClient bool\n\t}{\n\t\t{\n\t\t\tdesc:        \"client resets the connection\",\n\t\t\tresetClient: true,\n\t\t},\n\t\t{\n\t\t\tdesc:        \"backend resets the connection\",\n\t\t\tresetClient: false,\n\t\t},\n\t}\n\n\tfor _, test := range testCases {\n\t\tt.Run(test.desc, func(t *testing.T) {\n\t\t\tt.Parallel()\n\n\t\t\tclient, clientConn := tcpConnPair(t)\n\t\t\tbackendConn, backend := tcpConnPair(t)\n\n\t\t\t// Hides (*net.TCPConn).WriteTo, as the client connection is wrapped when handled by the TCP proxy.\n\t\t\twrappedClientConn := struct{ WriteCloser }{clientConn}\n\n\t\t\terrCh := make(chan error, 2)\n\t\t\tgo func() {\n\t\t\t\t_, err := io.Copy(backendConn, wrappedClientConn)\n\t\t\t\terrCh \u003c- err\n\t\t\t}()\n\t\t\tgo func() {\n\t\t\t\t_, err := io.Copy(wrappedClientConn, backendConn)\n\t\t\t\terrCh \u003c- err\n\t\t\t}()\n\n\t\t\tresetConn := backend\n\t\t\tif test.resetClient {\n\t\t\t\tresetConn = client\n\t\t\t}\n\n\t\t\t// Closing the connection with a zero linger timeout sends an RST packet.\n\t\t\trequire.NoError(t, resetConn.SetLinger(0))\n\t\t\trequire.NoError(t, resetConn.Close())\n\n\t\t\terr := \u003c-errCh\n\t\t\trequire.Error(t, err)\n\t\t\tassert.True(t, isReadConnResetError(err), err)\n\t\t})\n\t}\n\n\tassert.False(t, isReadConnResetError(nil))\n\tassert.False(t, isReadConnResetError(io.EOF))\n}",
+      "diff_lines_hit": 8,
+      "diff_lines_total": 20,
+      "zero_diff_hit": false,
+      "covered_mutants": 4,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "siever#4"
+      ],
+      "sole_killed_mutants": [
+        "siever#2",
+        "siever#4"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "pkg/tcp/proxy.go",
+      "line": 113,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "pkg/tcp/proxy.go",
+      "line": 122,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "pkg/tcp/proxy.go",
+      "line": 119,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestIsReadConnResetError"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "pkg/tcp/proxy_unix.go",
+      "line": 7,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestIsReadConnResetError"
+      ]
+    },
+    {
+      "id": "pkg/tcp/proxy.go:isReadConnResetError:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/tcp/proxy.go",
+      "line": 118,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

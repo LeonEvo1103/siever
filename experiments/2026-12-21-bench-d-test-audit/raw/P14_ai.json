@@ -1,0 +1,186 @@
+{
+  "pr_id": "P14_ai",
+  "repo": "d2lang/d2",
+  "number": 3507,
+  "group": "ai",
+  "prod_lines": 248,
+  "test_lines": 328,
+  "test_to_prod_ratio": 1.3225806451612903,
+  "new_test_count": 7,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 248,
+  "mutants_tested": 3,
+  "revert_compile_fail": true,
+  "duration_ms": 61689,
+  "new_tests": [
+    {
+      "name": "TestPositionedTooltipHasNoFocusBox",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 14,
+      "subtests": 0,
+      "code": "func TestPositionedTooltipHasNoFocusBox(t *testing.T) {\n\tt.Parallel()\n\n\tout, doc := renderTooltipSVG(t, \"x: {tooltip: \\\"shown\\\"; tooltip.near: top-center}\")\n\tif doc.Find(\"g.tooltip-trigger, g.focus-tooltip\").Length() != 0 {\n\t\tt.Fatal(\"a positioned tooltip must not get a focus box\")\n\t}\n\tif !strings.Contains(string(out), `class=\"positioned-tooltip\"`) {\n\t\tt.Fatal(\"positioned tooltip was not rendered\")\n\t}\n\tif strings.Contains(string(out), \"tooltip-trigger\") {\n\t\tt.Fatal(\"CSS for focus tooltips must only be added when they are used\")\n\t}\n}",
+      "diff_lines_hit": 12,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 1,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "ZERO_KILL",
+      "flags": [
+        "ZERO_KILL"
+      ]
+    },
+    {
+      "name": "TestTooltipFocusBoxOverflow",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 38,
+      "subtests": 1,
+      "code": "func TestTooltipFocusBoxOverflow(t *testing.T) {\n\tt.Parallel()\n\n\turl := \"https://example.org/workers/fc8a817c837a4deb8965c060a29bbe18e3c6a8d4604227d77ed5be5972424ae8\"\n\ttall := strings.Repeat(\"line\\\\n\", 60) + \"last\"\n\tfor _, tc := range []struct {\n\t\tname    string\n\t\tscript  string\n\t\ttooltip string\n\t}{\n\t\t{\"unbroken token\", \"cache.tooltip: \" + url, url},\n\t\t{\"taller than the diagram\", \"x.tooltip: \\\"\" + tall + \"\\\"\", strings.ReplaceAll(tall, \"\\\\n\", \"\\n\")},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\t_, doc := renderTooltipSVG(t, tc.script)\n\n\t\t\tviewBox, _ := doc.Find(\"svg.d2-svg\").First().Attr(\"viewBox\")\n\t\t\tvar vb [4]float64\n\t\t\tfor i, field := range strings.Fields(viewBox) {\n\t\t\t\tf, err := strconv.ParseFloat(field, 64)\n\t\t\t\tassert.Success(t, err)\n\t\t\t\tvb[i] = f\n\t\t\t}\n\t\t\trect := doc.Find(\"g.focus-tooltip rect\").First()\n\t\t\tx, y := floatAttr(t, rect, \"x\"), floatAttr(t, rect, \"y\")\n\t\t\tw, h := floatAttr(t, rect, \"width\"), floatAttr(t, rect, \"height\")\n\t\t\tif x \u003c vb[0] || x+w \u003e vb[0]+vb[2] || y \u003c vb[1] || y+h \u003e vb[1]+vb[3] {\n\t\t\t\tt.Fatalf(\"box %v,%v %vx%v is outside the viewport %v\", x, y, w, h, vb)\n\t\t\t}\n\t\t\t// The box may be shortened, but the full text stays available.\n\t\t\ttrigger := doc.Find(\"g.tooltip-trigger\")\n\t\t\tif label, _ := trigger.Attr(\"aria-label\"); label != tc.tooltip || trigger.Find(\"title\").Text() != tc.tooltip {\n\t\t\t\tt.Fatal(\"the label and title must keep the full tooltip\")\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 155,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 3,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#4"
+      ],
+      "sole_killed_mutants": [
+        "siever#4"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestTooltipFocusBoxPaintsAboveLaterIcons",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 43,
+      "subtests": 0,
+      "code": "func TestTooltipFocusBoxPaintsAboveLaterIcons(t *testing.T) {\n\tt.Parallel()\n\n\tpad := int64(8)\n\t_, doc := renderTooltipSVGWithPad(t, `layout: grid\ngrid-columns: 2\ngrid-gap: 10\na.tooltip: \"Registry issue in the region\"\nb.tooltip: Fetch\nc.tooltip: Fail\nd.tooltip: z`, \u0026pad)\n\n\t// In document order, every icon comes before the first focus box.\n\tall := doc.Find(\"g.appendix-icon, g.focus-tooltip\")\n\tfirstBox := -1\n\tlastIcon := -1\n\tall.Each(func(i int, s *goquery.Selection) {\n\t\tif s.Is(\"g.focus-tooltip\") \u0026\u0026 firstBox \u003c 0 {\n\t\t\tfirstBox = i\n\t\t}\n\t\tif s.Is(\"g.appendix-icon\") {\n\t\t\tlastIcon = i\n\t\t}\n\t})\n\tif doc.Find(\"g.focus-tooltip\").Length() != 4 || firstBox \u003c 0 || lastIcon \u003e firstBox {\n\t\tt.Fatalf(\"icons must be painted before the focus boxes (last icon %d, first box %d)\", lastIcon, firstBox)\n\t}\n\t// The triggers are transparent, so a later one does not hide an earlier box.\n\tif fill, _ := doc.Find(\"g.tooltip-trigger circle\").Last().Attr(\"fill\"); fill != \"transparent\" {\n\t\tt.Fatalf(\"trigger fill = %q\", fill)\n\t}\n\t// Every target, including the last one, must precede all the boxes.\n\tlayer := doc.Find(\"g.focus-tooltips\")\n\tif layer.Children().Length() != 5 || layer.Children().Last().Find(\"g.focus-tooltip\").Length() != 4 {\n\t\tt.Fatal(\"all tooltip boxes should be in the last layer\")\n\t}\n\tfor i := 1; i \u003c= 4; i++ {\n\t\trule := fmt.Sprintf(\".tooltip-trigger:nth-child(%d):focus-within~.tooltip-boxes\u003e.focus-tooltip:nth-child(%d){display:inline}\", i, i)\n\t\tif !strings.Contains(doc.Find(\"style\").Text(), rule) {\n\t\t\tt.Fatalf(\"missing CSS rule %s\", rule)\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 150,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 3,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#3"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestTooltipFocusBoxStaysInViewport",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 49,
+      "subtests": 1,
+      "code": "func TestTooltipFocusBoxStaysInViewport(t *testing.T) {\n\tt.Parallel()\n\n\twide := strings.Repeat(\"a long tooltip that is wider than the diagram \", 3)\n\ttall := strings.Repeat(\"line\\\\n\", 12) + \"line\"\n\tfor _, tc := range []struct {\n\t\tname    string\n\t\ttooltip string\n\t\tabove   bool\n\t}{\n\t\t{\"wide\", wide, false},\n\t\t{\"tall\", tall, true},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\t_, doc := renderTooltipSVG(t, \"a -\u003e b -\u003e c\\nc.tooltip: \\\"\"+tc.tooltip+\"\\\"\")\n\n\t\t\tviewBox, _ := doc.Find(\"svg.d2-svg\").First().Attr(\"viewBox\")\n\t\t\tvar vb [4]float64\n\t\t\tfor i, field := range strings.Fields(viewBox) {\n\t\t\t\tf, err := strconv.ParseFloat(field, 64)\n\t\t\t\tassert.Success(t, err)\n\t\t\t\tvb[i] = f\n\t\t\t}\n\t\t\trect := doc.Find(\"g.focus-tooltip rect\").First()\n\t\t\tx, y := floatAttr(t, rect, \"x\"), floatAttr(t, rect, \"y\")\n\t\t\tw, h := floatAttr(t, rect, \"width\"), floatAttr(t, rect, \"height\")\n\t\t\tif x \u003c vb[0] || x+w \u003e vb[0]+vb[2] {\n\t\t\t\tt.Fatalf(\"box x %v..%v is outside the viewport %v..%v\", x, x+w, vb[0], vb[0]+vb[2])\n\t\t\t}\n\t\t\tif y \u003c vb[1] || y+h \u003e vb[1]+vb[3] {\n\t\t\t\tt.Fatalf(\"box y %v..%v is outside the viewport %v..%v\", y, y+h, vb[1], vb[1]+vb[3])\n\t\t\t}\n\n\t\t\ticon := doc.Find(\"g.tooltip-trigger\").First()\n\t\t\ticonTop := floatAttr(t, icon.Find(\"circle\"), \"cy\") - float64(d2target.AppendixIconRadius)\n\t\t\ticonBottom := iconTop + 2*float64(d2target.AppendixIconRadius)\n\t\t\tif tc.above \u0026\u0026 y+h \u003e iconTop {\n\t\t\t\tt.Fatalf(\"box (bottom %v) should sit above the icon (top %v)\", y+h, iconTop)\n\t\t\t}\n\t\t\tif !tc.above \u0026\u0026 y \u003c iconBottom {\n\t\t\t\tt.Fatalf(\"box (top %v) should sit below the icon (bottom %v)\", y, iconBottom)\n\t\t\t}\n\t\t\tif tc.name == \"wide\" \u0026\u0026 doc.Find(\"g.focus-tooltip text\").Length() \u003c 2 {\n\t\t\t\tt.Fatal(\"a tooltip wider than the diagram should wrap\")\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 150,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 3,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "ZERO_KILL",
+      "flags": [
+        "ZERO_KILL"
+      ]
+    },
+    {
+      "name": "TestTooltipOpensOnFocus",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 58,
+      "subtests": 0,
+      "code": "func TestTooltipOpensOnFocus(t *testing.T) {\n\tt.Parallel()\n\n\tout, doc := renderTooltipSVG(t, `x: {tooltip: \"Line one \u0026 \\\"two\\\"\\nLine three\"}`)\n\tsvg := string(out)\n\n\ttriggers := doc.Find(\"g.tooltip-trigger\")\n\tif triggers.Length() != 1 {\n\t\tt.Fatalf(\"expected 1 tooltip trigger, got %d\", triggers.Length())\n\t}\n\ttrigger := triggers.First()\n\tfor name, want := range map[string]string{\n\t\t\"tabindex\":   \"0\",\n\t\t\"role\":       \"button\",\n\t\t\"aria-label\": \"Line one \u0026 \\\"two\\\"\\nLine three\",\n\t} {\n\t\tif got, _ := trigger.Attr(name); got != want {\n\t\t\tt.Fatalf(\"trigger %s = %q, want %q\", name, got, want)\n\t\t}\n\t}\n\t// The icon is unchanged, and hover still shows the full title on both.\n\tif !regexp.MustCompile(`\u003cg transform=\"translate\\(-?\\d+ -?\\d+\\)\" class=\"appendix-icon\"\u003e\u003ctitle\u003eLine one \u0026amp; \u0026#34;two\u0026#34;\u0026#xA;Line three\u003c/title\u003e\u003csvg`).MatchString(svg) ||\n\t\ttrigger.Find(\"title\").Text() != \"Line one \u0026 \\\"two\\\"\\nLine three\" {\n\t\tt.Fatal(\"tooltip icon or its hover title changed\")\n\t}\n\t// A tap elsewhere in the diagram moves focus to the root, closing the box.\n\tif !regexp.MustCompile(`^\u003c\\?xml[^\u003e]*\u003e\u003csvg [^\u003e]*tabindex=\"-1\"`).MatchString(svg) {\n\t\tt.Fatal(\"the root SVG must take focus on a tap\")\n\t}\n\n\tbox := doc.Find(\"g.tooltip-boxes \u003e g.focus-tooltip\")\n\tif box.Length() != 1 || box.AttrOr(\"display\", \"\") != \"none\" {\n\t\tt.Fatal(\"expected one tooltip hidden by default\")\n\t}\n\tif box.Parent().AttrOr(\"aria-hidden\", \"\") != \"true\" {\n\t\tt.Fatal(\"the box repeats the trigger's label and must be hidden from screen readers\")\n\t}\n\tvar lines []string\n\tbox.Find(\"text\").Each(func(_ int, s *goquery.Selection) { lines = append(lines, s.Text()) })\n\tif strings.Join(lines, \"|\") != \"Line one \u0026 \\\"two\\\"|Line three\" {\n\t\tt.Fatalf(\"unexpected tooltip lines %q\", lines)\n\t}\n\tif box.Find(\"rect\").Length() != 1 {\n\t\tt.Fatal(\"missing tooltip box background\")\n\t}\n\n\thash := regexp.MustCompile(`class=\"(d2-\\d+) d2-svg\"`).FindStringSubmatch(svg)\n\tif hash == nil {\n\t\tt.Fatal(\"missing diagram class\")\n\t}\n\tfor _, rule := range []string{\n\t\t\".\" + hash[1] + \" .tooltip-trigger:nth-child(1):focus-within~.tooltip-boxes\u003e.focus-tooltip:nth-child(1){display:inline}\",\n\t} {\n\t\tif !strings.Contains(svg, rule) {\n\t\t\tt.Fatalf(\"missing CSS rule %s\", rule)\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 139,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 3,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#3"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestTooltipStopsMeasuringAfterLastVisibleLine",
+      "file": "d2renderers/d2svg/tooltip_wrap_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 16,
+      "subtests": 0,
+      "code": "func TestTooltipStopsMeasuringAfterLastVisibleLine(t *testing.T) {\n\tt.Parallel()\n\tconst width = 32\n\tmeasured := 0\n\tmeasure := func(s string) int {\n\t\tmeasured += len(s)\n\t\treturn utf8.RuneCountInString(s)\n\t}\n\tgot := wrapTooltipLines(strings.Repeat(\"x\", 32768), width, 2, measure)\n\tif len(got) != 2 || got[0] != strings.Repeat(\"x\", width) || got[1] != strings.Repeat(\"x\", width-1)+\"…\" {\n\t\tt.Fatalf(\"unexpected visible lines: %q\", got)\n\t}\n\tif measured \u003e 1024 {\n\t\tt.Fatalf(\"measured %d bytes to display two %d-character lines\", measured, width)\n\t}\n}",
+      "diff_lines_hit": 34,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": null
+    },
+    {
+      "name": "TestTooltipWrapping",
+      "file": "d2renderers/d2svg/tooltip_wrap_test.go",
+      "pkg": "./d2renderers/d2svg",
+      "lines": 24,
+      "subtests": 0,
+      "code": "func TestTooltipWrapping(t *testing.T) {\n\tt.Parallel()\n\tfor _, tc := range []struct {\n\t\ttext          string\n\t\twidth, height int\n\t\twant          []string\n\t}{\n\t\t{\"short\", 5, 1, []string{\"short\"}},\n\t\t{\"one two three\", 6, 3, []string{\"one\", \"two\", \"three\"}},\n\t\t{\"abcdefghi\", 4, 3, []string{\"abcd\", \"efgh\", \"i\"}},\n\t\t{\"abcdefghi\", 4, 2, []string{\"abcd\", \"efg…\"}},\n\t\t{\"a\\n\\nb\", 2, 3, []string{\"a\", \"\", \"b\"}},\n\t\t{\"a\\n\\nb\", 2, 2, []string{\"a\", \"…\"}},\n\t\t{\"cafe\\u0301s\", 4, 2, []string{\"caf\", \"e\\u0301s\"}},\n\t\t{\"a👩‍💻b\", 2, 3, []string{\"a\", \"👩‍💻\", \"b\"}},\n\t\t{\"👩‍💻\", 1, 1, []string{\"👩‍💻\"}},\n\t\t{\"日本語\", 1, 2, []string{\"日\", \"…\"}},\n\t} {\n\t\tgot := wrapTooltipLines(tc.text, tc.width, tc.height, utf8.RuneCountInString)\n\t\tif !slices.Equal(got, tc.want) {\n\t\t\tt.Errorf(\"%q at %dx%d: got %q, want %q\", tc.text, tc.width, tc.height, got, tc.want)\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 44,
+      "diff_lines_total": 248,
+      "zero_diff_hit": false,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2498,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 2867,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestTooltipFocusBoxPaintsAboveLaterIcons",
+        "TestTooltipOpensOnFocus"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "d2renderers/d2svg/d2svg.go",
+      "line": 3184,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestTooltipFocusBoxOverflow"
+      ]
+    }
+  ]
+}

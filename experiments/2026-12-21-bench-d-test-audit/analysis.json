@@ -1,0 +1,618 @@
+{
+  "mechanical_summary": {
+    "ai": {
+      "prod_lines_median": 51,
+      "test_lines_median": 111,
+      "test_lines_mean": 208.4,
+      "test_lines_total": 3126,
+      "test_to_prod_ratio_median": 1.79,
+      "test_to_prod_ratio_mean": 2.81,
+      "total_new_tests": 31,
+      "prs_with_new_tests": 12,
+      "flagged_tests": 13,
+      "prs_with_flagged_test": 8,
+      "pass_on_revert": 5,
+      "zero_diff_hit": 2,
+      "zero_kill": 3,
+      "redundant": 6,
+      "sole_killer": 16
+    },
+    "human": {
+      "prod_lines_median": 41,
+      "test_lines_median": 94,
+      "test_lines_mean": 138.1,
+      "test_lines_total": 2071,
+      "test_to_prod_ratio_median": 2.26,
+      "test_to_prod_ratio_mean": 2.5,
+      "total_new_tests": 26,
+      "prs_with_new_tests": 9,
+      "flagged_tests": 9,
+      "prs_with_flagged_test": 5,
+      "pass_on_revert": 5,
+      "zero_diff_hit": 2,
+      "zero_kill": 1,
+      "redundant": 5,
+      "sole_killer": 14
+    }
+  },
+  "blind_audit": {
+    "counts": {
+      "ai": {
+        "USEFUL_CORE": 11,
+        "OVER_DEFENSIVE_OFF_PATH": 2
+      },
+      "human": {
+        "USEFUL_CORE": 7,
+        "OVER_DEFENSIVE_OFF_PATH": 2
+      },
+      "total": {
+        "USEFUL_CORE": 18,
+        "OVER_DEFENSIVE_OFF_PATH": 4
+      }
+    },
+    "prs_with_confirmed_water": {
+      "ai": [
+        "P13_ai",
+        "P15_ai"
+      ],
+      "human": [
+        "P12_human"
+      ]
+    },
+    "overall_precision": 0.1818
+  },
+  "items": [
+    {
+      "pr_id": "P14_ai",
+      "group": "ai",
+      "repo": "d2lang/d2",
+      "number": 3507,
+      "test_name": "TestPositionedTooltipHasNoFocusBox",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "lines": 14,
+      "flags": [
+        "ZERO_KILL"
+      ],
+      "diff_lines_hit": 12,
+      "diff_lines_total": 248,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "kill_classification": "ZERO_KILL",
+      "covered_mutants": 1,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D01",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u9a8c\u8bc1\u5df2\u5b9a\u4f4d\u7684\u63d0\u793a\u6846\u4ecd\u6b63\u5e38\u6e32\u67d3\uff0c\u540c\u65f6\u4e0d\u4f1a\u91cd\u590d\u751f\u6210\u7126\u70b9\u89e6\u53d1\u5668\u3001\u6d6e\u5c42\u53ca\u76f8\u5173 CSS\u3002\u76f4\u63a5\u4fdd\u62a4\u65b0\u589e\u529f\u80fd\u7684\u9002\u7528\u8fb9\u754c\u3002"
+    },
+    {
+      "pr_id": "P09_ai",
+      "group": "ai",
+      "repo": "github/github-mcp-server",
+      "number": 3355,
+      "test_name": "TestGetPendingPullRequestReviewForViewerPaginates",
+      "file": "pkg/github/pullrequests_test.go",
+      "lines": 50,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 53,
+      "diff_lines_total": 106,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 7,
+      "killed_mutants": [
+        "siever#2",
+        "siever#3",
+        "pkg/github/pullrequests.go:pendingReviewAuthor.id:CONDITIONALS_NEGATION#1",
+        "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D02",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u9a8c\u8bc1\u8de8\u9875\u67e5\u627e\u5f53\u524d\u7528\u6237\u7684\u5f85\u5ba1\u6838\u8bb0\u5f55\uff0c\u5305\u62ec\u6e38\u6807\u4f20\u9012\u3001\u8df3\u8fc7\u5176\u4ed6\u7528\u6237\u8bb0\u5f55\u3001\u6700\u7ec8 ID \u548c\u67e5\u8be2\u6b21\u6570\u3002\u5171\u4eab\u53d8\u5f02\u6740\u4f24\u65e0\u6cd5\u8bc1\u660e\u8fd9\u4e9b\u5206\u9875\u884c\u4e3a\u5df2\u6709\u91cd\u590d\u4fdd\u62a4\u3002"
+    },
+    {
+      "pr_id": "P08_human",
+      "group": "human",
+      "repo": "gofiber/fiber",
+      "number": 4869,
+      "test_name": "Test_FormBinder_BindMultipart_SameKeyTwice",
+      "file": "binder/form_test.go",
+      "lines": 24,
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 18,
+      "diff_lines_total": 34,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 10,
+      "killed_mutants": [
+        "binder/form.go:FormBinding.bindMultipart:CONDITIONALS_NEGATION#2",
+        "binder/mapping.go:bindData.bindValues:CONDITIONALS_NEGATION#1",
+        "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D03",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u8986\u76d6 tags \u4e0e tags[] \u5f52\u4e00\u5316\u540e\u53d1\u751f\u952e\u51b2\u7a81\u7684\u573a\u666f\uff0c\u540c\u65f6\u9a8c\u8bc1\u62c6\u5206\u3001\u5408\u5e76\u53ca\u539f\u59cb\u8868\u5355\u6570\u636e\u5b8c\u6574\u6027\u3002\u8fd9\u662f\u5f15\u5165\u5207\u7247\u590d\u7528\u540e\u503c\u5f97\u4fdd\u62a4\u7684\u56de\u5f52\u98ce\u9669\u3002"
+    },
+    {
+      "pr_id": "P13_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3023,
+      "test_name": "TestDefaultJSONCodec_Decode_LargeBodyThenNormal",
+      "file": "json_test.go",
+      "lines": 13,
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 8,
+      "killed_mutants": [
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D04",
+      "verdict": "OVER_DEFENSIVE_OFF_PATH",
+      "rationale": "\u9a8c\u8bc1\u5927\u3001\u5c0f\u8bf7\u6c42\u90fd\u80fd\u6b63\u5e38\u89e3\u7801\uff0c\u4f46\u65e0\u6cd5\u53d1\u73b0\u8d85\u5927\u7f13\u51b2\u533a\u88ab\u9519\u8bef\u653e\u56de\u6c60\u4e2d\u7684\u95ee\u9898\u3002\u7b2c\u4e8c\u6b21\u8bf7\u6c42\u4e5f\u65e0\u6cd5\u8bc1\u660e\u7f13\u51b2\u533a\u7684\u6dd8\u6c70\u7b56\u7565\u751f\u6548\u3002"
+    },
+    {
+      "pr_id": "P15_ai",
+      "group": "ai",
+      "repo": "d2lang/d2",
+      "number": 3492,
+      "test_name": "TestNestedChannelsKeepPortsApart",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+      "lines": 25,
+      "flags": [
+        "PASS_ON_REVERT"
+      ],
+      "diff_lines_hit": 11,
+      "diff_lines_total": 31,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "SOLE_KILLER",
+      "covered_mutants": 7,
+      "killed_mutants": [
+        "siever#2",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+      ],
+      "sole_killed_mutants": [
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+      ],
+      "blind_id": "D05",
+      "verdict": "OVER_DEFENSIVE_OFF_PATH",
+      "rationale": "\u53ea\u68c0\u67e5\u7b2c\u4e8c\u6761\u8fb9\u7684\u70b9\u6570\u548c\u7cbe\u786e\u7aef\u70b9\u5750\u6807\uff0c\u6ca1\u6709\u76f4\u63a5\u9a8c\u8bc1\u4e24\u6761\u8fb9\u7684\u7aef\u53e3\u95f4\u8ddd\u3002\u5408\u6cd5\u7684\u5e03\u5c40\u8c03\u6574\u4e5f\u53ef\u80fd\u5bfc\u81f4\u5931\u8d25\uff0c\u4e14\u65e7\u5b9e\u73b0\u5df2\u6ee1\u8db3\u8fd9\u4e9b\u5750\u6807\u8981\u6c42\u3002"
+    },
+    {
+      "pr_id": "P12_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3197,
+      "test_name": "TestContextRealIPPreservesCustomExtractor",
+      "file": "client_ip_security_test.go",
+      "lines": 9,
+      "flags": [
+        "ZERO_DIFF_HIT",
+        "PASS_ON_REVERT"
+      ],
+      "diff_lines_hit": 0,
+      "diff_lines_total": 46,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "covered_mutants": 0,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D06",
+      "verdict": "OVER_DEFENSIVE_OFF_PATH",
+      "rationale": "\u53ea\u6267\u884c\u539f\u6709\u7684\u81ea\u5b9a\u4e49 IPExtractor \u5206\u652f\uff0c\u5b8c\u5168\u7ed5\u8fc7\u4fee\u6539\u540e\u7684\u9ed8\u8ba4\u5730\u5740\u63d0\u53d6\u548c\u4ee3\u7406\u8f6c\u53d1\u903b\u8f91\u3002"
+    },
+    {
+      "pr_id": "P11_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3220,
+      "test_name": "TestRedirectValidAuthority",
+      "file": "middleware/redirect_test.go",
+      "lines": 12,
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 18,
+      "diff_lines_total": 52,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 14,
+      "killed_mutants": [
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D07",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u65b0\u589e Host \u6821\u9a8c\u53ef\u80fd\u8bef\u62d2\u5305\u542b\u7aef\u53e3\u6216\u65b9\u62ec\u53f7 IPv6 \u5730\u5740\u7684\u5408\u6cd5\u8bf7\u6c42\u3002\u9010\u9879\u6838\u5bf9\u5b8c\u6574 Location \u80fd\u4fdd\u62a4\u8fd9\u4e00\u91cd\u8981\u517c\u5bb9\u6027\u8fb9\u754c\u3002"
+    },
+    {
+      "pr_id": "P12_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3197,
+      "test_name": "TestClientIPTrustedProxySeparatesClients",
+      "file": "middleware/client_ip_security_test.go",
+      "lines": 14,
+      "flags": [
+        "ZERO_DIFF_HIT",
+        "PASS_ON_REVERT"
+      ],
+      "diff_lines_hit": 0,
+      "diff_lines_total": 46,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "covered_mutants": 0,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D08",
+      "verdict": "OVER_DEFENSIVE_OFF_PATH",
+      "rationale": "\u663e\u5f0f\u914d\u7f6e\u5df2\u6709\u7684 XFF \u63d0\u53d6\u5668\u540e\u6d4b\u8bd5\u9650\u6d41\u5668\uff0c\u672a\u6267\u884c\u672c\u6b21\u4fee\u6539\u7684\u9ed8\u8ba4\u63d0\u53d6\u6216\u4ee3\u7406\u903b\u8f91\u3002\u4e24\u4e2a\u8bf7\u6c42\u5747\u6210\u529f\u4e5f\u7f3a\u5c11\u540c\u4e00\u5ba2\u6237\u7aef\u518d\u6b21\u8bf7\u6c42\u88ab\u9650\u6d41\u7684\u5bf9\u7167\u3002"
+    },
+    {
+      "pr_id": "P11_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3220,
+      "test_name": "TestRedirectUnchangedHost",
+      "file": "middleware/redirect_test.go",
+      "lines": 15,
+      "flags": [
+        "PASS_ON_REVERT"
+      ],
+      "diff_lines_hit": 5,
+      "diff_lines_total": 52,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "SOLE_KILLER",
+      "covered_mutants": 2,
+      "killed_mutants": [
+        "siever#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#1"
+      ],
+      "blind_id": "D09",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u660e\u786e\u9a8c\u8bc1\u65e0\u9700\u91cd\u5b9a\u5411\u65f6\u5e94\u76f4\u63a5\u8c03\u7528\u4e0b\u6e38\uff0c\u5373\u4f7f Host \u4e3a\u7a7a\u4e5f\u4e0d\u80fd\u63d0\u524d\u62d2\u7edd\u3002\u80fd\u591f\u6355\u83b7\u65b0\u589e Host \u6821\u9a8c\u88ab\u9519\u8bef\u524d\u7f6e\u7684\u56de\u5f52\u3002"
+    },
+    {
+      "pr_id": "P11_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3220,
+      "test_name": "TestRedirectAsteriskTarget",
+      "file": "middleware/redirect_test.go",
+      "lines": 12,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 3,
+      "diff_lines_total": 52,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 1,
+      "killed_mutants": [
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D10",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u76f4\u63a5\u8986\u76d6\u65b0\u589e\u7684 OPTIONS * \u7279\u6b8a\u5904\u7406\uff0c\u9a8c\u8bc1\u4e0b\u6e38\u88ab\u8c03\u7528\u3001\u54cd\u5e94\u4e3a 204 \u4e14\u6ca1\u6709 Location\u3002\u56de\u9000\u751f\u4ea7\u4fee\u6539\u4f1a\u5931\u8d25\u3002"
+    },
+    {
+      "pr_id": "P08_ai",
+      "group": "ai",
+      "repo": "gofiber/fiber",
+      "number": 4895,
+      "test_name": "Test_CacheDeltaSecondsOverflow",
+      "file": "middleware/cache/cache_test.go",
+      "lines": 100,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 27,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 6,
+      "killed_mutants": [
+        "siever#1",
+        "siever#2",
+        "siever#4",
+        "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#3",
+        "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#2"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D11",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u8986\u76d6\u6ea2\u51fa\u503c\u5bf9\u7f13\u5b58\u547d\u4e2d\u3001\u8fc7\u671f\u5224\u65ad\u3001Age \u6263\u51cf\u3001\u5b58\u50a8 TTL \u548c\u6388\u6743\u54cd\u5e94\u7f13\u5b58\u8d44\u683c\u7684\u5b9e\u9645\u5f71\u54cd\uff0c\u80fd\u591f\u533a\u5206\u8bf7\u6c42\u4e0e\u54cd\u5e94\u6307\u4ee4\u7684\u4e0d\u540c\u4e0a\u9650\u7b56\u7565\u3002"
+    },
+    {
+      "pr_id": "P06_human",
+      "group": "human",
+      "repo": "gofiber/fiber",
+      "number": 5071,
+      "test_name": "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText",
+      "file": "middleware/openapi/schema_test.go",
+      "lines": 14,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 24,
+      "diff_lines_total": 46,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 11,
+      "killed_mutants": [
+        "middleware/openapi/schema.go:newValidateTarget:INVERT_LOGICAL#1",
+        "middleware/openapi/schema.go:validateTarget.dive:CONDITIONALS_NEGATION#1",
+        "middleware/openapi/schema.go:validateTarget.comparedAsJSON:INVERT_LOGICAL#1",
+        "middleware/openapi/schema.go:validateTarget.pattern:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D12",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u5b8c\u6574\u6bd4\u8f83\u751f\u6210\u7684 OpenAPI \u5c5e\u6027\uff0c\u786e\u4fdd\u81ea\u5b9a\u4e49\u6587\u672c\u5f62\u5f0f\u7684\u5b57\u8282\u5207\u7247\u53ca\u5176\u5d4c\u5957\u5143\u7d20\u4e0d\u4f1a\u83b7\u5f97\u9519\u8bef\u7684\u957f\u5ea6\u3001\u679a\u4e3e\u6216\u6a21\u5f0f\u7ea6\u675f\u3002\u76f4\u63a5\u5bf9\u5e94\u65b0\u589e\u7c7b\u578b\u5224\u65ad\u3002"
+    },
+    {
+      "pr_id": "P01_ai",
+      "group": "ai",
+      "repo": "gohugoio/hugo",
+      "number": 15782,
+      "test_name": "TestFullRebuildSchedulerDoesNotBlock",
+      "file": "commands/hugobuilder_test.go",
+      "lines": 40,
+      "flags": [
+        "ZERO_DIFF_HIT"
+      ],
+      "diff_lines_hit": 0,
+      "diff_lines_total": 41,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "kill_classification": "SOLE_KILLER",
+      "covered_mutants": 0,
+      "killed_mutants": [
+        "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": [
+        "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+      ],
+      "blind_id": "D13",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u6a21\u62df\u6301\u6709\u6784\u5efa\u9501\u65f6\u518d\u6b21\u8c03\u5ea6\u7684\u6b7b\u9501\u6761\u4ef6\uff0c\u5e76\u9a8c\u8bc1\u8c03\u7528\u53ca\u65f6\u8fd4\u56de\u3001\u91cd\u590d\u8bf7\u6c42\u5408\u5e76\u53ca\u6700\u7ec8\u6267\u884c\u6b21\u6570\u3002\u76f4\u63a5\u4fdd\u62a4\u65b0\u8c03\u5ea6\u5668\u7684\u6838\u5fc3\u5e76\u53d1\u5951\u7ea6\uff0c\u5c3d\u7ba1\u90e8\u5206\u8f6e\u8be2\u7f3a\u5c11\u8d85\u65f6\u3002"
+    },
+    {
+      "pr_id": "P12_human",
+      "group": "human",
+      "repo": "labstack/echo",
+      "number": 3197,
+      "test_name": "TestContextRealIPIgnoresUntrustedHeaders",
+      "file": "client_ip_security_test.go",
+      "lines": 29,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 1,
+      "diff_lines_total": 46,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 1,
+      "killed_mutants": [
+        "siever#1"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D14",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u76f4\u63a5\u9a8c\u8bc1\u9ed8\u8ba4 RealIP \u5ffd\u7565\u4e0d\u53ef\u4fe1\u8f6c\u53d1\u5934\uff0c\u5e76\u8986\u76d6 IPv4\u3001IPv6\u3001\u65e0\u7aef\u53e3\u53ca\u975e\u6cd5\u5730\u5740\u3002\u80fd\u591f\u6355\u83b7\u6062\u590d\u65e7\u6709\u4fe1\u4efb\u884c\u4e3a\u7684\u5b89\u5168\u56de\u5f52\u3002"
+    },
+    {
+      "pr_id": "P13_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3023,
+      "test_name": "TestDefaultJSONCodec_Decode_RejectsTrailingData",
+      "file": "json_test.go",
+      "lines": 15,
+      "flags": [
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 8,
+      "killed_mutants": [
+        "siever#1",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D15",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u9a8c\u8bc1\u7b2c\u4e8c\u4e2a JSON \u5bf9\u8c61\u3001\u5c3e\u968f\u5783\u573e\u548c\u591a\u4f59\u6807\u8bb0\u5747\u8fd4\u56de HTTP 400\uff0c\u51c6\u786e\u6355\u83b7\u4ece\u5355\u6b21\u6d41\u5f0f Decode \u5207\u6362\u5230\u5b8c\u6574 Unmarshal \u7684\u53ef\u89c2\u5bdf\u884c\u4e3a\u53d8\u5316\u3002"
+    },
+    {
+      "pr_id": "P13_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3023,
+      "test_name": "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+      "file": "json_test.go",
+      "lines": 20,
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 8,
+      "killed_mutants": [
+        "siever#3",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D16",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u5e76\u53d1\u89e3\u7801\u4e0d\u540c\u8bf7\u6c42\u5e76\u9010\u9879\u6838\u5bf9\u7ed3\u679c\uff0c\u80fd\u591f\u53d1\u73b0\u5171\u4eab\u7f13\u51b2\u533a\u9020\u6210\u7684\u6570\u636e\u4e32\u6270\uff0c\u4e5f\u9002\u5408\u914d\u5408\u7ade\u6001\u68c0\u6d4b\u5668\u8fd0\u884c\u3002\u8fd9\u662f\u5f15\u5165\u7f13\u51b2\u6c60\u540e\u7684\u91cd\u8981\u56de\u5f52\u4fdd\u62a4\u3002"
+    },
+    {
+      "pr_id": "P11_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3238,
+      "test_name": "TestBindUnsupportedMapValueTypes",
+      "file": "bind_test.go",
+      "lines": 26,
+      "flags": [
+        "ZERO_KILL"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 40,
+      "revert_verdict": "NOT_RUN",
+      "kill_classification": "ZERO_KILL",
+      "covered_mutants": 5,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D17",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u9a8c\u8bc1\u56db\u79cd\u7ed1\u5b9a\u6765\u6e90\u5bf9\u4e0d\u652f\u6301\u7684 map \u503c\u7c7b\u578b\u5747\u8fd4\u56de\u660e\u786e\u9519\u8bef\u548c HTTP 400\uff0c\u4e14\u76ee\u6807\u4fdd\u6301\u672a\u521d\u59cb\u5316\u3002\u76f4\u63a5\u6355\u83b7\u6b64\u524d\u9759\u9ed8\u6210\u529f\u7684\u95ee\u9898\u3002"
+    },
+    {
+      "pr_id": "P14_ai",
+      "group": "ai",
+      "repo": "d2lang/d2",
+      "number": 3507,
+      "test_name": "TestTooltipFocusBoxStaysInViewport",
+      "file": "d2renderers/d2svg/tooltip_focus_test.go",
+      "lines": 49,
+      "flags": [
+        "ZERO_KILL"
+      ],
+      "diff_lines_hit": 150,
+      "diff_lines_total": 248,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "kill_classification": "ZERO_KILL",
+      "covered_mutants": 3,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D18",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u4ece\u5b9e\u9645 SVG \u8f93\u51fa\u9a8c\u8bc1\u63d0\u793a\u6846\u56db\u8fb9\u5747\u5728\u89c6\u53e3\u5185\u3001\u4e0a\u4e0b\u7ffb\u8f6c\u4f4d\u7f6e\u6b63\u786e\u3001\u5bbd\u6587\u672c\u80fd\u591f\u6362\u884c\u3002\u65ad\u8a00\u76f4\u63a5\u5bf9\u5e94\u65b0\u589e\u5e03\u5c40\u7b97\u6cd5\u7684\u7528\u6237\u53ef\u89c1\u7ed3\u679c\u3002"
+    },
+    {
+      "pr_id": "P13_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3023,
+      "test_name": "TestDefaultJSONCodec_Decode_PooledBufferReuse",
+      "file": "json_test.go",
+      "lines": 15,
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ],
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "REDUNDANT",
+      "covered_mutants": 8,
+      "killed_mutants": [
+        "siever#3",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [],
+      "blind_id": "D19",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u53cd\u590d\u4ea4\u66ff\u89e3\u7801\u6c60\u5bb9\u91cf\u8303\u56f4\u5185\u7684\u957f\u77ed\u8bf7\u6c42\u5e76\u6838\u5bf9\u5b8c\u6574\u5185\u5bb9\uff0c\u80fd\u591f\u53d1\u73b0\u7f13\u51b2\u533a\u91cd\u7f6e\u9057\u6f0f\u548c\u6b8b\u7559\u6570\u636e\u6c61\u67d3\u3002\u8be5\u987a\u5e8f\u590d\u7528\u573a\u666f\u4e0e\u5e76\u53d1\u6d4b\u8bd5\u5177\u6709\u4e0d\u540c\u7684\u56de\u5f52\u4ef7\u503c\u3002"
+    },
+    {
+      "pr_id": "P13_ai",
+      "group": "ai",
+      "repo": "labstack/echo",
+      "number": 3023,
+      "test_name": "TestDefaultJSONCodec_Decode_BodyReadError",
+      "file": "json_test.go",
+      "lines": 13,
+      "flags": [
+        "PASS_ON_REVERT"
+      ],
+      "diff_lines_hit": 11,
+      "diff_lines_total": 35,
+      "revert_verdict": "PASS_ON_REVERT",
+      "kill_classification": "SOLE_KILLER",
+      "covered_mutants": 5,
+      "killed_mutants": [
+        "siever#2"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "blind_id": "D20",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u901a\u8fc7\u5931\u8d25\u7684\u8bf7\u6c42\u4f53\u8bfb\u53d6\u5668\u8986\u76d6\u65b0\u589e ReadFrom \u9519\u8bef\u5206\u652f\uff0c\u9a8c\u8bc1\u5bf9\u5916\u4ecd\u8fd4\u56de HTTP 400\u3002\u672a\u68c0\u67e5\u5e95\u5c42\u9519\u8bef\u539f\u56e0\uff0c\u56e0\u800c\u65e0\u6cd5\u6392\u9664\u8bfb\u53d6\u9519\u8bef\u88ab\u540e\u7eed JSON \u89e3\u6790\u9519\u8bef\u63a9\u76d6\u3002"
+    },
+    {
+      "pr_id": "P05_human",
+      "group": "human",
+      "repo": "XTLS/Xray-core",
+      "number": 7596,
+      "test_name": "TestAvoidDarwinTunUDPPort",
+      "file": "transport/internet/system_dialer_darwin_test.go",
+      "lines": 49,
+      "flags": [
+        "ZERO_KILL"
+      ],
+      "diff_lines_hit": 9,
+      "diff_lines_total": 24,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "kill_classification": "ZERO_KILL",
+      "covered_mutants": 2,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D21",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u4f7f\u7528\u771f\u5b9e UDP \u5957\u63a5\u5b57\u6784\u9020\u7aef\u53e3\u51b2\u7a81\uff0c\u9a8c\u8bc1\u91cd\u65b0\u7ed1\u5b9a\u540e\u7aef\u53e3\u53d8\u5316\u3001\u65e7\u8fde\u63a5\u5173\u95ed\u53ca\u975e TUN \u6d41\u91cf\u4fdd\u6301\u539f\u8fde\u63a5\uff0c\u76f4\u63a5\u4fdd\u62a4\u672c\u6b21\u4fee\u590d\u7684\u6838\u5fc3\u884c\u4e3a\u3002"
+    },
+    {
+      "pr_id": "P05_ai",
+      "group": "ai",
+      "repo": "XTLS/Xray-core",
+      "number": 7316,
+      "test_name": "TestLocalSharingViolation",
+      "file": "transport/internet/xdrive/local_windows_test.go",
+      "lines": 45,
+      "flags": [
+        "ZERO_DIFF_HIT"
+      ],
+      "diff_lines_hit": 0,
+      "diff_lines_total": 43,
+      "revert_verdict": "NOT_RUN",
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "covered_mutants": 0,
+      "killed_mutants": [],
+      "sole_killed_mutants": [],
+      "blind_id": "D22",
+      "verdict": "USEFUL_CORE",
+      "rationale": "\u4f7f\u7528\u771f\u5b9e Windows \u6587\u4ef6\u53e5\u67c4\u5236\u9020\u5171\u4eab\u51b2\u7a81\uff0c\u9a8c\u8bc1\u6587\u4ef6\u88ab\u5360\u7528\u65f6\u8fd4\u56de\u5171\u4eab\u9519\u8bef\uff0c\u4ee5\u53ca\u5ef6\u8fdf\u91ca\u653e\u540e Get \u80fd\u91cd\u8bd5\u5e76\u8bfb\u53d6\u6b63\u786e\u5185\u5bb9\u3002\u5e73\u53f0\u9650\u5b9a\u8db3\u4ee5\u89e3\u91ca\u96f6\u5dee\u5f02\u8986\u76d6\u4fe1\u53f7\u3002"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "pr_id": "P06_ai",
+  "repo": "gofiber/fiber",
+  "number": 4933,
+  "group": "ai",
+  "prod_lines": 71,
+  "test_lines": 90,
+  "test_to_prod_ratio": 1.267605633802817,
+  "new_test_count": 2,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 56,
+  "mutants_tested": 1,
+  "revert_compile_fail": true,
+  "duration_ms": 26021,
+  "new_tests": [
+    {
+      "name": "Test_Session_Middleware_FailedDestroyIsNotCached",
+      "file": "middleware/session/middleware_test.go",
+      "pkg": "./middleware/session",
+      "lines": 30,
+      "subtests": 0,
+      "code": "func Test_Session_Middleware_FailedDestroyIsNotCached(t *testing.T) {\n\tt.Parallel()\n\terrBoom := errors.New(\"boom\")\n\tmem := storagetest.New()\n\tsessHandler, store := NewWithStore(Config{Storage: mem})\n\tdestroyed := make(chan error, 1)\n\tapp := fiber.New()\n\tapp.Use(cache.New())\n\tapp.Use(sessHandler)\n\tapp.Get(\"/\", func(c fiber.Ctx) error {\n\t\tsess := FromContext(c)\n\t\tuser := sess.Get(\"user\")\n\t\tif user != nil {\n\t\t\tmem.SetErr(storagetest.OpDelete, \"*\", errBoom)\n\t\t\tdestroyed \u003c- sess.Destroy()\n\t\t}\n\t\treturn c.SendString(fmt.Sprint(\"hello \", user))\n\t})\n\tid := seedSession(t, app, store, func(sess *Session) { sess.Set(\"user\", \"alice\") })\n\n\tfirst := apptest.Do(t, app, apptest.Req(fiber.MethodGet, \"/\", apptest.WithHeader(fiber.HeaderCookie, \"session_id=\"+id)))\n\trequire.ErrorIs(t, apptest.Recv(t, destroyed, 5*time.Second), errBoom)\n\trequire.Equal(t, \"hello alice\", apptest.Body(t, first))\n\trequire.Empty(t, first.Cookies())\n\n\tmem.ClearErrs()\n\tsecond := apptest.Do(t, app, \"/\")\n\trequire.NotEqual(t, \"hit\", second.Header.Get(\"X-Cache\"))\n\trequire.Equal(t, \"hello \u003cnil\u003e\", apptest.Body(t, second))\n}",
+      "diff_lines_hit": 15,
+      "diff_lines_total": 56,
+      "zero_diff_hit": false,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": null
+    },
+    {
+      "name": "Test_Session_Middleware_FailedLoadIsNotCached",
+      "file": "middleware/session/middleware_test.go",
+      "pkg": "./middleware/session",
+      "lines": 15,
+      "subtests": 0,
+      "code": "func Test_Session_Middleware_FailedLoadIsNotCached(t *testing.T) {\n\tt.Parallel()\n\tmem := storagetest.New()\n\tmem.SetErr(storagetest.OpGet, \"*\", errors.New(\"boom\"))\n\tapp := fiber.New()\n\tapp.Use(cache.New())\n\tapp.Use(New(Config{Storage: mem, ErrorHandler: func(fiber.Ctx, error) {}}))\n\tapp.Get(\"/\", func(c fiber.Ctx) error { return c.SendString(\"page\") })\n\n\treq := apptest.Req(fiber.MethodGet, \"/\", apptest.WithHeader(fiber.HeaderCookie, \"session_id=abc\"))\n\tresp := apptest.Expect(t, app, req, fiber.StatusOK)\n\trequire.Empty(t, resp.Header.Get(fiber.HeaderSetCookie))\n\trequire.Equal(t, \"unreachable\", resp.Header.Get(\"X-Cache\"), \"the cache stored the page of a failed load\")\n\trequire.Equal(t, \"page\", apptest.Body(t, apptest.Do(t, app, \"/\")), \"a client without the cookie got the error page\")\n}",
+      "diff_lines_hit": 12,
+      "diff_lines_total": 56,
+      "zero_diff_hit": false,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "middleware/session/middleware.go",
+      "line": 840,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

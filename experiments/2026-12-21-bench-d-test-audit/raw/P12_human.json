@@ -1,0 +1,197 @@
+{
+  "pr_id": "P12_human",
+  "repo": "labstack/echo",
+  "number": 3197,
+  "group": "human",
+  "prod_lines": 85,
+  "test_lines": 302,
+  "test_to_prod_ratio": 3.552941176470588,
+  "new_test_count": 5,
+  "modified_test_count": 7,
+  "diff_prod_line_count": 46,
+  "mutants_tested": 5,
+  "revert_compile_fail": false,
+  "duration_ms": 44525,
+  "new_tests": [
+    {
+      "name": "TestContextRealIPIgnoresUntrustedHeaders",
+      "file": "client_ip_security_test.go",
+      "pkg": ".",
+      "lines": 29,
+      "subtests": 1,
+      "code": "func TestContextRealIPIgnoresUntrustedHeaders(t *testing.T) {\n\tfor _, remote := range []struct {\n\t\taddress string\n\t\twant    string\n\t}{\n\t\t{\"198.51.100.10:1234\", \"198.51.100.10\"},\n\t\t{\"[2001:db8::10]:1234\", \"2001:db8::10\"},\n\t\t{\"198.51.100.10\", \"198.51.100.10\"},\n\t\t{\"2001:db8::10\", \"2001:db8::10\"},\n\t\t{\"invalid\", \"\"},\n\t} {\n\t\tt.Run(remote.address, func(t *testing.T) {\n\t\t\tfor _, headers := range []http.Header{\n\t\t\t\t{},\n\t\t\t\t{HeaderXForwardedFor: {\"203.0.113.1\"}},\n\t\t\t\t{HeaderXForwardedFor: {\"203.0.113.1, 203.0.113.2\", \"203.0.113.3\"}},\n\t\t\t\t{HeaderXRealIP: {\"203.0.113.1\"}},\n\t\t\t\t{HeaderXRealIP: {\"[2001:db8::1]\"}},\n\t\t\t\t{HeaderXForwardedFor: {\"invalid\"}, HeaderXRealIP: {\"203.0.113.1\"}},\n\t\t\t} {\n\t\t\t\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\t\t\t\treq.RemoteAddr = remote.address\n\t\t\t\treq.Header = headers\n\t\t\t\tassert.Equal(t, remote.want, New().NewContext(req, httptest.NewRecorder()).RealIP())\n\t\t\t\tassert.Equal(t, remote.want, (\u0026context{request: req}).RealIP())\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 1,
+      "diff_lines_total": 46,
+      "zero_diff_hit": false,
+      "covered_mutants": 1,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestContextRealIPPreservesCustomExtractor",
+      "file": "client_ip_security_test.go",
+      "pkg": ".",
+      "lines": 9,
+      "subtests": 0,
+      "code": "func TestContextRealIPPreservesCustomExtractor(t *testing.T) {\n\te := New()\n\te.IPExtractor = func(r *http.Request) string {\n\t\treturn r.Header.Get(\"Custom-Client-IP\")\n\t}\n\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\treq.Header.Set(\"Custom-Client-IP\", \"203.0.113.10\")\n\tassert.Equal(t, \"203.0.113.10\", e.NewContext(req, httptest.NewRecorder()).RealIP())\n}",
+      "diff_lines_hit": 0,
+      "diff_lines_total": 46,
+      "zero_diff_hit": true,
+      "covered_mutants": 0,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": [
+        "ZERO_DIFF_HIT",
+        "PASS_ON_REVERT"
+      ]
+    },
+    {
+      "name": "TestClientIPSecurity",
+      "file": "middleware/client_ip_security_test.go",
+      "pkg": "./middleware",
+      "lines": 68,
+      "subtests": 3,
+      "code": "func TestClientIPSecurity(t *testing.T) {\n\t_, proxyRange, err := net.ParseCIDR(\"10.0.0.10/32\")\n\tassert.NoError(t, err)\n\ttrust := []echo.TrustOption{echo.TrustLoopback(false), echo.TrustLinkLocal(false), echo.TrustPrivateNet(false), echo.TrustIPRange(proxyRange)}\n\tfor _, tc := range []struct {\n\t\tname      string\n\t\textractor echo.IPExtractor\n\t\tpeer      string\n\t\txff       [2]string\n\t\trealIP    [2]string\n\t\twantIP    string\n\t}{\n\t\t{\"default\", nil, \"198.51.100.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"198.51.100.10\"},\n\t\t{\"direct\", echo.ExtractIPDirect(), \"198.51.100.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"198.51.100.10\"},\n\t\t{\"XFF untrusted peer\", echo.ExtractIPFromXFFHeader(trust...), \"198.51.100.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"198.51.100.10\"},\n\t\t{\"XFF trusted proxy\", echo.ExtractIPFromXFFHeader(trust...), \"10.0.0.10:1234\", [2]string{\"203.0.113.1, 198.51.100.10\", \"203.0.113.2, 198.51.100.10\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"198.51.100.10\"},\n\t\t{\"real IP untrusted peer\", echo.ExtractIPFromRealIPHeader(trust...), \"198.51.100.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"198.51.100.10\"},\n\t\t{\"real IP trusted proxy\", echo.ExtractIPFromRealIPHeader(trust...), \"10.0.0.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"198.51.100.10\", \"198.51.100.10\"}, \"198.51.100.10\"},\n\t\t{\"custom extractor\", func(*http.Request) string { return \"custom-client\" }, \"10.0.0.10:1234\", [2]string{\"203.0.113.1\", \"203.0.113.2\"}, [2]string{\"203.0.113.3\", \"203.0.113.4\"}, \"custom-client\"},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\trequest := func(i int) *http.Request {\n\t\t\t\tr := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\t\t\t\tr.RemoteAddr = tc.peer\n\t\t\t\tr.Header.Set(echo.HeaderXForwardedFor, tc.xff[i])\n\t\t\t\tr.Header.Set(echo.HeaderXRealIP, tc.realIP[i])\n\t\t\t\tr.Header.Add(echo.HeaderXRealIP, \"203.0.113.99\")\n\t\t\t\tif i == 1 {\n\t\t\t\t\tr.Header.Add(echo.HeaderConnection, \"keep-alive, x-ReAl-Ip\")\n\t\t\t\t\tr.Header.Add(echo.HeaderConnection, \"X-Real-IP\")\n\t\t\t\t}\n\t\t\t\treturn r\n\t\t\t}\n\t\t\tt.Run(\"rate limit\", func(t *testing.T) {\n\t\t\t\te := echo.New()\n\t\t\t\te.IPExtractor = tc.extractor\n\t\t\t\tstore := NewRateLimiterMemoryStoreWithConfig(RateLimiterMemoryStoreConfig{Rate: 1e-9, Burst: 1})\n\t\t\t\te.GET(\"/\", func(c echo.Context) error { return c.NoContent(http.StatusOK) }, RateLimiter(store))\n\t\t\t\tfor i, want := range []int{http.StatusOK, http.StatusTooManyRequests} {\n\t\t\t\t\trec := httptest.NewRecorder()\n\t\t\t\t\te.ServeHTTP(rec, request(i))\n\t\t\t\t\tassert.Equal(t, want, rec.Code)\n\t\t\t\t}\n\t\t\t})\n\t\t\tt.Run(\"upstream header\", func(t *testing.T) {\n\t\t\t\te := echo.New()\n\t\t\t\te.IPExtractor = tc.extractor\n\t\t\t\ttarget, err := url.Parse(\"http://upstream.invalid\")\n\t\t\t\tassert.NoError(t, err)\n\t\t\t\tcalls := 0\n\t\t\t\te.Use(ProxyWithConfig(ProxyConfig{\n\t\t\t\t\tBalancer: NewRoundRobinBalancer([]*ProxyTarget{{URL: target}}),\n\t\t\t\t\tTransport: clientIPTransport(func(r *http.Request) (*http.Response, error) {\n\t\t\t\t\t\tcalls++\n\t\t\t\t\t\tassert.Equal(t, []string{tc.wantIP}, r.Header.Values(echo.HeaderXRealIP))\n\t\t\t\t\t\treturn \u0026http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(\"ok\")), ContentLength: 2}, nil\n\t\t\t\t\t}),\n\t\t\t\t}))\n\t\t\t\tfor i := range 2 {\n\t\t\t\t\trec := httptest.NewRecorder()\n\t\t\t\t\te.ServeHTTP(rec, request(i))\n\t\t\t\t\tassert.Equal(t, http.StatusOK, rec.Code)\n\t\t\t\t}\n\t\t\t\tassert.Equal(t, 2, calls)\n\t\t\t})\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 13,
+      "diff_lines_total": 46,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "siever#3",
+        "siever#4",
+        "middleware/proxy.go:proxyHTTP:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#4",
+        "middleware/proxy.go:proxyHTTP:CONDITIONALS_NEGATION#3"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestClientIPTrustedProxySeparatesClients",
+      "file": "middleware/client_ip_security_test.go",
+      "pkg": "./middleware",
+      "lines": 14,
+      "subtests": 0,
+      "code": "func TestClientIPTrustedProxySeparatesClients(t *testing.T) {\n\te := echo.New()\n\te.IPExtractor = echo.ExtractIPFromXFFHeader()\n\tstore := NewRateLimiterMemoryStoreWithConfig(RateLimiterMemoryStoreConfig{Rate: 1e-9, Burst: 1})\n\te.GET(\"/\", func(c echo.Context) error { return c.NoContent(http.StatusOK) }, RateLimiter(store))\n\tfor _, client := range []string{\"198.51.100.10\", \"198.51.100.11\"} {\n\t\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\t\treq.RemoteAddr = \"10.0.0.10:1234\"\n\t\treq.Header.Set(echo.HeaderXForwardedFor, client)\n\t\trec := httptest.NewRecorder()\n\t\te.ServeHTTP(rec, req)\n\t\tassert.Equal(t, http.StatusOK, rec.Code)\n\t}\n}",
+      "diff_lines_hit": 0,
+      "diff_lines_total": 46,
+      "zero_diff_hit": true,
+      "covered_mutants": 0,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": [
+        "ZERO_DIFF_HIT",
+        "PASS_ON_REVERT"
+      ]
+    },
+    {
+      "name": "TestProxyClientIPSurvivesConnectionHeader",
+      "file": "middleware/client_ip_security_test.go",
+      "pkg": "./middleware",
+      "lines": 26,
+      "subtests": 0,
+      "code": "func TestProxyClientIPSurvivesConnectionHeader(t *testing.T) {\n\tupstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tassert.Equal(t, []string{\"198.51.100.10\"}, r.Header.Values(echo.HeaderXRealIP))\n\t\tw.WriteHeader(http.StatusOK)\n\t}))\n\tdefer upstream.Close()\n\ttarget, err := url.Parse(upstream.URL)\n\tassert.NoError(t, err)\n\te := echo.New()\n\tcalls := 0\n\te.IPExtractor = func(r *http.Request) string {\n\t\tcalls++\n\t\treturn echo.ExtractIPDirect()(r)\n\t}\n\te.Use(Proxy(NewRoundRobinBalancer([]*ProxyTarget{{URL: target}})))\n\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\treq.RemoteAddr = \"198.51.100.10:1234\"\n\treq.Header.Set(echo.HeaderXRealIP, \"203.0.113.1\")\n\treq.Header.Set(echo.HeaderXForwardedFor, \"203.0.113.2\")\n\treq.Header.Add(echo.HeaderConnection, \"keep-alive, x-ReAl-Ip\")\n\treq.Header.Add(echo.HeaderConnection, \"X-Real-IP\")\n\trec := httptest.NewRecorder()\n\te.ServeHTTP(rec, req)\n\tassert.Equal(t, http.StatusOK, rec.Code)\n\tassert.Equal(t, 1, calls)\n}",
+      "diff_lines_hit": 14,
+      "diff_lines_total": 46,
+      "zero_diff_hit": false,
+      "covered_mutants": 4,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "middleware/proxy.go:proxyHTTP:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#2",
+        "middleware/proxy.go:proxyHTTP:CONDITIONALS_NEGATION#3"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "context.go",
+      "line": 303,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestContext_RealIP",
+        "TestLoggerDefaultMW",
+        "TestLoggerWithLoggerConfig",
+        "TestProxyRealIPHeader",
+        "TestRequestLoggerError",
+        "TestRequestLoggerOK",
+        "TestRequestLogger_allFields"
+      ],
+      "killed_by_new": [
+        "TestClientIPSecurity",
+        "TestContextRealIPIgnoresUntrustedHeaders"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "middleware/proxy.go",
+      "line": 332,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProxyClientIPSurvivesConnectionHeader"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "middleware/proxy.go",
+      "line": 389,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestProxyRetryWithBackendTimeout",
+        "TestProxyUpgradeUsesConfiguredTransportAndResponseHook",
+        "TestProxyWithConfigWebSocketTLS2TLS"
+      ],
+      "killed_by_new": [
+        "TestClientIPSecurity"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "middleware/proxy.go",
+      "line": 427,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestClientIPSecurity"
+      ]
+    },
+    {
+      "id": "middleware/proxy.go:proxyHTTP:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "middleware/proxy.go",
+      "line": 390,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestClientIPSecurity",
+        "TestProxyClientIPSurvivesConnectionHeader"
+      ]
+    }
+  ]
+}

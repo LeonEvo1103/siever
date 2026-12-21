@@ -1,0 +1,257 @@
+{
+  "pr_id": "P15_ai",
+  "repo": "d2lang/d2",
+  "number": 3492,
+  "group": "ai",
+  "prod_lines": 51,
+  "test_lines": 185,
+  "test_to_prod_ratio": 3.627450980392157,
+  "new_test_count": 5,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 31,
+  "mutants_tested": 10,
+  "revert_compile_fail": false,
+  "duration_ms": 300330,
+  "new_tests": [
+    {
+      "name": "TestNestedChannelsKeepArrowheadsApart",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+      "pkg": "./d2layouts/d2talalayout/internal/routing",
+      "lines": 19,
+      "subtests": 0,
+      "code": "func TestNestedChannelsKeepArrowheadsApart(t *testing.T) {\n\tg, add := corridorFixture()\n\tframe := add(-40, 140, 128, 100)\n\tto := add(0, 160, 48, 40)\n\tg.AddNodeToContainer(frame, to)\n\tframe.Hierarchy.Levels()[frame] = 1\n\tfor _, from := range []*layoutgraph.Node{add(-100, 0, 80, 40), add(-10, 0, 41, 40), add(40, 0, 80, 40)} {\n\t\tg.Connect(from, to).TargetArrowhead = layoutgraph.TriangleArrowhead\n\t}\n\n\tif err := RouteNestedChannels(t.Context(), g, nil, true); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tfor i, x := range []float64{8, 24, 40} {\n\t\tif p := g.Edges[i].Points; len(p) != 4 || math.Abs(p[3].X-x) \u003e 1e-9 {\n\t\t\tt.Errorf(\"connection %d: got %s, want it to bend and arrive at x=%g\", i, geo.Points(p).ToString(), x)\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 15,
+      "diff_lines_total": 31,
+      "zero_diff_hit": false,
+      "covered_mutants": 9,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "siever#4",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29"
+      ],
+      "sole_killed_mutants": [
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestNestedChannelsKeepOffCorners",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+      "pkg": "./d2layouts/d2talalayout/internal/routing",
+      "lines": 43,
+      "subtests": 1,
+      "code": "func TestNestedChannelsKeepOffCorners(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\tname                string\n\t\twidth, toX, toWidth float64\n\t\tleave, arrive       float64\n\t}{\n\t\t// The sides share 22 px, so straight is at most 11 px from a corner. The\n\t\t// middles are 16 px apart, just enough for a bend.\n\t\t{\"bends between the middles\", 38, 16, 38, 19, 35},\n\t\t// Halfway between the middles is 8 px from a corner, but 12 px fits.\n\t\t{\"runs straight farther in\", 100, 47, 26, 59, 59},\n\t\t{\"runs straight to the middle of a short side\", 80, 20, 14, 27, 27},\n\t\t// The middles are 15 px apart. Halfway is 7.5 px from a corner.\n\t\t{\"runs straight 8 px from a corner, not with a tiny bend\", 44, 22, 30, 30, 30},\n\t\t// The same on a side under 24 px, where a third of the side is the limit.\n\t\t{\"runs straight a third along a short side\", 44, 27, 18, 33, 33},\n\t} {\n\t\tfor _, align := range []bool{false, true} {\n\t\t\tt.Run(fmt.Sprintf(\"%s/align=%t\", tc.name, align), func(t *testing.T) {\n\t\t\t\tg, add := corridorFixture()\n\t\t\t\tfrom := add(0, 0, tc.width, 60)\n\t\t\t\tframe := add(tc.toX-40, 140, tc.toWidth+80, 100)\n\t\t\t\tto := add(tc.toX, 160, tc.toWidth, 40)\n\t\t\t\tg.AddNodeToContainer(frame, to)\n\t\t\t\tframe.Hierarchy.Levels()[frame] = 1\n\t\t\t\te := g.Connect(from, to)\n\t\t\t\te.TargetArrowhead = layoutgraph.TriangleArrowhead\n\n\t\t\t\tif err := RouteNestedChannels(t.Context(), g, nil, align); err != nil {\n\t\t\t\t\tt.Fatal(err)\n\t\t\t\t}\n\t\t\t\tpoints := 4\n\t\t\t\tif tc.leave == tc.arrive {\n\t\t\t\t\tpoints = 2\n\t\t\t\t}\n\t\t\t\tp := e.Points\n\t\t\t\tif len(p) != points || math.Abs(p[0].X-tc.leave) \u003e 1e-9 || math.Abs(p[len(p)-1].X-tc.arrive) \u003e 1e-9 {\n\t\t\t\t\tt.Fatalf(\"got %s, want %d points from x=%g to x=%g\", geo.Points(p).ToString(), points, tc.leave, tc.arrive)\n\t\t\t\t}\n\t\t\t})\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 15,
+      "diff_lines_total": 31,
+      "zero_diff_hit": false,
+      "covered_mutants": 9,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#9",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#10",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29"
+      ],
+      "sole_killed_mutants": [
+        "siever#1",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#9",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#10",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestNestedChannelsKeepPortsApart",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+      "pkg": "./d2layouts/d2talalayout/internal/routing",
+      "lines": 25,
+      "subtests": 1,
+      "code": "func TestNestedChannelsKeepPortsApart(t *testing.T) {\n\tfor _, mirror := range []float64{1, -1} {\n\t\tt.Run(fmt.Sprintf(\"mirror=%g\", mirror), func(t *testing.T) {\n\t\t\tg, add := corridorFixture()\n\t\t\tcentered := func(x, y, width, height float64) *layoutgraph.Node {\n\t\t\t\treturn add(mirror*x-width/2, y, width, height)\n\t\t\t}\n\t\t\tfrom := centered(22, 0, 44, 40)\n\t\t\tframe := centered(0, 140, 160, 100)\n\t\t\tframe.Hierarchy.Levels()[frame] = 1\n\t\t\tfor _, to := range []*layoutgraph.Node{centered(-40, 160, 40, 40), centered(16, 160, 20, 40)} {\n\t\t\t\tg.AddNodeToContainer(frame, to)\n\t\t\t\tg.Connect(from, to).TargetArrowhead = layoutgraph.TriangleArrowhead\n\t\t\t}\n\n\t\t\tif err := RouteNestedChannels(t.Context(), g, nil, false); err != nil {\n\t\t\t\tt.Fatal(err)\n\t\t\t}\n\t\t\tp := g.Edges[1].Points\n\t\t\tif len(p) != 4 || math.Abs(p[0].X-mirror*88/3) \u003e 1e-9 || p[3].X != mirror*16 {\n\t\t\t\tt.Fatalf(\"got %s\", geo.Points(p).ToString())\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 11,
+      "diff_lines_total": 31,
+      "zero_diff_hit": false,
+      "covered_mutants": 7,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+      ],
+      "sole_killed_mutants": [
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+        "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": [
+        "PASS_ON_REVERT"
+      ]
+    },
+    {
+      "name": "TestNestedChannelsOnCrowdedSide",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+      "pkg": "./d2layouts/d2talalayout/internal/routing",
+      "lines": 46,
+      "subtests": 1,
+      "code": "func TestNestedChannelsOnCrowdedSide(t *testing.T) {\n\tfor _, tails := range []bool{false, true} {\n\t\tfor _, align := range []bool{false, true} {\n\t\t\tt.Run(fmt.Sprintf(\"tails=%t/align=%t\", tails, align), func(t *testing.T) {\n\t\t\t\tg, add := corridorFixture()\n\t\t\t\tcrowded := []*layoutgraph.Node{add(59, 0, 44, 40)}\n\t\t\t\tothers := []*layoutgraph.Node{add(-1, 0, 80, 40), add(83, 0, 80, 40)}\n\t\t\t\tfrom, to := others, crowded\n\t\t\t\tif tails {\n\t\t\t\t\tfrom, to = to, from\n\t\t\t\t}\n\t\t\t\tframe := add(-40, 140, 510, 100)\n\t\t\t\tfor _, n := range to {\n\t\t\t\t\tn.TopLeft.Y = 160\n\t\t\t\t\tg.AddNodeToContainer(frame, n)\n\t\t\t\t}\n\t\t\t\tframe.Hierarchy.Levels()[frame] = 1\n\t\t\t\tfor _, a := range from {\n\t\t\t\t\tfor _, b := range to {\n\t\t\t\t\t\tg.Connect(a, b).TargetArrowhead = layoutgraph.TriangleArrowhead\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tsmall := add(300, 0, 34, 40)\n\t\t\t\tfor _, x := range []float64{190, 250, 330, 390} {\n\t\t\t\t\tn := add(x, 160, 40, 40)\n\t\t\t\t\tg.AddNodeToContainer(frame, n)\n\t\t\t\t\tg.Connect(small, n).TargetArrowhead = layoutgraph.TriangleArrowhead\n\t\t\t\t}\n\n\t\t\t\tif err := RouteNestedChannels(t.Context(), g, nil, align); err != nil {\n\t\t\t\t\tt.Fatal(err)\n\t\t\t\t}\n\t\t\t\t// 8 px from the corners of the crowded side, at 59 and 103.\n\t\t\t\tfor i, x := range []float64{67, 95} {\n\t\t\t\t\tp := g.Edges[i].Points\n\t\t\t\t\tif align \u0026\u0026 (len(p) != 2 || math.Abs(p[0].X-x) \u003e 1e-9) || !align \u0026\u0026 len(p) != 4 {\n\t\t\t\t\t\tt.Errorf(\"connection %d: got %s\", i, geo.Points(p).ToString())\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tif x := g.Edges[2].Points[0].X; align \u0026\u0026 math.Abs(x-305) \u003e 1e-9 {\n\t\t\t\t\tt.Errorf(\"first of the four leaves at x=%g\", x)\n\t\t\t\t}\n\t\t\t})\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 16,
+      "diff_lines_total": 31,
+      "zero_diff_hit": false,
+      "covered_mutants": 8,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "siever#3",
+        "siever#4"
+      ],
+      "sole_killed_mutants": [
+        "siever#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestNestedHierarchyKeepsPortsOffCorners",
+      "file": "d2layouts/d2talalayout/nested_hierarchy_test.go",
+      "pkg": "./d2layouts/d2talalayout",
+      "lines": 30,
+      "subtests": 1,
+      "code": "func TestNestedHierarchyKeepsPortsOffCorners(t *testing.T) {\n\tconst source = `layout: hierarchical\nuser -\u003e app.web\napp: {\n  web -\u003e api\n}\napp.api -\u003e db\nlaptop -\u003e app.web\napp.api -\u003e cache\n`\n\tfor _, d := range []string{\"down\", \"up\", \"right\", \"left\"} {\n\t\tt.Run(d, func(t *testing.T) {\n\t\t\tdiagram := compileRoutingDiagram(t, t.Context(), source+\"direction: \"+d+\"\\n\", 1, \u0026d2svg.RenderOpts{})\n\t\t\tassertNestedDecorationsClear(t, diagram)\n\t\t\tshapes := hierarchyShapes(diagram)\n\t\t\tfor _, e := range diagram.Connections {\n\t\t\t\tfor id, p := range map[string]*geo.Point{e.Src: e.Route[0], e.Dst: e.Route[len(e.Route)-1]} {\n\t\t\t\t\ts := shapes[id]\n\t\t\t\t\tat, side := p.Y-float64(s.Pos.Y), float64(s.Height)\n\t\t\t\t\tif d == \"down\" || d == \"up\" {\n\t\t\t\t\t\tat, side = p.X-float64(s.Pos.X), float64(s.Width)\n\t\t\t\t\t}\n\t\t\t\t\tif gap := min(at, side-at); gap \u003c 12 {\n\t\t\t\t\t\tt.Errorf(\"%s meets %s %.1f px from a corner: %s\", e.ID, id, gap, geo.Points(e.Route).ToString())\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 9,
+      "diff_lines_total": 31,
+      "zero_diff_hit": false,
+      "covered_mutants": 6,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 288,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestNestedChannelsKeepOffCorners",
+        "TestNestedChannelsOnCrowdedSide",
+        "TestNestedHierarchyKeepsPortsOffCorners"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 290,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestParallelBandsFitAnIndependentMerge"
+      ],
+      "killed_by_new": [
+        "TestNestedChannelsKeepArrowheadsApart",
+        "TestNestedChannelsKeepPortsApart"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 49,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestParallelBandsFitAnIndependentMerge"
+      ],
+      "killed_by_new": [
+        "TestNestedChannelsOnCrowdedSide"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_port_alignment.go",
+      "line": 72,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestParallelBandsFitAnIndependentMerge"
+      ],
+      "killed_by_new": [
+        "TestNestedChannelsKeepArrowheadsApart",
+        "TestNestedChannelsOnCrowdedSide"
+      ]
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#9",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 248,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestNestedChannelsKeepOffCorners"
+      ]
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#10",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 248,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestNestedChannelsKeepOffCorners"
+      ]
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 274,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestNestedChannelsKeepArrowheadsApart",
+        "TestNestedChannelsKeepOffCorners",
+        "TestNestedChannelsKeepPortsApart"
+      ]
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 274,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestNestedChannelsKeepPortsApart"
+      ]
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#30",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 274,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#32",
+      "source": "gremlins",
+      "file": "d2layouts/d2talalayout/internal/routing/nested_channels.go",
+      "line": 274,
+      "status": "COMPILE_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

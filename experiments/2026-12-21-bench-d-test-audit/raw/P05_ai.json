@@ -1,0 +1,47 @@
+{
+  "pr_id": "P05_ai",
+  "repo": "XTLS/Xray-core",
+  "number": 7316,
+  "group": "ai",
+  "prod_lines": 44,
+  "test_lines": 57,
+  "test_to_prod_ratio": 1.2954545454545454,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 43,
+  "mutants_tested": 1,
+  "revert_compile_fail": false,
+  "duration_ms": 69356,
+  "new_tests": [
+    {
+      "name": "TestLocalSharingViolation",
+      "file": "transport/internet/xdrive/local_windows_test.go",
+      "pkg": "./transport/internet/xdrive",
+      "lines": 45,
+      "subtests": 0,
+      "code": "func TestLocalSharingViolation(t *testing.T) {\n\tstorage, err := newLocalStorage(t.TempDir())\n\tif err != nil {\n\t\tt.Fatalf(\"newLocalStorage: %v\", err)\n\t}\n\tconst name = \"streams/session/c2s/000000000.seg\"\n\tif err := storage.Put(context.Background(), name, []byte(\"segment\")); err != nil {\n\t\tt.Fatalf(\"Put: %v\", err)\n\t}\n\tfull, err := storage.resolve(name)\n\tif err != nil {\n\t\tt.Fatalf(\"resolve: %v\", err)\n\t}\n\tpath, err := windows.UTF16PtrFromString(full)\n\tif err != nil {\n\t\tt.Fatalf(\"UTF16PtrFromString: %v\", err)\n\t}\n\n\t// os.Rename holds the file like this until a moment after its new name\n\t// appears\n\thandle, err := windows.CreateFile(path, windows.DELETE,\n\t\twindows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,\n\t\tnil, windows.OPEN_EXISTING, 0, 0)\n\tif err != nil {\n\t\tt.Fatalf(\"CreateFile: %v\", err)\n\t}\n\tvar once sync.Once\n\trelease := func() { once.Do(func() { windows.CloseHandle(handle) }) }\n\tdefer release()\n\n\tctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)\n\tdefer cancel()\n\tif _, err := storage.Get(ctx, name); !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {\n\t\tt.Fatalf(\"Get returned %v while the file is held, want a sharing violation\", err)\n\t}\n\n\ttime.AfterFunc(100*time.Millisecond, release)\n\tdata, err := storage.Get(context.Background(), name)\n\tif err != nil {\n\t\tt.Fatalf(\"Get: %v\", err)\n\t}\n\tif string(data) != \"segment\" {\n\t\tt.Fatalf(\"Get returned %q, want %q\", data, \"segment\")\n\t}\n}",
+      "diff_lines_hit": 0,
+      "diff_lines_total": 43,
+      "zero_diff_hit": true,
+      "covered_mutants": 0,
+      "revert_verdict": "NOT_RUN",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": [
+        "ZERO_DIFF_HIT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "transport/internet/xdrive/local.go",
+      "line": 75,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

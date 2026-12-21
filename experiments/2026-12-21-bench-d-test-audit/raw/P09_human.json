@@ -1,0 +1,282 @@
+{
+  "pr_id": "P09_human",
+  "repo": "github/github-mcp-server",
+  "number": 4101,
+  "group": "human",
+  "prod_lines": 147,
+  "test_lines": 332,
+  "test_to_prod_ratio": 2.258503401360544,
+  "new_test_count": 3,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 120,
+  "mutants_tested": 16,
+  "revert_compile_fail": true,
+  "duration_ms": 163254,
+  "new_tests": [
+    {
+      "name": "TestCancelAfterFlowCompletionIsNoOp",
+      "file": "internal/oauth/manager_test.go",
+      "pkg": "./internal/oauth",
+      "lines": 130,
+      "subtests": 4,
+      "code": "func TestCancelAfterFlowCompletionIsNoOp(t *testing.T) {\n\tt.Run(\"after token acquired\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\t\tm.openURL = func(string) error { return errors.New(\"no browser\") }\n\n\t\tctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)\n\t\tdefer cancel()\n\n\t\tout, err := m.Authenticate(ctx, nil)\n\t\trequire.NoError(t, err)\n\t\trequire.NotNil(t, out)\n\t\trequire.NotNil(t, out.UserAction)\n\t\trequire.NotEmpty(t, out.FlowID)\n\n\t\trequire.NoError(t, browserGet(out.UserAction.URL))\n\t\tassert.Equal(t, \"gho_access\", waitForToken(t, m))\n\n\t\tassert.False(t, m.Cancel(out.FlowID), \"cancelling an already-completed flow must return false\")\n\t\tassert.True(t, m.HasToken())\n\t\tassert.Equal(t, \"gho_access\", m.AccessToken())\n\n\t\tawaited, err := m.AwaitToken(ctx, out.FlowID)\n\t\trequire.NoError(t, err)\n\t\tassert.Nil(t, awaited)\n\t})\n\n\tt.Run(\"after flow failed preserves error\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\t\tm.openURL = func(string) error { return errors.New(\"no browser\") }\n\n\t\tctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)\n\t\tdefer cancel()\n\n\t\tout, err := m.Authenticate(ctx, nil)\n\t\trequire.NoError(t, err)\n\t\trequire.NotNil(t, out)\n\t\trequire.NotNil(t, out.UserAction)\n\t\trequire.NotEmpty(t, out.FlowID)\n\n\t\tauthURL, err := url.Parse(out.UserAction.URL)\n\t\trequire.NoError(t, err)\n\t\tredirectURI := authURL.Query().Get(\"redirect_uri\")\n\t\trequire.NotEmpty(t, redirectURI)\n\t\trequire.NoError(t, browserGet(redirectURI+\"?error=access_denied\"))\n\n\t\t_, err = m.AwaitToken(ctx, out.FlowID)\n\t\trequire.Error(t, err)\n\t\trequire.ErrorContains(t, err, \"access_denied\")\n\n\t\tassert.False(t, m.Cancel(out.FlowID), \"cancelling an already-failed flow must return false\")\n\n\t\t_, errAfter := m.AwaitToken(ctx, out.FlowID)\n\t\trequire.Error(t, errAfter)\n\t\tassert.NotErrorIs(t, errAfter, ErrStaleAuthorizationFlow)\n\t\tassert.NotErrorIs(t, errAfter, context.Canceled)\n\t\tassert.ErrorContains(t, errAfter, \"access_denied\")\n\t})\n\n\tt.Run(\"terminal refresh error is not retried after failed reauthorization\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\t\tm.openURL = func(string) error { return errors.New(\"no browser\") }\n\n\t\tfailing := \u0026scriptedTokenSource{\n\t\t\tonCall: func(int32) (*oauth2.Token, error) {\n\t\t\t\treturn nil, \u0026oauth2.RetrieveError{ErrorCode: \"invalid_grant\"}\n\t\t\t},\n\t\t}\n\t\tm.mu.Lock()\n\t\tm.source = failing\n\t\tm.tokenGeneration = 1\n\t\tm.mu.Unlock()\n\n\t\tassert.False(t, m.HasToken())\n\t\tassert.Equal(t, int32(1), failing.calls.Load())\n\n\t\tctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)\n\t\tdefer cancel()\n\n\t\tout, err := m.Authenticate(ctx, nil)\n\t\trequire.NoError(t, err)\n\t\trequire.NotNil(t, out)\n\t\trequire.NotNil(t, out.UserAction)\n\t\tassert.Equal(t, int32(1), failing.calls.Load(), \"Authenticate must not retry an already-retired token source\")\n\n\t\tauthURL, err := url.Parse(out.UserAction.URL)\n\t\trequire.NoError(t, err)\n\t\tredirectURI := authURL.Query().Get(\"redirect_uri\")\n\t\trequire.NotEmpty(t, redirectURI)\n\t\trequire.NoError(t, browserGet(redirectURI+\"?error=access_denied\"))\n\n\t\t_, err = m.AwaitToken(ctx, out.FlowID)\n\t\trequire.Error(t, err)\n\t\trequire.ErrorContains(t, err, \"access_denied\")\n\n\t\tassert.False(t, m.Cancel(out.FlowID))\n\t\tassert.False(t, m.HasToken())\n\t\tassert.Equal(t, int32(1), failing.calls.Load(), \"HasToken must not retry a retired source after reauthorization fails\")\n\t})\n\n\tt.Run(\"retryable refresh error preserves source and recovers\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\n\t\tsrc := \u0026scriptedTokenSource{\n\t\t\tonCall: func(call int32) (*oauth2.Token, error) {\n\t\t\t\tif call == 1 {\n\t\t\t\t\treturn nil, \u0026oauth2.RetrieveError{Response: \u0026http.Response{StatusCode: http.StatusServiceUnavailable}}\n\t\t\t\t}\n\t\t\t\treturn \u0026oauth2.Token{\n\t\t\t\t\tAccessToken: \"recovered-token\",\n\t\t\t\t\tTokenType:   \"bearer\",\n\t\t\t\t\tExpiry:      time.Now().Add(time.Hour),\n\t\t\t\t}, nil\n\t\t\t},\n\t\t}\n\t\tm.mu.Lock()\n\t\tm.source = src\n\t\tm.tokenGeneration = 1\n\t\tm.mu.Unlock()\n\n\t\tassert.False(t, m.HasToken())\n\t\tassert.Equal(t, int32(1), src.calls.Load())\n\n\t\tassert.True(t, m.HasToken(), \"preserved source should succeed once the endpoint recovers\")\n\t\tassert.Equal(t, \"recovered-token\", m.AccessToken())\n\t})\n}",
+      "diff_lines_hit": 52,
+      "diff_lines_total": 120,
+      "zero_diff_hit": false,
+      "covered_mutants": 11,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#7",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#8",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#9",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#10",
+        "internal/oauth/manager.go:isTerminalRefreshError:INVERT_LOGICAL#1",
+        "internal/oauth/manager.go:isTerminalRefreshError:CONDITIONALS_NEGATION#1"
+      ],
+      "sole_killed_mutants": [
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#7",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#9",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#10",
+        "internal/oauth/manager.go:isTerminalRefreshError:INVERT_LOGICAL#1",
+        "internal/oauth/manager.go:isTerminalRefreshError:CONDITIONALS_NEGATION#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestIsTerminalRefreshError",
+      "file": "internal/oauth/manager_test.go",
+      "pkg": "./internal/oauth",
+      "lines": 38,
+      "subtests": 1,
+      "code": "func TestIsTerminalRefreshError(t *testing.T) {\n\tretrieveError := func(status int, code string, headers ...string) error {\n\t\tre := \u0026oauth2.RetrieveError{ErrorCode: code}\n\t\tif status != 0 {\n\t\t\tre.Response = \u0026http.Response{StatusCode: status, Header: make(http.Header)}\n\t\t\tfor i := 0; i+1 \u003c len(headers); i += 2 {\n\t\t\t\tre.Response.Header.Set(headers[i], headers[i+1])\n\t\t\t}\n\t\t}\n\t\treturn re\n\t}\n\ttests := []struct {\n\t\tname string\n\t\terr  error\n\t\twant bool\n\t}{\n\t\t{\"network error\", errors.New(\"network failure\"), false},\n\t\t{\"invalid grant\", retrieveError(0, \"invalid_grant\"), true},\n\t\t{\"request timeout\", retrieveError(http.StatusRequestTimeout, \"\"), false},\n\t\t{\"rate limited\", retrieveError(http.StatusTooManyRequests, \"\"), false},\n\t\t{\"forbidden with retry-after\", retrieveError(http.StatusForbidden, \"\", \"Retry-After\", \"60\"), false},\n\t\t{\"forbidden without retry-after\", retrieveError(http.StatusForbidden, \"\"), true},\n\t\t{\"server failure\", retrieveError(http.StatusInternalServerError, \"\"), false},\n\t\t{\"retryable status overrides code\", retrieveError(http.StatusServiceUnavailable, \"invalid_grant\"), false},\n\t\t{\"server_error code\", retrieveError(http.StatusBadRequest, \"server_error\"), false},\n\t\t{\"temporarily_unavailable code\", retrieveError(http.StatusBadRequest, \"temporarily_unavailable\"), false},\n\t\t{\"empty code with client error\", retrieveError(http.StatusBadRequest, \"\"), true},\n\t\t{\"empty code without response\", retrieveError(0, \"\"), false},\n\t\t{\"empty code with success status\", retrieveError(http.StatusOK, \"\"), false},\n\t\t{\"OAuth error with success status\", retrieveError(http.StatusOK, \"bad_refresh_token\"), true},\n\t\t{\"wrapped invalid grant\", \u0026url.Error{Err: retrieveError(0, \"invalid_grant\")}, true},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tassert.Equal(t, tt.want, isTerminalRefreshError(tt.err))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 14,
+      "diff_lines_total": 120,
+      "zero_diff_hit": false,
+      "covered_mutants": 3,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#3"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestRefreshCoordinationAndRecovery",
+      "file": "internal/oauth/manager_test.go",
+      "pkg": "./internal/oauth",
+      "lines": 94,
+      "subtests": 2,
+      "code": "func TestRefreshCoordinationAndRecovery(t *testing.T) {\n\tt.Run(\"concurrent refresh coordinates terminal retirement without holding manager lock\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\n\t\tentered := make(chan struct{})\n\t\trelease := make(chan struct{})\n\t\tjoined := make(chan struct{})\n\t\tvar enterOnce, joinOnce sync.Once\n\t\tm.onRefreshJoin = func() { joinOnce.Do(func() { close(joined) }) }\n\t\tsrc := \u0026scriptedTokenSource{\n\t\t\tonCall: func(call int32) (*oauth2.Token, error) {\n\t\t\t\tif call == 1 {\n\t\t\t\t\tenterOnce.Do(func() { close(entered) })\n\t\t\t\t\t\u003c-release\n\t\t\t\t\treturn nil, \u0026oauth2.RetrieveError{ErrorCode: \"invalid_grant\"}\n\t\t\t\t}\n\t\t\t\treturn \u0026oauth2.Token{\n\t\t\t\t\tAccessToken: \"should-not-bypass-retirement\",\n\t\t\t\t\tTokenType:   \"bearer\",\n\t\t\t\t\tExpiry:      time.Now().Add(time.Hour),\n\t\t\t\t}, nil\n\t\t\t},\n\t\t}\n\t\tm.mu.Lock()\n\t\tm.source = src\n\t\tm.tokenGeneration = 1\n\t\tm.mu.Unlock()\n\n\t\tfirst := make(chan bool, 1)\n\t\tgo func() {\n\t\t\tfirst \u003c- m.HasToken()\n\t\t}()\n\n\t\t\u003c-entered\n\t\t// Manager mutex must not be held while src.Token() is running.\n\t\tassert.False(t, m.Cancel(\"\"))\n\n\t\tsecond := make(chan bool, 1)\n\t\tgo func() {\n\t\t\tsecond \u003c- m.HasToken()\n\t\t}()\n\t\t\u003c-joined\n\n\t\tclose(release)\n\t\tassert.False(t, \u003c-first)\n\t\tassert.False(t, \u003c-second)\n\t\tassert.Equal(t, int32(1), src.calls.Load(), \"concurrent callers must share the single in-flight refresh\")\n\t\tassert.Empty(t, m.AccessToken())\n\t})\n\n\tt.Run(\"HasToken rechecks token generation after blocked refresh fails\", func(t *testing.T) {\n\t\tf := newFakeGitHub(t)\n\t\tm := newManager(t, f)\n\t\tstaleSource := \u0026blockingTokenSource{\n\t\t\tentered: make(chan struct{}),\n\t\t\trelease: make(chan struct{}),\n\t\t}\n\t\tjoined := make(chan struct{})\n\t\tvar joinOnce sync.Once\n\t\tm.onRefreshJoin = func() { joinOnce.Do(func() { close(joined) }) }\n\n\t\tm.mu.Lock()\n\t\tm.source = staleSource\n\t\tm.status = statusInProgress\n\t\tm.flowID = \"existing-flow\"\n\t\tm.done = make(chan struct{})\n\t\tm.mu.Unlock()\n\n\t\tfirst := make(chan bool, 1)\n\t\tgo func() {\n\t\t\tfirst \u003c- m.HasToken()\n\t\t}()\n\n\t\t\u003c-staleSource.entered\n\n\t\tsecond := make(chan bool, 1)\n\t\tgo func() {\n\t\t\tsecond \u003c- m.HasToken()\n\t\t}()\n\t\t\u003c-joined\n\n\t\tm.complete(\"existing-flow\", \u0026oauth2.Token{\n\t\t\tAccessToken: \"installed-token\",\n\t\t\tTokenType:   \"bearer\",\n\t\t\tExpiry:      time.Now().Add(time.Hour),\n\t\t}, nil)\n\t\tclose(staleSource.release)\n\n\t\tassert.True(t, \u003c-first)\n\t\tassert.True(t, \u003c-second)\n\t\tassert.Equal(t, \"installed-token\", m.AccessToken())\n\t})\n}",
+      "diff_lines_hit": 64,
+      "diff_lines_total": 120,
+      "zero_diff_hit": false,
+      "covered_mutants": 13,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#5",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#6",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#8",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#9",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#10"
+      ],
+      "sole_killed_mutants": [
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#5",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#6",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#9",
+        "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#10"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "internal/oauth/manager.go",
+      "line": 204,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "internal/ghmcp/oauth.go",
+      "line": 218,
+      "status": "APPLY_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "internal/oauth/manager.go",
+      "line": 221,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestIsTerminalRefreshError"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 134,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAuthenticatePKCEViaBrowser"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 130,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAuthenticatePKCEViaBrowser"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 134,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAuthenticatePKCEViaBrowser"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#5",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 141,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRefreshCoordinationAndRecovery"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#6",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 145,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRefreshCoordinationAndRecovery"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#7",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 164,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#8",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 167,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAuthenticateDeviceFlow",
+        "TestAuthenticateDevicePollingPending",
+        "TestAuthenticateHeadlessPrefersDeviceFlow",
+        "TestAuthenticateLastDitchUserAction",
+        "TestAuthenticatePKCEViaBrowser",
+        "TestAuthenticateRechecksTokenBeforeStartingFlow",
+        "TestAuthenticateRefreshesExpiringGitHubAppToken",
+        "TestAuthenticateSingleFlight",
+        "TestAuthenticateURLElicitation",
+        "TestAuthenticateUndeliverablePromptFallsBack",
+        "TestAwaitTokenCompletesCurrentFlow",
+        "TestCancelAndAwaitTokenAreFlowScoped"
+      ],
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp",
+        "TestRefreshCoordinationAndRecovery"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#9",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 173,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp",
+        "TestRefreshCoordinationAndRecovery"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:Manager.accessToken:CONDITIONALS_NEGATION#10",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 182,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp",
+        "TestRefreshCoordinationAndRecovery"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:isTerminalRefreshError:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 220,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:isTerminalRefreshError:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 220,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestCancelAfterFlowCompletionIsNoOp"
+      ]
+    },
+    {
+      "id": "internal/oauth/manager.go:isTerminalRefreshError:INVERT_LOGICAL#2",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 222,
+      "status": "COMPILE_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "internal/oauth/manager.go:isTerminalRefreshError:INVERT_LOGICAL#3",
+      "source": "gremlins",
+      "file": "internal/oauth/manager.go",
+      "line": 221,
+      "status": "COMPILE_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "pr_id": "P09_ai",
+  "repo": "github/github-mcp-server",
+  "number": 3355,
+  "group": "ai",
+  "prod_lines": 262,
+  "test_lines": 305,
+  "test_to_prod_ratio": 1.1641221374045803,
+  "new_test_count": 1,
+  "modified_test_count": 4,
+  "diff_prod_line_count": 106,
+  "mutants_tested": 10,
+  "revert_compile_fail": true,
+  "duration_ms": 78256,
+  "new_tests": [
+    {
+      "name": "TestGetPendingPullRequestReviewForViewerPaginates",
+      "file": "pkg/github/pullrequests_test.go",
+      "pkg": "./pkg/github",
+      "lines": 50,
+      "subtests": 0,
+      "code": "func TestGetPendingPullRequestReviewForViewerPaginates(t *testing.T) {\n\tt.Parallel()\n\n\tvar reviewQueries atomic.Int32\n\ttransport := NewMockRoundTripper().OnRequest(http.MethodPost, \"/graphql\", func(w http.ResponseWriter, r *http.Request) {\n\t\tvar request struct {\n\t\t\tQuery     string         `json:\"query\"`\n\t\t\tVariables map[string]any `json:\"variables\"`\n\t\t}\n\t\trequire.NoError(t, json.NewDecoder(r.Body).Decode(\u0026request))\n\n\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t\tswitch {\n\t\tcase strings.Contains(request.Query, \"viewer\"):\n\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(map[string]any{\n\t\t\t\t\"data\": map[string]any{\n\t\t\t\t\t\"viewer\": map[string]any{\"id\": \"U_viewer\"},\n\t\t\t\t},\n\t\t\t}))\n\t\tcase strings.Contains(request.Query, \"reviews\"):\n\t\t\tqueryNumber := reviewQueries.Add(1)\n\t\t\tif queryNumber == 1 {\n\t\t\t\tassert.Nil(t, request.Variables[\"after\"])\n\t\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(pendingReviewsResponse(\n\t\t\t\t\t[]pendingReviewQueryReview{{id: \"PR_other\", authorID: \"U_other\"}},\n\t\t\t\t\ttrue,\n\t\t\t\t\t\"cursor-1\",\n\t\t\t\t)))\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tassert.Equal(t, \"cursor-1\", request.Variables[\"after\"])\n\t\t\trequire.NoError(t, json.NewEncoder(w).Encode(pendingReviewsResponse(\n\t\t\t\t[]pendingReviewQueryReview{{id: \"PR_viewer\", authorID: \"U_viewer\"}},\n\t\t\t\tfalse,\n\t\t\t\t\"\",\n\t\t\t)))\n\t\tdefault:\n\t\t\tt.Fatalf(\"unexpected GraphQL query: %s\", request.Query)\n\t\t}\n\t})\n\n\tclient := githubv4.NewClient(\u0026http.Client{Transport: transport})\n\treviewID, result := getPendingPullRequestReviewForViewer(context.Background(), client, \"owner\", \"repo\", 42)\n\n\trequire.Nil(t, result)\n\trequire.NotNil(t, reviewID)\n\tassert.Equal(t, githubv4.ID(\"PR_viewer\"), *reviewID)\n\tassert.Equal(t, int32(2), reviewQueries.Load())\n}",
+      "diff_lines_hit": 53,
+      "diff_lines_total": 106,
+      "zero_diff_hit": false,
+      "covered_mutants": 7,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "siever#3",
+        "pkg/github/pullrequests.go:pendingReviewAuthor.id:CONDITIONALS_NEGATION#1",
+        "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2205,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAddPullRequestReviewCommentToPendingReview"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2266,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAddPullRequestReviewCommentToPendingReview"
+      ],
+      "killed_by_new": [
+        "TestGetPendingPullRequestReviewForViewerPaginates"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2267,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAddPullRequestReviewCommentToPendingReview",
+        "TestDeletePendingPullRequestReview",
+        "TestGranularAddPullRequestReviewComment",
+        "TestSubmitPendingPullRequestReview"
+      ],
+      "killed_by_new": [
+        "TestGetPendingPullRequestReviewForViewerPaginates"
+      ]
+    },
+    {
+      "id": "pkg/github/pullrequests.go:DeletePendingPullRequestReview:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2030,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDeletePendingPullRequestReview"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/pullrequests.go:SubmitPendingPullRequestReview:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 1993,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestSubmitPendingPullRequestReview"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/pullrequests.go:AddCommentToPendingReviewCall:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2143,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestGranularAddPullRequestReviewComment"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/pullrequests.go:pendingReviewAuthor.id:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2211,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAddPullRequestReviewCommentToPendingReview",
+        "TestDeletePendingPullRequestReview",
+        "TestGranularAddPullRequestReviewComment",
+        "TestSubmitPendingPullRequestReview"
+      ],
+      "killed_by_new": [
+        "TestGetPendingPullRequestReviewForViewerPaginates"
+      ]
+    },
+    {
+      "id": "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2225,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestGranularAddPullRequestReviewComment"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2258,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestGranularAddPullRequestReviewComment"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "pkg/github/pullrequests.go",
+      "line": 2266,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestAddPullRequestReviewCommentToPendingReview",
+        "TestDeletePendingPullRequestReview",
+        "TestGranularAddPullRequestReviewComment",
+        "TestSubmitPendingPullRequestReview"
+      ],
+      "killed_by_new": [
+        "TestGetPendingPullRequestReviewForViewerPaginates"
+      ]
+    }
+  ]
+}

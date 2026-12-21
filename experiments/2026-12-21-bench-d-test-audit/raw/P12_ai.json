@@ -1,0 +1,272 @@
+{
+  "pr_id": "P12_ai",
+  "repo": "labstack/echo",
+  "number": 3062,
+  "group": "ai",
+  "prod_lines": 144,
+  "test_lines": 185,
+  "test_to_prod_ratio": 1.2847222222222223,
+  "new_test_count": 4,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 138,
+  "mutants_tested": 15,
+  "revert_compile_fail": true,
+  "duration_ms": 60188,
+  "new_tests": [
+    {
+      "name": "TestProblemDetailsHTTPErrorHandler",
+      "file": "rfc9457_test.go",
+      "pkg": ".",
+      "lines": 130,
+      "subtests": 1,
+      "code": "func TestProblemDetailsHTTPErrorHandler(t *testing.T) {\n\tvar testCases = []struct {\n\t\twhenError        error\n\t\tname             string\n\t\twhenMethod       string\n\t\texpectBody       string\n\t\texpectStatus     int\n\t\tgivenExposeError bool\n\t}{\n\t\t{\n\t\t\tname:             \"ok, expose error = true, HTTPError, no wrapped err\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenError:        \u0026HTTPError{Code: http.StatusTeapot, Message: \"my_error\"},\n\t\t\texpectStatus:     http.StatusTeapot,\n\t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:             \"ok, expose error = true, HTTPError + wrapped error\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenError:        HTTPError{Code: http.StatusTeapot, Message: \"my_error\"}.Wrap(errors.New(\"internal_error\")),\n\t\t\texpectStatus:     http.StatusTeapot,\n\t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error: internal_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:             \"ok, expose error = true, HTTPError + wrapped HTTPError\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenError:        HTTPError{Code: http.StatusTeapot, Message: \"my_error\"}.Wrap(\u0026HTTPError{Code: http.StatusTeapot, Message: \"early_error\"}),\n\t\t\texpectStatus:     http.StatusTeapot,\n\t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error: code=418, message=early_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, expose error = false, HTTPError + wrapped error\",\n\t\t\twhenError:    HTTPError{Code: http.StatusTeapot, Message: \"my_error\"}.Wrap(errors.New(\"internal_error\")),\n\t\t\texpectStatus: http.StatusTeapot,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, expose error = false, HTTPError\",\n\t\t\twhenError:    \u0026HTTPError{Code: http.StatusTeapot, Message: \"my_error\"},\n\t\t\texpectStatus: http.StatusTeapot,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"my_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:             \"ok, expose error = true, HTTPError, no message, wrapped error\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenError:        HTTPError{Code: http.StatusTeapot, Message: \"\"}.Wrap(errors.New(\"internal_error\")),\n\t\t\texpectStatus:     http.StatusTeapot,\n\t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418,\"detail\":\"internal_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, expose error = false, HTTPError, no message\",\n\t\t\twhenError:    \u0026HTTPError{Code: http.StatusTeapot, Message: \"\"},\n\t\t\texpectStatus: http.StatusTeapot,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"I'm a teapot\",\"status\":418}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:             \"ok, expose error = true, plain error\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenError:        fmt.Errorf(\"my errors wraps: %w\", errors.New(\"internal_error\")),\n\t\t\texpectStatus:     http.StatusInternalServerError,\n\t\t\texpectBody:       `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"my errors wraps: internal_error\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, expose error = false, plain error\",\n\t\t\twhenError:    fmt.Errorf(\"my errors wraps: %w\", errors.New(\"internal_error\")),\n\t\t\texpectStatus: http.StatusInternalServerError,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:             \"ok, http.HEAD, expose error = true, plain error\",\n\t\t\tgivenExposeError: true,\n\t\t\twhenMethod:       http.MethodHead,\n\t\t\twhenError:        fmt.Errorf(\"my errors wraps: %w\", errors.New(\"internal_error\")),\n\t\t\texpectStatus:     http.StatusInternalServerError,\n\t\t\texpectBody:       ``,\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, error is *ProblemError, used as-is\",\n\t\t\twhenMethod:   http.MethodGet,\n\t\t\twhenError:    \u0026ProblemError{Type: \"https://example.com/probs/out-of-credit\", Title: \"You do not have enough credit.\", Status: http.StatusForbidden, Detail: \"Your current balance is 30, but that costs 50.\", Instance: \"/account/12345/msgs/abc\"},\n\t\t\texpectStatus: http.StatusForbidden,\n\t\t\texpectBody:   `{\"type\":\"https://example.com/probs/out-of-credit\",\"title\":\"You do not have enough credit.\",\"status\":403,\"detail\":\"Your current balance is 30, but that costs 50.\",\"instance\":\"/account/12345/msgs/abc\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, error is *ProblemError with zero fields, defaults are filled\",\n\t\t\twhenMethod:   http.MethodGet,\n\t\t\twhenError:    \u0026ProblemError{},\n\t\t\texpectStatus: http.StatusInternalServerError,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, custom error implements ProblemErrorer\",\n\t\t\twhenMethod:   http.MethodGet,\n\t\t\twhenError:    \u0026customProblemErrorer{pe: \u0026ProblemError{Status: http.StatusConflict, Detail: \"already exists\"}},\n\t\t\texpectStatus: http.StatusConflict,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"already exists\"}` + \"\\n\",\n\t\t},\n\t\t{\n\t\t\tname:         \"ok, custom error implements ProblemErrorer, returns nil\",\n\t\t\twhenMethod:   http.MethodGet,\n\t\t\twhenError:    \u0026customProblemErrorer{pe: nil},\n\t\t\texpectStatus: http.StatusInternalServerError,\n\t\t\texpectBody:   `{\"type\":\"about:blank\",\"title\":\"Internal Server Error\",\"status\":500}` + \"\\n\",\n\t\t},\n\t}\n\n\tfor _, tc := range testCases {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\te := New()\n\t\t\te.Logger = slog.New(slog.DiscardHandler)\n\t\t\te.Any(\"/path\", func(c *Context) error {\n\t\t\t\treturn tc.whenError\n\t\t\t})\n\n\t\t\te.HTTPErrorHandler = ProblemDetailsHTTPErrorHandler(tc.givenExposeError)\n\n\t\t\tmethod := http.MethodGet\n\t\t\tif tc.whenMethod != \"\" {\n\t\t\t\tmethod = tc.whenMethod\n\t\t\t}\n\t\t\treq := httptest.NewRequest(method, \"/path\", nil)\n\t\t\trec := httptest.NewRecorder()\n\t\t\te.ServeHTTP(rec, req)\n\n\t\t\tassert.Equal(t, tc.expectStatus, rec.Code)\n\t\t\tassert.Equal(t, tc.expectBody, rec.Body.String())\n\t\t\tassert.Equal(t, MIMEApplicationProblemJSON, rec.Header().Get(HeaderContentType))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 49,
+      "diff_lines_total": 138,
+      "zero_diff_hit": false,
+      "covered_mutants": 14,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#4",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:INVERT_LOGICAL#1",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#2",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#3",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#4",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#5",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#6",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#7",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#8"
+      ],
+      "sole_killed_mutants": [
+        "siever#4",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:INVERT_LOGICAL#1",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#2",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#3",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#4",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#5",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#6",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#7",
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#8"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestProblemDetailsHTTPErrorHandler_CommittedResponse",
+      "file": "rfc9457_test.go",
+      "pkg": ".",
+      "lines": 13,
+      "subtests": 0,
+      "code": "func TestProblemDetailsHTTPErrorHandler_CommittedResponse(t *testing.T) {\n\te := New()\n\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n\tresp := httptest.NewRecorder()\n\tc := e.NewContext(req, resp)\n\n\tc.orgResponse.Committed = true\n\terrHandler := ProblemDetailsHTTPErrorHandler(false)\n\n\terrHandler(c, errors.New(\"my_error\"))\n\tassert.Equal(t, http.StatusOK, resp.Code)\n\tassert.Equal(t, \"\", resp.Header().Get(HeaderContentType))\n}",
+      "diff_lines_hit": 5,
+      "diff_lines_total": 138,
+      "zero_diff_hit": false,
+      "covered_mutants": 2,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#1"
+      ],
+      "sole_killed_mutants": [
+        "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestProblemError_Error",
+      "file": "rfc9457_test.go",
+      "pkg": ".",
+      "lines": 7,
+      "subtests": 0,
+      "code": "func TestProblemError_Error(t *testing.T) {\n\tpe := \u0026ProblemError{Status: http.StatusTeapot, Title: \"I'm a teapot\"}\n\tassert.Equal(t, \"code=418, message=I'm a teapot\", pe.Error())\n\n\tpe.Detail = \"brewing\"\n\tassert.Equal(t, \"code=418, message=I'm a teapot: brewing\", pe.Error())\n}",
+      "diff_lines_hit": 6,
+      "diff_lines_total": 138,
+      "zero_diff_hit": false,
+      "covered_mutants": 1,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "rfc9457.go:ProblemError.Error:CONDITIONALS_NEGATION#1"
+      ],
+      "sole_killed_mutants": [
+        "rfc9457.go:ProblemError.Error:CONDITIONALS_NEGATION#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestProblemError_StatusCode",
+      "file": "rfc9457_test.go",
+      "pkg": ".",
+      "lines": 4,
+      "subtests": 0,
+      "code": "func TestProblemError_StatusCode(t *testing.T) {\n\tpe := \u0026ProblemError{Status: http.StatusTeapot}\n\tassert.Equal(t, http.StatusTeapot, pe.StatusCode())\n}",
+      "diff_lines_hit": 3,
+      "diff_lines_total": 138,
+      "zero_diff_hit": false,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "rfc9457.go",
+      "line": 77,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "rfc9457.go",
+      "line": 85,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "rfc9457.go",
+      "line": 117,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "rfc9457.go",
+      "line": 121,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 70,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemError.Error:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 32,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemError_Error"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 70,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler_CommittedResponse"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 79,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 94,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#4",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 95,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#5",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 107,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#6",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 110,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#7",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 113,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#8",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 120,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestProblemDetailsHTTPErrorHandler"
+      ]
+    },
+    {
+      "id": "rfc9457.go:ProblemDetailsHTTPErrorHandler:CONDITIONALS_NEGATION#9",
+      "source": "gremlins",
+      "file": "rfc9457.go",
+      "line": 125,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

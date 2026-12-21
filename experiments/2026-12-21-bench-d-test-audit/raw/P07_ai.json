@@ -1,0 +1,105 @@
+{
+  "pr_id": "P07_ai",
+  "repo": "gofiber/fiber",
+  "number": 4893,
+  "group": "ai",
+  "prod_lines": 17,
+  "test_lines": 38,
+  "test_to_prod_ratio": 2.235294117647059,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 9,
+  "mutants_tested": 6,
+  "revert_compile_fail": false,
+  "duration_ms": 43817,
+  "new_tests": [
+    {
+      "name": "Test_CSRF_ExpiredCookieCarriesExpires",
+      "file": "middleware/csrf/csrf_test.go",
+      "pkg": "./middleware/csrf",
+      "lines": 35,
+      "subtests": 1,
+      "code": "func Test_CSRF_ExpiredCookieCarriesExpires(t *testing.T) {\n\tt.Parallel()\n\tfor _, tc := range []struct {\n\t\tname        string\n\t\tsessionOnly bool\n\t}{\n\t\t{name: \"persistent cookie\"},\n\t\t{name: \"session-only cookie\", sessionOnly: true},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tapp := fiber.New()\n\t\t\tapp.Use(New(Config{CookieSessionOnly: tc.sessionOnly}))\n\t\t\tapp.All(\"/\", func(c fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })\n\n\t\t\t// A cookie that carries a token has a lifetime only when it is not session-only.\n\t\t\tissued := responseCookie(t, apptest.Expect(t, app, \"/\", fiber.StatusOK), ConfigDefault.CookieName)\n\t\t\trequire.NotEmpty(t, issued.Value)\n\t\t\trequire.Equal(t, tc.sessionOnly, issued.Expires.IsZero())\n\t\t\trequire.Zero(t, issued.MaxAge, \"the lifetime of a persistent cookie is sent as Expires\")\n\n\t\t\t// The cookie and the header agree, but the token is not in the storage.\n\t\t\tconst stale = \"stale-token\"\n\t\t\tresp := apptest.Expect(t, app, apptest.Req(fiber.MethodPost, \"/\",\n\t\t\t\tapptest.WithHeader(HeaderName, stale),\n\t\t\t\tapptest.WithHeader(fiber.HeaderCookie, ConfigDefault.CookieName+\"=\"+stale),\n\t\t\t), fiber.StatusForbidden)\n\n\t\t\tcookie := responseCookie(t, resp, ConfigDefault.CookieName)\n\t\t\trequire.Empty(t, cookie.Value)\n\t\t\trequire.False(t, cookie.Expires.IsZero(), \"Set-Cookie: %q\", resp.Header.Get(fiber.HeaderSetCookie))\n\t\t\trequire.True(t, cookie.Expires.Before(time.Now()))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 9,
+      "diff_lines_total": 9,
+      "zero_diff_hit": false,
+      "covered_mutants": 6,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "middleware/csrf/csrf.go:setCSRFCookie:INVERT_LOGICAL#1",
+        "middleware/csrf/csrf.go:setCSRFCookie:CONDITIONALS_NEGATION#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#1",
+        "middleware/csrf/csrf.go:setCSRFCookie:CONDITIONALS_NEGATION#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "middleware/csrf/csrf.go",
+      "line": 308,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "middleware/csrf/csrf.go",
+      "line": 309,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "middleware/csrf/csrf.go",
+      "line": 311,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "Test_CSRF_ExpiredCookieCarriesExpires"
+      ]
+    },
+    {
+      "id": "middleware/csrf/csrf.go:setCSRFCookie:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_CSRF_SessionModeCookieExpiresWithTheToken"
+      ],
+      "killed_by_new": [
+        "Test_CSRF_ExpiredCookieCarriesExpires"
+      ]
+    },
+    {
+      "id": "middleware/csrf/csrf.go:setCSRFCookie:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/csrf/csrf.go",
+      "line": 314,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "Test_CSRF_ExpiredCookieCarriesExpires"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "pr_id": "P05_human",
+  "repo": "XTLS/Xray-core",
+  "number": 7596,
+  "group": "human",
+  "prod_lines": 24,
+  "test_lines": 59,
+  "test_to_prod_ratio": 2.4583333333333335,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 24,
+  "mutants_tested": 2,
+  "revert_compile_fail": true,
+  "duration_ms": 32228,
+  "new_tests": [
+    {
+      "name": "TestAvoidDarwinTunUDPPort",
+      "file": "transport/internet/system_dialer_darwin_test.go",
+      "pkg": "./transport/internet",
+      "lines": 49,
+      "subtests": 0,
+      "code": "func TestAvoidDarwinTunUDPPort(t *testing.T) {\n\tvar lc net.ListenConfig\n\n\tfor _, addr := range []string{\"0.0.0.0:0\", \"[::]:0\"} {\n\t\tfirst, err := lc.ListenPacket(context.Background(), \"udp\", addr)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"ListenPacket(%s): %v\", addr, err)\n\t\t}\n\t\tfirstPort := first.LocalAddr().(*net.UDPAddr).Port\n\n\t\tctx := session.ContextWithInbound(context.Background(), \u0026session.Inbound{\n\t\t\tName:   \"tun\",\n\t\t\tSource: net.UDPDestination(net.ParseAddress(\"169.254.10.1\"), net.Port(firstPort)),\n\t\t})\n\t\tgot, err := avoidDarwinTunUDPPort(ctx, first, func() (net.PacketConn, error) {\n\t\t\treturn lc.ListenPacket(context.Background(), \"udp\", addr)\n\t\t})\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"avoidDarwinTunUDPPort(%s): %v\", addr, err)\n\t\t}\n\t\tdefer got.Close()\n\n\t\tif gotPort := got.LocalAddr().(*net.UDPAddr).Port; gotPort == firstPort {\n\t\t\tt.Fatalf(\"%s: expected rebound port != %d, got %d\", addr, firstPort, gotPort)\n\t\t}\n\t\tif err := first.Close(); err == nil {\n\t\t\tt.Fatalf(\"%s: expected colliding socket to be closed\", addr)\n\t\t}\n\t}\n\n\t// Non-TUN inbound should not rebind.\n\tconn, err := lc.ListenPacket(context.Background(), \"udp\", \"0.0.0.0:0\")\n\tif err != nil {\n\t\tt.Fatalf(\"ListenPacket: %v\", err)\n\t}\n\tdefer conn.Close()\n\tport := conn.LocalAddr().(*net.UDPAddr).Port\n\tctx := session.ContextWithInbound(context.Background(), \u0026session.Inbound{\n\t\tName:   \"socks\",\n\t\tSource: net.UDPDestination(net.ParseAddress(\"127.0.0.1\"), net.Port(port)),\n\t})\n\tgot, err := avoidDarwinTunUDPPort(ctx, conn, func() (net.PacketConn, error) {\n\t\tt.Fatal(\"unexpected rebind for non-TUN inbound\")\n\t\treturn nil, nil\n\t})\n\tif err != nil || got != conn {\n\t\tt.Fatalf(\"got (%v, %v), want original conn\", got, err)\n\t}\n}",
+      "diff_lines_hit": 9,
+      "diff_lines_total": 24,
+      "zero_diff_hit": false,
+      "covered_mutants": 2,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "ZERO_KILL",
+      "flags": [
+        "ZERO_KILL"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "transport/internet/system_dialer.go",
+      "line": 194,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "transport/internet/system_dialer.go",
+      "line": 197,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    }
+  ]
+}

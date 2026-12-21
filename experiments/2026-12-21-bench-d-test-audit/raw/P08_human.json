@@ -1,0 +1,196 @@
+{
+  "pr_id": "P08_human",
+  "repo": "gofiber/fiber",
+  "number": 4869,
+  "group": "human",
+  "prod_lines": 38,
+  "test_lines": 25,
+  "test_to_prod_ratio": 0.6578947368421053,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 34,
+  "mutants_tested": 12,
+  "revert_compile_fail": false,
+  "duration_ms": 31237,
+  "new_tests": [
+    {
+      "name": "Test_FormBinder_BindMultipart_SameKeyTwice",
+      "file": "binder/form_test.go",
+      "pkg": "./binder",
+      "lines": 24,
+      "subtests": 0,
+      "code": "func Test_FormBinder_BindMultipart_SameKeyTwice(t *testing.T) {\n\tt.Parallel()\n\tb := \u0026FormBinding{EnableSplitting: true}\n\n\ttype payload struct {\n\t\tTags []string `form:\"tags\"`\n\t}\n\n\treq := newMultipartRequestWith(t, func(mw *multipart.Writer) {\n\t\trequire.NoError(t, mw.WriteField(\"tags\", \"a\"))\n\t\trequire.NoError(t, mw.WriteField(\"tags\", \"b\"))\n\t\trequire.NoError(t, mw.WriteField(\"tags\", \"c\"))\n\t\trequire.NoError(t, mw.WriteField(\"tags[]\", \"d,e\"))\n\t})\n\n\tvar p payload\n\trequire.NoError(t, b.Bind(req, \u0026p))\n\trequire.ElementsMatch(t, []string{\"a\", \"b\", \"c\", \"d\", \"e\"}, p.Tags)\n\n\tform, err := req.MultipartForm()\n\trequire.NoError(t, err)\n\trequire.Equal(t, []string{\"a\", \"b\", \"c\"}, form.Value[\"tags\"])\n\trequire.Equal(t, []string{\"d,e\"}, form.Value[\"tags[]\"])\n}",
+      "diff_lines_hit": 18,
+      "diff_lines_total": 34,
+      "zero_diff_hit": false,
+      "covered_mutants": 10,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "binder/form.go:FormBinding.bindMultipart:CONDITIONALS_NEGATION#2",
+        "binder/mapping.go:bindData.bindValues:CONDITIONALS_NEGATION#1",
+        "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "binder/form.go",
+      "line": 105,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "binder/mapping.go",
+      "line": 1131,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "binder/mapping.go",
+      "line": 1114,
+      "status": "APPLY_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "binder/form.go:FormBinding.bindMultipart:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "binder/form.go",
+      "line": 94,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_Binders_KeyDepthLimit",
+        "Test_FormBinder_BindMultipart",
+        "Test_FormBinder_BindMultipart_MapsClearedBetweenRequests",
+        "Test_FormBinder_Bind_MixedCaseContentType",
+        "Test_FormSources_Bind",
+        "Test_FormSources_OptionalIDParam",
+        "Test_FormSources_PointerScalars",
+        "Test_Notation_FormAndQuery",
+        "Test_PairSources_Bind",
+        "Test_PairSources_ParseError",
+        "Test_PairSources_Splitting_ElementWhitespace"
+      ],
+      "killed_by_new": [
+        "Test_FormBinder_BindMultipart_SameKeyTwice"
+      ]
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1115,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_Binders_ErrorPaths",
+        "Test_Binders_KeyDepthLimit",
+        "Test_FormBinder_BindMultipart",
+        "Test_FormBinder_BindMultipart_MapsClearedBetweenRequests",
+        "Test_FormBinder_Bind_MixedCaseContentType",
+        "Test_FormSources_Bind",
+        "Test_FormSources_OptionalIDParam",
+        "Test_FormSources_PointerScalars",
+        "Test_Notation_FormAndQuery",
+        "Test_PairSources_Bind",
+        "Test_PairSources_ParseError",
+        "Test_PairSources_Splitting_ElementWhitespace"
+      ],
+      "killed_by_new": [
+        "Test_FormBinder_BindMultipart_SameKeyTwice"
+      ]
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_FormBinder_BindMultipart",
+        "Test_FormSources_Bind",
+        "Test_PairSources_Bind",
+        "Test_PairSources_Splitting_ElementWhitespace"
+      ],
+      "killed_by_new": [
+        "Test_FormBinder_BindMultipart_SameKeyTwice"
+      ]
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#2",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_FormBinder_BindMultipart",
+        "Test_FormSources_Bind",
+        "Test_PairSources_Bind",
+        "Test_PairSources_Splitting_ElementWhitespace"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:CONDITIONALS_BOUNDARY#1",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1118,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#3",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1119,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "binder/mapping.go:hasComma:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "binder/mapping.go",
+      "line": 1131,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_FormSources_Bind",
+        "Test_PairSources_Bind",
+        "Test_PairSources_Splitting_ElementWhitespace"
+      ],
+      "killed_by_new": null
+    }
+  ]
+}

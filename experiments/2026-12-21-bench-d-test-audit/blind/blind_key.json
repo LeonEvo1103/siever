@@ -1,0 +1,510 @@
+[
+  {
+    "pr_id": "P14_ai",
+    "group": "ai",
+    "repo": "d2lang/d2",
+    "number": 3507,
+    "test_name": "TestPositionedTooltipHasNoFocusBox",
+    "file": "d2renderers/d2svg/tooltip_focus_test.go",
+    "lines": 14,
+    "flags": [
+      "ZERO_KILL"
+    ],
+    "diff_lines_hit": 12,
+    "diff_lines_total": 248,
+    "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+    "kill_classification": "ZERO_KILL",
+    "covered_mutants": 1,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D01"
+  },
+  {
+    "pr_id": "P09_ai",
+    "group": "ai",
+    "repo": "github/github-mcp-server",
+    "number": 3355,
+    "test_name": "TestGetPendingPullRequestReviewForViewerPaginates",
+    "file": "pkg/github/pullrequests_test.go",
+    "lines": 50,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 53,
+    "diff_lines_total": 106,
+    "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 7,
+    "killed_mutants": [
+      "siever#2",
+      "siever#3",
+      "pkg/github/pullrequests.go:pendingReviewAuthor.id:CONDITIONALS_NEGATION#1",
+      "pkg/github/pullrequests.go:getPendingPullRequestReviewForViewer:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D02"
+  },
+  {
+    "pr_id": "P08_human",
+    "group": "human",
+    "repo": "gofiber/fiber",
+    "number": 4869,
+    "test_name": "Test_FormBinder_BindMultipart_SameKeyTwice",
+    "file": "binder/form_test.go",
+    "lines": 24,
+    "flags": [
+      "PASS_ON_REVERT",
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 18,
+    "diff_lines_total": 34,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 10,
+    "killed_mutants": [
+      "binder/form.go:FormBinding.bindMultipart:CONDITIONALS_NEGATION#2",
+      "binder/mapping.go:bindData.bindValues:CONDITIONALS_NEGATION#1",
+      "binder/mapping.go:bindData.bindValues:INVERT_LOGICAL#1"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D03"
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "test_name": "TestDefaultJSONCodec_Decode_LargeBodyThenNormal",
+    "file": "json_test.go",
+    "lines": 13,
+    "flags": [
+      "PASS_ON_REVERT",
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 35,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 8,
+    "killed_mutants": [
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D04"
+  },
+  {
+    "pr_id": "P15_ai",
+    "group": "ai",
+    "repo": "d2lang/d2",
+    "number": 3492,
+    "test_name": "TestNestedChannelsKeepPortsApart",
+    "file": "d2layouts/d2talalayout/internal/routing/nested_channels_test.go",
+    "lines": 25,
+    "flags": [
+      "PASS_ON_REVERT"
+    ],
+    "diff_lines_hit": 11,
+    "diff_lines_total": 31,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "SOLE_KILLER",
+    "covered_mutants": 7,
+    "killed_mutants": [
+      "siever#2",
+      "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+      "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+    ],
+    "sole_killed_mutants": [
+      "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#29",
+      "d2layouts/d2talalayout/internal/routing/nested_channels.go:allocateNestedTracks:ARITHMETIC_BASE#31"
+    ],
+    "blind_id": "D05"
+  },
+  {
+    "pr_id": "P12_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3197,
+    "test_name": "TestContextRealIPPreservesCustomExtractor",
+    "file": "client_ip_security_test.go",
+    "lines": 9,
+    "flags": [
+      "ZERO_DIFF_HIT",
+      "PASS_ON_REVERT"
+    ],
+    "diff_lines_hit": 0,
+    "diff_lines_total": 46,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+    "covered_mutants": 0,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D06"
+  },
+  {
+    "pr_id": "P11_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3220,
+    "test_name": "TestRedirectValidAuthority",
+    "file": "middleware/redirect_test.go",
+    "lines": 12,
+    "flags": [
+      "PASS_ON_REVERT",
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 18,
+    "diff_lines_total": 52,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 14,
+    "killed_mutants": [
+      "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+      "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+      "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D07"
+  },
+  {
+    "pr_id": "P12_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3197,
+    "test_name": "TestClientIPTrustedProxySeparatesClients",
+    "file": "middleware/client_ip_security_test.go",
+    "lines": 14,
+    "flags": [
+      "ZERO_DIFF_HIT",
+      "PASS_ON_REVERT"
+    ],
+    "diff_lines_hit": 0,
+    "diff_lines_total": 46,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+    "covered_mutants": 0,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D08"
+  },
+  {
+    "pr_id": "P11_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3220,
+    "test_name": "TestRedirectUnchangedHost",
+    "file": "middleware/redirect_test.go",
+    "lines": 15,
+    "flags": [
+      "PASS_ON_REVERT"
+    ],
+    "diff_lines_hit": 5,
+    "diff_lines_total": 52,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "SOLE_KILLER",
+    "covered_mutants": 2,
+    "killed_mutants": [
+      "siever#1"
+    ],
+    "sole_killed_mutants": [
+      "siever#1"
+    ],
+    "blind_id": "D09"
+  },
+  {
+    "pr_id": "P11_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3220,
+    "test_name": "TestRedirectAsteriskTarget",
+    "file": "middleware/redirect_test.go",
+    "lines": 12,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 3,
+    "diff_lines_total": 52,
+    "revert_verdict": "FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 1,
+    "killed_mutants": [
+      "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D10"
+  },
+  {
+    "pr_id": "P08_ai",
+    "group": "ai",
+    "repo": "gofiber/fiber",
+    "number": 4895,
+    "test_name": "Test_CacheDeltaSecondsOverflow",
+    "file": "middleware/cache/cache_test.go",
+    "lines": 100,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 27,
+    "revert_verdict": "FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 6,
+    "killed_mutants": [
+      "siever#1",
+      "siever#2",
+      "siever#4",
+      "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#3",
+      "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#2"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D11"
+  },
+  {
+    "pr_id": "P06_human",
+    "group": "human",
+    "repo": "gofiber/fiber",
+    "number": 5071,
+    "test_name": "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText",
+    "file": "middleware/openapi/schema_test.go",
+    "lines": 14,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 24,
+    "diff_lines_total": 46,
+    "revert_verdict": "FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 11,
+    "killed_mutants": [
+      "middleware/openapi/schema.go:newValidateTarget:INVERT_LOGICAL#1",
+      "middleware/openapi/schema.go:validateTarget.dive:CONDITIONALS_NEGATION#1",
+      "middleware/openapi/schema.go:validateTarget.comparedAsJSON:INVERT_LOGICAL#1",
+      "middleware/openapi/schema.go:validateTarget.pattern:INVERT_LOGICAL#1"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D12"
+  },
+  {
+    "pr_id": "P01_ai",
+    "group": "ai",
+    "repo": "gohugoio/hugo",
+    "number": 15782,
+    "test_name": "TestFullRebuildSchedulerDoesNotBlock",
+    "file": "commands/hugobuilder_test.go",
+    "lines": 40,
+    "flags": [
+      "ZERO_DIFF_HIT"
+    ],
+    "diff_lines_hit": 0,
+    "diff_lines_total": 41,
+    "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+    "kill_classification": "SOLE_KILLER",
+    "covered_mutants": 0,
+    "killed_mutants": [
+      "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+    ],
+    "sole_killed_mutants": [
+      "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+    ],
+    "blind_id": "D13"
+  },
+  {
+    "pr_id": "P12_human",
+    "group": "human",
+    "repo": "labstack/echo",
+    "number": 3197,
+    "test_name": "TestContextRealIPIgnoresUntrustedHeaders",
+    "file": "client_ip_security_test.go",
+    "lines": 29,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 1,
+    "diff_lines_total": 46,
+    "revert_verdict": "FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 1,
+    "killed_mutants": [
+      "siever#1"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D14"
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "test_name": "TestDefaultJSONCodec_Decode_RejectsTrailingData",
+    "file": "json_test.go",
+    "lines": 15,
+    "flags": [
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 35,
+    "revert_verdict": "FAIL_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 8,
+    "killed_mutants": [
+      "siever#1",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D15"
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "test_name": "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+    "file": "json_test.go",
+    "lines": 20,
+    "flags": [
+      "PASS_ON_REVERT",
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 35,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 8,
+    "killed_mutants": [
+      "siever#3",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D16"
+  },
+  {
+    "pr_id": "P11_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3238,
+    "test_name": "TestBindUnsupportedMapValueTypes",
+    "file": "bind_test.go",
+    "lines": 26,
+    "flags": [
+      "ZERO_KILL"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 40,
+    "revert_verdict": "NOT_RUN",
+    "kill_classification": "ZERO_KILL",
+    "covered_mutants": 5,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D17"
+  },
+  {
+    "pr_id": "P14_ai",
+    "group": "ai",
+    "repo": "d2lang/d2",
+    "number": 3507,
+    "test_name": "TestTooltipFocusBoxStaysInViewport",
+    "file": "d2renderers/d2svg/tooltip_focus_test.go",
+    "lines": 49,
+    "flags": [
+      "ZERO_KILL"
+    ],
+    "diff_lines_hit": 150,
+    "diff_lines_total": 248,
+    "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+    "kill_classification": "ZERO_KILL",
+    "covered_mutants": 3,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D18"
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "test_name": "TestDefaultJSONCodec_Decode_PooledBufferReuse",
+    "file": "json_test.go",
+    "lines": 15,
+    "flags": [
+      "PASS_ON_REVERT",
+      "REDUNDANT"
+    ],
+    "diff_lines_hit": 10,
+    "diff_lines_total": 35,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "REDUNDANT",
+    "covered_mutants": 8,
+    "killed_mutants": [
+      "siever#3",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+      "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+    ],
+    "sole_killed_mutants": [],
+    "blind_id": "D19"
+  },
+  {
+    "pr_id": "P13_ai",
+    "group": "ai",
+    "repo": "labstack/echo",
+    "number": 3023,
+    "test_name": "TestDefaultJSONCodec_Decode_BodyReadError",
+    "file": "json_test.go",
+    "lines": 13,
+    "flags": [
+      "PASS_ON_REVERT"
+    ],
+    "diff_lines_hit": 11,
+    "diff_lines_total": 35,
+    "revert_verdict": "PASS_ON_REVERT",
+    "kill_classification": "SOLE_KILLER",
+    "covered_mutants": 5,
+    "killed_mutants": [
+      "siever#2"
+    ],
+    "sole_killed_mutants": [
+      "siever#2"
+    ],
+    "blind_id": "D20"
+  },
+  {
+    "pr_id": "P05_human",
+    "group": "human",
+    "repo": "XTLS/Xray-core",
+    "number": 7596,
+    "test_name": "TestAvoidDarwinTunUDPPort",
+    "file": "transport/internet/system_dialer_darwin_test.go",
+    "lines": 49,
+    "flags": [
+      "ZERO_KILL"
+    ],
+    "diff_lines_hit": 9,
+    "diff_lines_total": 24,
+    "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+    "kill_classification": "ZERO_KILL",
+    "covered_mutants": 2,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D21"
+  },
+  {
+    "pr_id": "P05_ai",
+    "group": "ai",
+    "repo": "XTLS/Xray-core",
+    "number": 7316,
+    "test_name": "TestLocalSharingViolation",
+    "file": "transport/internet/xdrive/local_windows_test.go",
+    "lines": 45,
+    "flags": [
+      "ZERO_DIFF_HIT"
+    ],
+    "diff_lines_hit": 0,
+    "diff_lines_total": 43,
+    "revert_verdict": "NOT_RUN",
+    "kill_classification": "NO_MUTANT_ON_COVERED_LINES",
+    "covered_mutants": 0,
+    "killed_mutants": [],
+    "sole_killed_mutants": [],
+    "blind_id": "D22"
+  }
+]

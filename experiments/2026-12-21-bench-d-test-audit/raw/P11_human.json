@@ -1,0 +1,414 @@
+{
+  "pr_id": "P11_human",
+  "repo": "labstack/echo",
+  "number": 3220,
+  "group": "human",
+  "prod_lines": 63,
+  "test_lines": 139,
+  "test_to_prod_ratio": 2.2063492063492065,
+  "new_test_count": 7,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 52,
+  "mutants_tested": 16,
+  "revert_compile_fail": false,
+  "duration_ms": 70187,
+  "new_tests": [
+    {
+      "name": "TestRedirectAsteriskTarget",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 12,
+      "subtests": 0,
+      "code": "func TestRedirectAsteriskTarget(t *testing.T) {\n\te := echo.New()\n\treq := httptest.NewRequest(http.MethodOptions, \"*\", nil)\n\treq.Host = \"example.com\"\n\trec := httptest.NewRecorder()\n\tcalled := false\n\terr := HTTPSRedirect()(func(c *echo.Context) error { called = true; return c.NoContent(http.StatusNoContent) })(e.NewContext(req, rec))\n\tassert.NoError(t, err)\n\tassert.True(t, called)\n\tassert.Equal(t, http.StatusNoContent, rec.Code)\n\tassert.Empty(t, rec.Header().Get(echo.HeaderLocation))\n}",
+      "diff_lines_hit": 3,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 1,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestRedirectBareWWWHostOverHTTP",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 21,
+      "subtests": 0,
+      "code": "func TestRedirectBareWWWHostOverHTTP(t *testing.T) {\n\te := echo.New()\n\te.Pre(HTTPSNonWWWRedirect())\n\te.GET(\"/*\", func(c *echo.Context) error { return c.NoContent(http.StatusOK) })\n\tserver := httptest.NewServer(e)\n\tdefer server.Close()\n\treq, err := http.NewRequest(http.MethodGet, server.URL+\"/attacker.com/login\", nil)\n\tif !assert.NoError(t, err) {\n\t\treturn\n\t}\n\treq.Host = \"www.\"\n\tclient := server.Client()\n\tclient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }\n\tresp, err := client.Do(req)\n\tif !assert.NoError(t, err) {\n\t\treturn\n\t}\n\tdefer resp.Body.Close()\n\tassert.Equal(t, http.StatusBadRequest, resp.StatusCode)\n\tassert.Empty(t, resp.Header.Get(echo.HeaderLocation))\n}",
+      "diff_lines_hit": 21,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 10,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_BOUNDARY#1"
+      ],
+      "sole_killed_mutants": [
+        "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_BOUNDARY#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestRedirectMalformedHost",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 30,
+      "subtests": 1,
+      "code": "func TestRedirectMalformedHost(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\thost   string\n\t\thasWWW bool\n\t}{{\"\", false}, {\"www.\", true}, {\"www.:80\", true}, {\"WWW.\", true}, {\":80\", false}, {\".example.com\", false}, {\"example.com%2fpath\", false}} {\n\t\tfor _, mw := range []struct {\n\t\t\tname   string\n\t\t\tmake   func() echo.MiddlewareFunc\n\t\t\treject bool\n\t\t}{{\"https\", HTTPSRedirect, true}, {\"https-www\", HTTPSWWWRedirect, true}, {\"https-non-www\", HTTPSNonWWWRedirect, true}, {\"www\", WWWRedirect, !tc.hasWWW}, {\"non-www\", NonWWWRedirect, tc.hasWWW}} {\n\t\t\tt.Run(mw.name+\"/\"+tc.host, func(t *testing.T) {\n\t\t\t\te := echo.New()\n\t\t\t\te.Pre(mw.make())\n\t\t\t\tcalled := false\n\t\t\t\te.GET(\"/*\", func(c *echo.Context) error { called = true; return c.NoContent(http.StatusOK) })\n\t\t\t\treq := httptest.NewRequest(http.MethodGet, \"/attacker.com/login\", nil)\n\t\t\t\treq.Host = tc.host\n\t\t\t\trec := httptest.NewRecorder()\n\t\t\t\te.ServeHTTP(rec, req)\n\t\t\t\twant := http.StatusOK\n\t\t\t\tif mw.reject {\n\t\t\t\t\twant = http.StatusBadRequest\n\t\t\t\t}\n\t\t\t\tassert.Equal(t, want, rec.Code)\n\t\t\t\tassert.Equal(t, !mw.reject, called)\n\t\t\t\tassert.Empty(t, rec.Header().Get(echo.HeaderLocation))\n\t\t\t})\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 29,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 10,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "siever#4",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_BOUNDARY#1",
+        "middleware/redirect.go:isValidRedirectHost:INVERT_LOGICAL#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#1",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#1",
+        "siever#4",
+        "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_BOUNDARY#1",
+        "middleware/redirect.go:isValidRedirectHost:INVERT_LOGICAL#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestRedirectRequestTarget",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 18,
+      "subtests": 1,
+      "code": "func TestRedirectRequestTarget(t *testing.T) {\n\tfor _, tc := range []struct{ uri, want string }{\n\t\t{\"\", \"https://example.com/files/a%2Fb?x=1\"},\n\t\t{\"http://example.com/files/a%2Fb?x=1\", \"https://example.com/files/a%2Fb?x=1\"},\n\t\t{\"//attacker.com/x\", \"https://example.com//attacker.com/x\"},\n\t\t{\"/x\\t/y\", \"https://example.com/x%09/y\"},\n\t} {\n\t\tt.Run(tc.uri, func(t *testing.T) {\n\t\t\te := echo.New()\n\t\t\treq := httptest.NewRequest(http.MethodGet, \"http://example.com/files/a%2Fb?x=1\", nil)\n\t\t\treq.RequestURI = tc.uri\n\t\t\trec := httptest.NewRecorder()\n\t\t\tc := e.NewContext(req, rec)\n\t\t\tassert.NoError(t, HTTPSRedirect()(func(*echo.Context) error { return nil })(c))\n\t\t\tassert.Equal(t, tc.want, rec.Header().Get(echo.HeaderLocation))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 20,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 15,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:INVERT_LOGICAL#1",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#5",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#6",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#2",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:INVERT_LOGICAL#1",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#5",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#6"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestRedirectUnchangedHost",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 15,
+      "subtests": 0,
+      "code": "func TestRedirectUnchangedHost(t *testing.T) {\n\te := echo.New()\n\treq := httptest.NewRequest(http.MethodGet, \"https://example.com/docs\", nil)\n\treq.Host = \"\"\n\trec := httptest.NewRecorder()\n\tcalled := false\n\terr := HTTPSRedirect()(func(c *echo.Context) error {\n\t\tcalled = true\n\t\treturn c.NoContent(http.StatusOK)\n\t})(e.NewContext(req, rec))\n\tassert.NoError(t, err)\n\tassert.True(t, called)\n\tassert.Equal(t, http.StatusOK, rec.Code)\n\tassert.Empty(t, rec.Header().Get(echo.HeaderLocation))\n}",
+      "diff_lines_hit": 5,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 2,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "siever#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": [
+        "PASS_ON_REVERT"
+      ]
+    },
+    {
+      "name": "TestRedirectValidAuthority",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 12,
+      "subtests": 1,
+      "code": "func TestRedirectValidAuthority(t *testing.T) {\n\tfor _, host := range []string{\"example.com\", \"example.com:8080\", \"[::1]\", \"[::1]:8080\"} {\n\t\tt.Run(host, func(t *testing.T) {\n\t\t\te := echo.New()\n\t\t\treq := httptest.NewRequest(http.MethodGet, \"/docs\", nil)\n\t\t\treq.Host = host\n\t\t\trec := httptest.NewRecorder()\n\t\t\tassert.NoError(t, HTTPSRedirect()(func(*echo.Context) error { return nil })(e.NewContext(req, rec)))\n\t\t\tassert.Equal(t, \"https://\"+host+\"/docs\", rec.Header().Get(echo.HeaderLocation))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 18,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 14,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestRedirectWWWCaseAndWebSocketScheme",
+      "file": "middleware/redirect_test.go",
+      "pkg": "./middleware",
+      "lines": 24,
+      "subtests": 1,
+      "code": "func TestRedirectWWWCaseAndWebSocketScheme(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\tname, host, proto, want string\n\t\tmake                    func() echo.MiddlewareFunc\n\t}{\n\t\t{\"strip uppercase\", \"WWW.example.com\", \"http\", \"http://example.com/docs\", NonWWWRedirect},\n\t\t{\"avoid duplicate\", \"WWW.example.com\", \"http\", \"https://www.example.com/docs\", HTTPSWWWRedirect},\n\t\t{\"already www\", \"WWW.example.com\", \"https\", \"\", WWWRedirect},\n\t\t{\"ws\", \"example.com\", \"ws\", \"http://www.example.com/docs\", WWWRedirect},\n\t\t{\"wss\", \"www.example.com\", \"wss\", \"https://example.com/docs\", NonWWWRedirect},\n\t\t{\"already secure\", \"example.com\", \"wss\", \"\", HTTPSRedirect},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\te := echo.New()\n\t\t\treq := httptest.NewRequest(http.MethodGet, \"/docs\", nil)\n\t\t\treq.Host = tc.host\n\t\t\treq.RemoteAddr = \"127.0.0.1:1234\"\n\t\t\treq.Header.Set(echo.HeaderXForwardedProto, tc.proto)\n\t\t\trec := httptest.NewRecorder()\n\t\t\tassert.NoError(t, tc.make()(func(*echo.Context) error { return nil })(e.NewContext(req, rec)))\n\t\t\tassert.Equal(t, tc.want, rec.Header().Get(echo.HeaderLocation))\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 30,
+      "diff_lines_total": 52,
+      "zero_diff_hit": false,
+      "covered_mutants": 14,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#4",
+        "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+        "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": [
+        "siever#4"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "middleware/redirect.go",
+      "line": 148,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectMalformedHost",
+        "TestRedirectUnchangedHost"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "middleware/redirect.go",
+      "line": 156,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectRequestTarget"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "middleware/redirect.go",
+      "line": 160,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestNonWWWRedirectWithConfig"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "middleware/redirect.go",
+      "line": 166,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectMalformedHost",
+        "TestRedirectWWWCaseAndWebSocketScheme"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:RedirectConfig.ToMiddleware:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 155,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectRequestTarget"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#4",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 137,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestNonWWWRedirectWithConfig",
+        "TestRedirectHTTPSNonWWWRedirect",
+        "TestRedirectHTTPSRedirect",
+        "TestRedirectHTTPSRedirect_forwardedProtoTrust",
+        "TestRedirectHTTPSWWWRedirect",
+        "TestRedirectNonWWWRedirect",
+        "TestRedirectWWWRedirect"
+      ],
+      "killed_by_new": [
+        "TestRedirectAsteriskTarget",
+        "TestRedirectBareWWWHostOverHTTP",
+        "TestRedirectMalformedHost",
+        "TestRedirectRequestTarget",
+        "TestRedirectValidAuthority",
+        "TestRedirectWWWCaseAndWebSocketScheme"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#5",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 155,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectRequestTarget"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:RedirectConfig.ToMiddleware:CONDITIONALS_NEGATION#6",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 155,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectRequestTarget"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:hasWWWPrefix:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 166,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestRedirectHTTPSWWWRedirect"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_BOUNDARY#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 166,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectBareWWWHostOverHTTP",
+        "TestRedirectMalformedHost"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:hasWWWPrefix:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 166,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestRedirectHTTPSWWWRedirect"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "middleware/redirect.go:isValidRedirectHost:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "status": "COMPILE_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "middleware/redirect.go:isValidRedirectHost:INVERT_LOGICAL#2",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRedirectMalformedHost"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestNonWWWRedirectWithConfig",
+        "TestRedirectHTTPSNonWWWRedirect",
+        "TestRedirectHTTPSRedirect",
+        "TestRedirectHTTPSRedirect_forwardedProtoTrust",
+        "TestRedirectHTTPSWWWRedirect",
+        "TestRedirectNonWWWRedirect",
+        "TestRedirectWWWRedirect"
+      ],
+      "killed_by_new": [
+        "TestRedirectMalformedHost"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestNonWWWRedirectWithConfig",
+        "TestRedirectHTTPSNonWWWRedirect",
+        "TestRedirectHTTPSRedirect",
+        "TestRedirectHTTPSRedirect_forwardedProtoTrust",
+        "TestRedirectHTTPSWWWRedirect",
+        "TestRedirectNonWWWRedirect",
+        "TestRedirectWWWRedirect"
+      ],
+      "killed_by_new": [
+        "TestRedirectMalformedHost",
+        "TestRedirectRequestTarget",
+        "TestRedirectValidAuthority",
+        "TestRedirectWWWCaseAndWebSocketScheme"
+      ]
+    },
+    {
+      "id": "middleware/redirect.go:isValidRedirectHost:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "middleware/redirect.go",
+      "line": 180,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestNonWWWRedirectWithConfig",
+        "TestRedirectHTTPSNonWWWRedirect",
+        "TestRedirectHTTPSRedirect",
+        "TestRedirectHTTPSRedirect_forwardedProtoTrust",
+        "TestRedirectHTTPSWWWRedirect",
+        "TestRedirectNonWWWRedirect",
+        "TestRedirectWWWRedirect"
+      ],
+      "killed_by_new": [
+        "TestRedirectMalformedHost",
+        "TestRedirectRequestTarget",
+        "TestRedirectValidAuthority",
+        "TestRedirectWWWCaseAndWebSocketScheme"
+      ]
+    }
+  ]
+}

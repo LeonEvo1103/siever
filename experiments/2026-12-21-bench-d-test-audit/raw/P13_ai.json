@@ -1,0 +1,251 @@
+{
+  "pr_id": "P13_ai",
+  "repo": "labstack/echo",
+  "number": 3023,
+  "group": "ai",
+  "prod_lines": 36,
+  "test_lines": 183,
+  "test_to_prod_ratio": 5.083333333333333,
+  "new_test_count": 5,
+  "modified_test_count": 2,
+  "diff_prod_line_count": 35,
+  "mutants_tested": 8,
+  "revert_compile_fail": false,
+  "duration_ms": 41440,
+  "new_tests": [
+    {
+      "name": "TestDefaultJSONCodec_Decode_BodyReadError",
+      "file": "json_test.go",
+      "pkg": ".",
+      "lines": 13,
+      "subtests": 0,
+      "code": "func TestDefaultJSONCodec_Decode_BodyReadError(t *testing.T) {\n\te := New()\n\treq := httptest.NewRequest(http.MethodPost, \"/\", http.NoBody)\n\treq.Body = errReader{}\n\tc := e.NewContext(req, httptest.NewRecorder())\n\n\tvar u user\n\terr := DefaultJSONSerializer{}.Deserialize(c, \u0026u)\n\tif assert.Error(t, err) {\n\t\tassert.IsType(t, \u0026HTTPError{}, err)\n\t\tassert.Equal(t, http.StatusBadRequest, err.(*HTTPError).Code)\n\t}\n}",
+      "diff_lines_hit": 11,
+      "diff_lines_total": 35,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "siever#2"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": [
+        "PASS_ON_REVERT"
+      ]
+    },
+    {
+      "name": "TestDefaultJSONCodec_Decode_LargeBodyThenNormal",
+      "file": "json_test.go",
+      "pkg": ".",
+      "lines": 13,
+      "subtests": 0,
+      "code": "func TestDefaultJSONCodec_Decode_LargeBodyThenNormal(t *testing.T) {\n\te := New()\n\tbigName := strings.Repeat(\"z\", 100*1024) // 100 KiB \u003e 64 KiB cap\n\tvar big user\n\terr := deserializeJSON(e, fmt.Sprintf(`{\"id\":1,\"name\":%q}`, bigName), \u0026big)\n\tassert.NoError(t, err)\n\tassert.Equal(t, user{ID: 1, Name: bigName}, big)\n\n\tvar small user\n\terr = deserializeJSON(e, userJSON, \u0026small)\n\tassert.NoError(t, err)\n\tassert.Equal(t, user{ID: 1, Name: \"Jon Snow\"}, small)\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "zero_diff_hit": false,
+      "covered_mutants": 8,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+      "file": "json_test.go",
+      "pkg": ".",
+      "lines": 20,
+      "subtests": 0,
+      "code": "func TestDefaultJSONCodec_Decode_PooledBufferConcurrent(t *testing.T) {\n\te := New()\n\tconst n = 64\n\tvar wg sync.WaitGroup\n\terrs := make([]error, n)\n\tgot := make([]user, n)\n\tfor i := 0; i \u003c n; i++ {\n\t\twg.Add(1)\n\t\tgo func(i int) {\n\t\t\tdefer wg.Done()\n\t\t\tbody := fmt.Sprintf(`{\"id\":%d,\"name\":%q}`, i, strings.Repeat(\"n\", i+1))\n\t\t\terrs[i] = deserializeJSON(e, body, \u0026got[i])\n\t\t}(i)\n\t}\n\twg.Wait()\n\tfor i := 0; i \u003c n; i++ {\n\t\tassert.NoError(t, errs[i])\n\t\tassert.Equal(t, user{ID: i, Name: strings.Repeat(\"n\", i+1)}, got[i])\n\t}\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "zero_diff_hit": false,
+      "covered_mutants": 8,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "siever#3",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestDefaultJSONCodec_Decode_PooledBufferReuse",
+      "file": "json_test.go",
+      "pkg": ".",
+      "lines": 15,
+      "subtests": 0,
+      "code": "func TestDefaultJSONCodec_Decode_PooledBufferReuse(t *testing.T) {\n\te := New()\n\tfor i := 0; i \u003c 50; i++ {\n\t\tlongName := strings.Repeat(\"x\", 1000+i)\n\t\tvar long user\n\t\terr := deserializeJSON(e, fmt.Sprintf(`{\"id\":%d,\"name\":%q}`, i, longName), \u0026long)\n\t\tassert.NoError(t, err)\n\t\tassert.Equal(t, user{ID: i, Name: longName}, long)\n\n\t\tvar short user\n\t\terr = deserializeJSON(e, `{\"id\":7,\"name\":\"a\"}`, \u0026short)\n\t\tassert.NoError(t, err)\n\t\tassert.Equal(t, user{ID: 7, Name: \"a\"}, short)\n\t}\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "zero_diff_hit": false,
+      "covered_mutants": 8,
+      "revert_verdict": "PASS_ON_REVERT",
+      "killed_mutants": [
+        "siever#3",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "PASS_ON_REVERT",
+        "REDUNDANT"
+      ]
+    },
+    {
+      "name": "TestDefaultJSONCodec_Decode_RejectsTrailingData",
+      "file": "json_test.go",
+      "pkg": ".",
+      "lines": 15,
+      "subtests": 0,
+      "code": "func TestDefaultJSONCodec_Decode_RejectsTrailingData(t *testing.T) {\n\te := New()\n\tfor _, body := range []string{\n\t\tuserJSON + `{\"id\":2,\"name\":\"second\"}`, // a second JSON object\n\t\tuserJSON + ` trailing garbage`,        // trailing non-JSON\n\t\tuserJSON + `,`,                        // trailing token\n\t} {\n\t\tvar u user\n\t\terr := deserializeJSON(e, body, \u0026u)\n\t\tif assert.Error(t, err, \"body %q should be rejected\", body) {\n\t\t\tassert.IsType(t, \u0026HTTPError{}, err)\n\t\t\tassert.Equal(t, http.StatusBadRequest, err.(*HTTPError).Code)\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 35,
+      "zero_diff_hit": false,
+      "covered_mutants": 8,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "json.go",
+      "line": 59,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "json.go",
+      "line": 59,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_BindBody",
+        "TestDefaultBinder_BindToStructFromMixedSources"
+      ],
+      "killed_by_new": [
+        "TestDefaultJSONCodec_Decode_RejectsTrailingData"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "json.go",
+      "line": 56,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestDefaultJSONCodec_Decode_BodyReadError"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "json.go",
+      "line": 48,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindJSON",
+        "TestBindParam",
+        "TestBindUnmarshalTypeError",
+        "TestDefaultBinder_BindBody",
+        "TestDefaultBinder_BindToStructFromMixedSources",
+        "TestDefaultJSONCodec_Decode"
+      ],
+      "killed_by_new": [
+        "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+        "TestDefaultJSONCodec_Decode_PooledBufferReuse"
+      ]
+    },
+    {
+      "id": "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "json.go",
+      "line": 52,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_BOUNDARY#1",
+      "source": "gremlins",
+      "file": "json.go",
+      "line": 52,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "json.go",
+      "line": 56,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindJSON",
+        "TestBindParam",
+        "TestBindUnmarshalTypeError",
+        "TestBindUnsupportedMediaType",
+        "TestContext_Bind",
+        "TestDefaultBinder_BindBody",
+        "TestDefaultBinder_BindToStructFromMixedSources",
+        "TestDefaultJSONCodec_Decode"
+      ],
+      "killed_by_new": [
+        "TestDefaultJSONCodec_Decode_LargeBodyThenNormal",
+        "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+        "TestDefaultJSONCodec_Decode_PooledBufferReuse"
+      ]
+    },
+    {
+      "id": "json.go:DefaultJSONSerializer.Deserialize:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "json.go",
+      "line": 59,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindJSON",
+        "TestBindParam",
+        "TestBindUnmarshalTypeError",
+        "TestBindUnsupportedMediaType",
+        "TestContext_Bind",
+        "TestDefaultBinder_BindBody",
+        "TestDefaultBinder_BindToStructFromMixedSources",
+        "TestDefaultJSONCodec_Decode"
+      ],
+      "killed_by_new": [
+        "TestDefaultJSONCodec_Decode_LargeBodyThenNormal",
+        "TestDefaultJSONCodec_Decode_PooledBufferConcurrent",
+        "TestDefaultJSONCodec_Decode_PooledBufferReuse",
+        "TestDefaultJSONCodec_Decode_RejectsTrailingData"
+      ]
+    }
+  ]
+}

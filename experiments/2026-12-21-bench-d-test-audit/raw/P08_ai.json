@@ -1,0 +1,157 @@
+{
+  "pr_id": "P08_ai",
+  "repo": "gofiber/fiber",
+  "number": 4895,
+  "group": "ai",
+  "prod_lines": 39,
+  "test_lines": 120,
+  "test_to_prod_ratio": 3.076923076923077,
+  "new_test_count": 1,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 27,
+  "mutants_tested": 6,
+  "revert_compile_fail": false,
+  "duration_ms": 116552,
+  "new_tests": [
+    {
+      "name": "Test_CacheDeltaSecondsOverflow",
+      "file": "middleware/cache/cache_test.go",
+      "pkg": "./middleware/cache",
+      "lines": 100,
+      "subtests": 7,
+      "code": "func Test_CacheDeltaSecondsOverflow(t *testing.T) {\n\tt.Parallel()\n\tconst huge = \"99999999999999999999\"\n\n\t// A min-fresh above the freshness left is not met, whatever the lifetime comes from and\n\t// whether or not the two are above the ceiling of a stored max-age.\n\tfor _, tc := range []struct{ name, origin, expires, minFresh string }{\n\t\t{name: \"max-age\", origin: \"public, max-age=5\", minFresh: huge},\n\t\t{name: \"Expires\", origin: \"public\", expires: \"Fri, 31 Dec 9999 23:59:59 GMT\", minFresh: huge},\n\t\t{name: \"Expires, both above the ceiling\", origin: \"public\", expires: \"Thu, 31 Dec 2099 23:59:59 GMT\", minFresh: \"2400000000\"},\n\t} {\n\t\tt.Run(\"request min-fresh/\"+tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\theaders := []string{fiber.HeaderCacheControl, tc.origin}\n\t\t\tif tc.expires != \"\" {\n\t\t\t\theaders = append(headers, fiber.HeaderExpires, tc.expires)\n\t\t\t}\n\t\t\tapp, _ := cacheTestAOrigin(New(), \"\", headers...)\n\t\t\tcacheTestAExpectBody(t, app, \"/\", cacheMiss, \"1\")\n\n\t\t\tcacheTestAExpectBody(t, app, cacheTestAGetCC(\"/\", \"min-fresh=\"+tc.minFresh), cacheMiss, \"2\")\n\t\t})\n\t}\n\n\tt.Run(\"request max-stale\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tclock := clocktest.NewClock(time.Now().Truncate(time.Second))\n\t\tapp, _ := cacheTestAOrigin(New(Config{clock: clock.Now}), \"\", fiber.HeaderCacheControl, \"public, max-age=1\")\n\t\tcacheTestAExpectBody(t, app, \"/\", cacheMiss, \"1\")\n\t\tclock.Add(2 * time.Second)\n\n\t\tcacheTestAExpectBody(t, app, cacheTestAGetCC(\"/\", \"max-stale=\"+huge), cacheHit, \"1\")\n\t})\n\n\t// An age as large as the lifetime: the response is stale on arrival and is not stored. In the\n\t// second row the lifetime is cut to the ceiling, and the age is above it.\n\tfor _, tc := range []struct{ name, maxAge, age string }{\n\t\t{name: \"too large to parse\", maxAge: \"60\", age: huge},\n\t\t{name: \"age and lifetime above the ceiling\", maxAge: \"4000000000\", age: \"3000000000\"},\n\t} {\n\t\tt.Run(\"response Age/\"+tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tapp, _ := cacheTestAOrigin(New(), \"\", fiber.HeaderCacheControl, \"public, max-age=\"+tc.maxAge, fiber.HeaderAge, tc.age)\n\t\t\tcacheTestAExpectBody(t, app, \"/\", cacheUnreachable, \"1\")\n\n\t\t\tcacheTestAExpectBody(t, app, \"/\", cacheUnreachable, \"2\")\n\t\t})\n\t}\n\n\t// Age is not capped: one above a generated lifetime above the ceiling still uses it up. The\n\t// generator keeps Expiration small, which New converts to int, 32 bits on 386.\n\tt.Run(\"response Age above a generated lifetime\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tlong := func(fiber.Ctx, *Config) time.Duration { return 2_500_000_000 * time.Second }\n\t\tapp, _ := cacheTestAOrigin(New(Config{ExpirationGenerator: long}), \"\", fiber.HeaderAge, \"3000000000\")\n\t\tcacheTestAExpectBody(t, app, \"/\", cacheUnreachable, \"1\")\n\t})\n\n\t// The lifetime handed to the storage fits a driver that keeps its TTL as int32 seconds.\n\tfor _, directive := range []string{\"max-age\", \"s-maxage\"} {\n\t\tt.Run(\"response \"+directive, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tstorage := storagetest.New()\n\t\t\tapp, _ := cacheTestAOrigin(New(Config{Storage: storage}), \"\", fiber.HeaderCacheControl, \"public, \"+directive+\"=\"+huge)\n\t\t\tcacheTestAExpectBody(t, app, \"/\", cacheMiss, \"1\")\n\t\t\tcacheTestAExpectBody(t, app, \"/\", cacheHit, \"1\")\n\n\t\t\tsets := storage.Calls(storagetest.OpSet)\n\t\t\trequire.NotEmpty(t, sets)\n\t\t\tfor _, call := range sets {\n\t\t\t\trequire.LessOrEqual(t, call.TTL, math.MaxInt32*time.Second, call.Key)\n\t\t\t}\n\t\t})\n\t}\n\n\tt.Run(\"response s-maxage with Authorization\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\t// Too large to parse is still an s-maxage, which lets a shared cache store the response\n\t\t// to a request with Authorization (RFC 9111 Section 3.5).\n\t\tapp, _ := cacheTestAOrigin(New(), \"\", fiber.HeaderCacheControl, \"s-maxage=\"+huge)\n\t\treq := func() *http.Request {\n\t\t\treturn apptest.Req(fiber.MethodGet, \"/\", apptest.WithHeader(fiber.HeaderAuthorization, \"Bearer token\"))\n\t\t}\n\t\tcacheTestAExpectBody(t, app, req(), cacheMiss, \"1\")\n\n\t\tcacheTestAExpectBody(t, app, req(), cacheHit, \"1\")\n\t})\n\n\tt.Run(\"request directives\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\t// Only compared, so not clamped: a value too large to parse is above every other one.\n\t\tparsed := parseRequestCacheControl([]byte(\"max-age=\" + huge + \", max-stale=\" + huge + \", min-fresh=\" + huge))\n\t\trequire.True(t, parsed.maxAgeSet)\n\t\trequire.Equal(t, uint64(math.MaxUint64), parsed.maxAge)\n\t\trequire.True(t, parsed.maxStaleSet)\n\t\trequire.Equal(t, uint64(math.MaxUint64), parsed.maxStale)\n\t\trequire.True(t, parsed.minFreshSet)\n\t\trequire.Equal(t, uint64(math.MaxUint64), parsed.minFresh)\n\t})\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 27,
+      "zero_diff_hit": false,
+      "covered_mutants": 6,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "siever#2",
+        "siever#4",
+        "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#3",
+        "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#2"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "middleware/cache/cachecontrol.go",
+      "line": 141,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "middleware/cache/cache.go",
+      "line": 1160,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestCacheUpstreamAge",
+        "Test_CacheDateAndAgeHandling",
+        "Test_CacheRespectsUpstreamAgeForFreshness",
+        "Test_CacheStoreAndServe"
+      ],
+      "killed_by_new": [
+        "Test_CacheDeltaSecondsOverflow"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "middleware/cache/cachecontrol.go",
+      "line": 72,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_parseUintDirective"
+      ],
+      "killed_by_new": [
+        "Test_CacheDeltaSecondsOverflow"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "middleware/cache/cachecontrol.go",
+      "line": 146,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_CacheMaxStaleRespectsProxyRevalidateSharedAuth",
+        "Test_CacheSMaxAgeOverridesMaxAge",
+        "Test_SetCookieResponseSharedCacheOptIn"
+      ],
+      "killed_by_new": [
+        "Test_CacheDeltaSecondsOverflow"
+      ]
+    },
+    {
+      "id": "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#3",
+      "source": "gremlins",
+      "file": "middleware/cache/cachecontrol.go",
+      "line": 69,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_parseUintDirective"
+      ],
+      "killed_by_new": [
+        "Test_CacheDeltaSecondsOverflow"
+      ]
+    },
+    {
+      "id": "middleware/cache/cachecontrol.go:parseUintDirective:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "middleware/cache/cachecontrol.go",
+      "line": 68,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_CacheMaxAgeDirective",
+        "Test_CacheMaxStaleRespectsMustRevalidate",
+        "Test_CacheMaxStaleRespectsProxyRevalidateSharedAuth",
+        "Test_CacheOnlyIfCachedStaleNotServed",
+        "Test_CacheOnlyIfCachedWithNoCache",
+        "Test_CacheRespectsUpstreamAgeForFreshness",
+        "Test_CacheSMaxAgeOverridesMaxAge",
+        "Test_CacheStaleResponseAddsWarning110",
+        "Test_CacheStorage_EvictionRestoreDropsOldNodeAfterConcurrentReplacement",
+        "Test_CacheStorage_NoStoreRevalidationCleansVaryManifest",
+        "Test_CacheStorage_RestoredGenerationSurvivesIndexReuse",
+        "Test_CacheStorage_UncacheableRevalidationPrecheckFailuresReturnOrigin",
+        "Test_CacheStoreAndServe",
+        "Test_Cache_CacheControlCombinations",
+        "Test_Cache_CredentialKeyedEntryIgnoresMaxStale",
+        "Test_Cache_DefaultMemoryRevalidationDoesNotReplayUncacheableEntry",
+        "Test_Cache_HandlerErrorKeepsTheEntry",
+        "Test_Cache_InvalidatorIsNotAskedAboutAnEntryRuledOut",
+        "Test_Cache_InvalidatorRunsBeforeFreshnessIsJudged",
+        "Test_Cache_NonCanonicalResponseNamesAreNotDuplicated",
+        "Test_Cache_RefusalEndsTheSharedEntryOnlyForACredential",
+        "Test_Cache_RefusalOutlivesAConcurrentReplacement",
+        "Test_Cache_RefusalToleratesAStorageThatFailsWhileDroppingTheReplacement",
+        "Test_Cache_RefusedAnonymousClientLeavesTheSharedEntry",
+        "Test_Cache_RejectedCredentialDropsEntry",
+        "Test_Cache_RejectedCredentialReturnedAsError",
+        "Test_Cache_RequestResponseDirectives",
+        "Test_Cache_RevalidationWithMaxBytes",
+        "Test_Cache_Security_DroppedVariantRemovesVaryManifest",
+        "Test_Cache_Security_StoredUnderTheResponsesOwnVary",
+        "Test_Cache_UncacheableResponseDoesNotEvict",
+        "Test_Cache_UncacheableStatusKeepsEntryAndManifest",
+        "Test_Cache_UncacheableVaryCleanup",
+        "Test_Cache_VaryOnCookieEncryptcookieDecrypts",
+        "Test_parseUintDirective"
+      ],
+      "killed_by_new": [
+        "Test_CacheDeltaSecondsOverflow"
+      ]
+    }
+  ]
+}

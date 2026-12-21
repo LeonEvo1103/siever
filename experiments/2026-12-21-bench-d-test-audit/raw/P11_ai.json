@@ -1,0 +1,207 @@
+{
+  "pr_id": "P11_ai",
+  "repo": "labstack/echo",
+  "number": 3238,
+  "group": "ai",
+  "prod_lines": 63,
+  "test_lines": 111,
+  "test_to_prod_ratio": 1.7619047619047619,
+  "new_test_count": 2,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 40,
+  "mutants_tested": 13,
+  "revert_compile_fail": false,
+  "duration_ms": 52303,
+  "new_tests": [
+    {
+      "name": "TestBindUnsupportedMapValueTypes",
+      "file": "bind_test.go",
+      "pkg": ".",
+      "lines": 26,
+      "subtests": 1,
+      "code": "func TestBindUnsupportedMapValueTypes(t *testing.T) {\n\te := New()\n\ttests := []struct {\n\t\tname string\n\t\tbind func(*Context, any) error\n\t}{\n\t\t{\"path\", BindPathValues},\n\t\t{\"query\", BindQueryParams},\n\t\t{\"header\", BindHeaders},\n\t\t{\"form\", BindBody},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\treq := httptest.NewRequest(http.MethodPost, \"/?count=3\", strings.NewReader(\"count=3\"))\n\t\t\treq.Header.Set(HeaderContentType, MIMEApplicationForm)\n\t\t\treq.Header.Set(\"X-Count\", \"3\")\n\t\t\tc := e.NewContext(req, httptest.NewRecorder())\n\t\t\tc.SetPathValues(PathValues{{Name: \"count\", Value: \"3\"}})\n\t\t\tvar dest map[string]int\n\t\t\terr := tt.bind(c, \u0026dest)\n\t\t\tassert.ErrorContains(t, err, \"map with string, []string or any values\")\n\t\t\tassert.Equal(t, http.StatusBadRequest, StatusCode(err))\n\t\t\tassert.Nil(t, dest)\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 40,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "NOT_RUN",
+      "killed_mutants": null,
+      "sole_killed_mutants": null,
+      "kill_classification": "ZERO_KILL",
+      "flags": [
+        "ZERO_KILL"
+      ]
+    },
+    {
+      "name": "TestDefaultBinder_BindTypedJSONMap",
+      "file": "bind_test.go",
+      "pkg": ".",
+      "lines": 42,
+      "subtests": 1,
+      "code": "func TestDefaultBinder_BindTypedJSONMap(t *testing.T) {\n\te := New()\n\thandler := func(c *Context) error {\n\t\tvar dest map[string]int\n\t\tif err := c.Bind(\u0026dest); err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn c.JSON(http.StatusOK, dest)\n\t}\n\te.POST(\"/items/:id\", handler)\n\te.GET(\"/items\", handler)\n\te.GET(\"/items/:id\", handler)\n\n\ttests := []struct {\n\t\tname        string\n\t\tmethod      string\n\t\tpath        string\n\t\tbody        string\n\t\tcontentType string\n\t\tstatus      int\n\t}{\n\t\t{\"path and JSON\", http.MethodPost, \"/items/7\", `{\"count\":3}`, MIMEApplicationJSON, http.StatusOK},\n\t\t{\"query and JSON\", http.MethodGet, \"/items?page=2\", `{\"count\":3}`, MIMEApplicationJSON, http.StatusOK},\n\t\t{\"path and invalid JSON\", http.MethodPost, \"/items/7\", `{\"count\":\"bad\"}`, MIMEApplicationJSON, http.StatusBadRequest},\n\t\t{\"path without body\", http.MethodGet, \"/items/7\", \"\", MIMEApplicationJSON, http.StatusBadRequest},\n\t\t{\"query without body\", http.MethodGet, \"/items?page=2\", \"\", MIMEApplicationJSON, http.StatusBadRequest},\n\t\t{\"path and unsupported body type\", http.MethodPost, \"/items/7\", \"count=3\", MIMETextPlain, http.StatusUnsupportedMediaType},\n\t\t{\"unsupported body type without parameters\", http.MethodGet, \"/items\", \"count=3\", MIMETextPlain, http.StatusUnsupportedMediaType},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\treq := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))\n\t\t\treq.Header.Set(HeaderContentType, tt.contentType+\"; charset=utf-8\")\n\t\t\trec := httptest.NewRecorder()\n\t\t\te.ServeHTTP(rec, req)\n\t\t\tassert.Equal(t, tt.status, rec.Code)\n\t\t\tif tt.status == http.StatusOK {\n\t\t\t\tassert.JSONEq(t, tt.body, rec.Body.String())\n\t\t\t}\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 19,
+      "diff_lines_total": 40,
+      "zero_diff_hit": false,
+      "covered_mutants": 9,
+      "revert_verdict": "NOT_RUN",
+      "killed_mutants": [
+        "bind.go:DefaultBinder.Bind:INVERT_LOGICAL#1",
+        "bind.go:DefaultBinder.Bind:CONDITIONALS_NEGATION#2"
+      ],
+      "sole_killed_mutants": [
+        "bind.go:DefaultBinder.Bind:CONDITIONALS_NEGATION#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "bind.go",
+      "line": 115,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "bind.go",
+      "line": 140,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "bind.go",
+      "line": 252,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "bind.go",
+      "line": 273,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:DefaultBinder.Bind:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 138,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindCachedMetaPreservesFieldNameError",
+        "TestBindJSON",
+        "TestBind_formConversionErrorIncludesFieldName"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:DefaultBinder.Bind:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 140,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_BindToStructFromMixedSources"
+      ],
+      "killed_by_new": [
+        "TestDefaultBinder_BindTypedJSONMap"
+      ]
+    },
+    {
+      "id": "bind.go:DefaultBinder.Bind:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 140,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestDefaultBinder_BindTypedJSONMap"
+      ]
+    },
+    {
+      "id": "bind.go:bindData:INVERT_LOGICAL#4",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 252,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:bindData:CONDITIONALS_NEGATION#7",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 252,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindHeadersEmptyValues",
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:bindData:INVERT_LOGICAL#5",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 253,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindHeadersEmptyValues",
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:bindData:INVERT_LOGICAL#6",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 262,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindHeadersEmptyValues",
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:bindData:CONDITIONALS_NEGATION#8",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 262,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestBindHeadersEmptyValues",
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "bind.go:bindData:CONDITIONALS_NEGATION#9",
+      "source": "gremlins",
+      "file": "bind.go",
+      "line": 266,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestDefaultBinder_bindDataToMap"
+      ],
+      "killed_by_new": null
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "pr_id": "P06_human",
+  "repo": "gofiber/fiber",
+  "number": 5071,
+  "group": "human",
+  "prod_lines": 61,
+  "test_lines": 86,
+  "test_to_prod_ratio": 1.4098360655737705,
+  "new_test_count": 2,
+  "modified_test_count": 3,
+  "diff_prod_line_count": 46,
+  "mutants_tested": 11,
+  "revert_compile_fail": false,
+  "duration_ms": 103753,
+  "new_tests": [
+    {
+      "name": "Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields",
+      "file": "middleware/openapi/registry_test.go",
+      "pkg": "./middleware/openapi",
+      "lines": 9,
+      "subtests": 0,
+      "code": "func Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields(t *testing.T) {\n\tt.Parallel()\n\tspec := rfSpec(t, func(app *fiber.App) { Doc(app.Get(\"/p\", listUsers)).Params(ParamInQuery, quotedJSONParams{}) })\n\tparams := chainParams(t, modelOperation(t, spec, \"/p\", \"get\"))\n\t// The json ,string option quotes the number only in a JSON body, so a query integer keeps its rules.\n\trequire.Equal(t, map[string]any{\"type\": \"integer\", \"enum\": []any{1.0, 2.0}}, params[\"query:lvl\"][\"schema\"])\n\trequire.Equal(t, map[string]any{\"type\": \"integer\", \"minimum\": 1.0}, params[\"query:page\"][\"schema\"])\n\trequire.Equal(t, map[string]any{\"type\": \"integer\", \"enum\": []any{3.0}}, params[\"query:mode\"][\"schema\"])\n}",
+      "diff_lines_hit": 18,
+      "diff_lines_total": 46,
+      "zero_diff_hit": false,
+      "covered_mutants": 7,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "middleware/openapi/schema.go:applyValidateTag:CONDITIONALS_NEGATION#2",
+        "middleware/openapi/schema.go:applyValidateTag:INVERT_LOGICAL#1",
+        "middleware/openapi/schema.go:newValidateTarget:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText",
+      "file": "middleware/openapi/schema_test.go",
+      "pkg": "./middleware/openapi",
+      "lines": 14,
+      "subtests": 0,
+      "code": "func Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText(t *testing.T) {\n\tt.Parallel()\n\t// The validator counts the bytes of a byte slice with a text form, so its text gets no length bounds.\n\trequire.Equal(t, map[string]any{\n\t\t\"text\":  rfM{\"type\": \"string\"},\n\t\t\"texts\": rfM{\"type\": \"array\", \"items\": rfM{\"type\": \"string\"}},\n\t\t\"ip\":    rfM{\"type\": \"string\"},\n\t\t\"gt\":    rfM{\"type\": \"string\"},\n\t\t// The validator compares a byte slice's length for eq and ne, so its text gets no enum or pattern.\n\t\t\"eq\":    rfM{\"type\": \"string\"},\n\t\t\"ne\":    rfM{\"type\": \"string\"},\n\t\t\"eq_in\": rfM{\"type\": \"array\", \"items\": rfM{\"type\": \"string\"}},\n\t}, requireProps(t, SchemaOf(validateTextModel{})))\n}",
+      "diff_lines_hit": 24,
+      "diff_lines_total": 46,
+      "zero_diff_hit": false,
+      "covered_mutants": 11,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "middleware/openapi/schema.go:newValidateTarget:INVERT_LOGICAL#1",
+        "middleware/openapi/schema.go:validateTarget.dive:CONDITIONALS_NEGATION#1",
+        "middleware/openapi/schema.go:validateTarget.comparedAsJSON:INVERT_LOGICAL#1",
+        "middleware/openapi/schema.go:validateTarget.pattern:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": null,
+      "kill_classification": "REDUNDANT",
+      "flags": [
+        "REDUNDANT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "middleware/openapi/schema.go",
+      "line": 702,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_SchemaOf_ValidateTags"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "middleware/openapi/schema.go",
+      "line": 704,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "middleware/openapi/schema.go",
+      "line": 764,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "middleware/openapi/schema.go:applyValidateTag:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 704,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:applyValidateTag:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 704,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_ModelsBecomeComponents",
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_OpenAPI_PointerFieldsAreNullable",
+        "Test_OpenAPI_ValidateRulesSkipWhatDoesNotApply",
+        "Test_SchemaOf_ExclusiveBounds",
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:newValidateTarget:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 753,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_ModelsBecomeComponents",
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_OpenAPI_ParamsFromModel",
+        "Test_OpenAPI_ValidateRulesSkipWhatDoesNotApply",
+        "Test_SchemaOf_ExclusiveBounds",
+        "Test_SchemaOf_ValidateStructure",
+        "Test_SchemaOf_ValidateTags"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ParamsKeepRulesOfQuotedJSONFields",
+        "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:newValidateTarget:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 754,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "middleware/openapi/schema.go:validateTarget.dive:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 762,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:validateTarget.comparedAsJSON:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 859,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_SchemaOf_ValidateStructure"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:validateTarget.pattern:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 864,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_ValidateRulesSkipWhatDoesNotApply"
+      ],
+      "killed_by_new": [
+        "Test_OpenAPI_ValidateRulesOnByteSlicesWrittenAsText"
+      ]
+    },
+    {
+      "id": "middleware/openapi/schema.go:validateTarget.pattern:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "middleware/openapi/schema.go",
+      "line": 864,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_OpenAPI_MoreValidateRules",
+        "Test_OpenAPI_ValidateRulesSkipWhatDoesNotApply"
+      ],
+      "killed_by_new": null
+    }
+  ]
+}

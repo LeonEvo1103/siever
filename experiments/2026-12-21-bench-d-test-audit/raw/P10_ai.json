@@ -1,0 +1,17 @@
+{
+  "pr_id": "P10_ai",
+  "repo": "github/github-mcp-server",
+  "number": 2159,
+  "group": "ai",
+  "prod_lines": 19,
+  "test_lines": 88,
+  "test_to_prod_ratio": 4.631578947368421,
+  "new_test_count": 0,
+  "modified_test_count": 1,
+  "diff_prod_line_count": 3,
+  "mutants_tested": 0,
+  "revert_compile_fail": false,
+  "duration_ms": 160,
+  "new_tests": null,
+  "mutants": null
+}

@@ -1,0 +1,71 @@
+{
+  "pr_id": "P01_ai",
+  "repo": "gohugoio/hugo",
+  "number": 15782,
+  "group": "ai",
+  "prod_lines": 56,
+  "test_lines": 45,
+  "test_to_prod_ratio": 0.8035714285714286,
+  "new_test_count": 1,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 41,
+  "mutants_tested": 3,
+  "revert_compile_fail": true,
+  "duration_ms": 105238,
+  "new_tests": [
+    {
+      "name": "TestFullRebuildSchedulerDoesNotBlock",
+      "file": "commands/hugobuilder_test.go",
+      "pkg": "./commands",
+      "lines": 40,
+      "subtests": 0,
+      "code": "func TestFullRebuildSchedulerDoesNotBlock(t *testing.T) {\n\tc := qt.New(t)\n\n\tvar buildLock sync.Mutex\n\tvar count atomic.Int32\n\trebuild := func() {\n\t\tbuildLock.Lock()\n\t\tcount.Add(1)\n\t\tbuildLock.Unlock()\n\t}\n\n\ts := newFullRebuildScheduler()\n\n\t// The watcher loop holds the build lock while scheduling.\n\tbuildLock.Lock()\n\ts.schedule(rebuild)\n\tfor s.pending.Load() {\n\t\ttime.Sleep(time.Millisecond)\n\t}\n\n\t// The first rebuild is now running, waiting for the build lock.\n\tdone := make(chan struct{})\n\tgo func() {\n\t\tdefer close(done)\n\t\ts.schedule(rebuild)\n\t\ts.schedule(rebuild) // Coalesced with the previous.\n\t}()\n\n\tselect {\n\tcase \u003c-done:\n\tcase \u003c-time.After(5 * time.Second):\n\t\tc.Fatal(\"deadlock\")\n\t}\n\tbuildLock.Unlock()\n\n\tfor s.busy() {\n\t\ttime.Sleep(time.Millisecond)\n\t}\n\tc.Assert(count.Load(), qt.Equals, int32(2))\n}",
+      "diff_lines_hit": 0,
+      "diff_lines_total": 41,
+      "zero_diff_hit": true,
+      "covered_mutants": 0,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+      ],
+      "sole_killed_mutants": [
+        "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": [
+        "ZERO_DIFF_HIT"
+      ]
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "commands/hugobuilder.go",
+      "line": 759,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "commands/hugobuilder.go",
+      "line": 772,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "commands/hugobuilder.go:fullRebuildScheduler.busy:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "commands/hugobuilder.go",
+      "line": 763,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestFullRebuildSchedulerDoesNotBlock"
+      ]
+    }
+  ]
+}

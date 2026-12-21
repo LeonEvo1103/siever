@@ -1,0 +1,161 @@
+{
+  "pr_id": "P10_human",
+  "repo": "github/github-mcp-server",
+  "number": 4067,
+  "group": "human",
+  "prod_lines": 34,
+  "test_lines": 94,
+  "test_to_prod_ratio": 2.764705882352941,
+  "new_test_count": 1,
+  "modified_test_count": 3,
+  "diff_prod_line_count": 25,
+  "mutants_tested": 9,
+  "revert_compile_fail": true,
+  "duration_ms": 244840,
+  "new_tests": [
+    {
+      "name": "Test_gitBlobSHAMatches",
+      "file": "pkg/github/repositories_test.go",
+      "pkg": "./pkg/github",
+      "lines": 12,
+      "subtests": 0,
+      "code": "func Test_gitBlobSHAMatches(t *testing.T) {\n\thello := []byte(\"hello\\n\")\n\tassert.Equal(t, sha1HelloBlob, gitBlobSHA(hello))\n\tassert.True(t, gitBlobSHAMatches(hello, sha1HelloBlob))\n\tassert.True(t, gitBlobSHAMatches(hello, strings.ToUpper(sha256HelloBlob)))\n\tassert.True(t, gitBlobSHAMatches(hello, sha256HelloBlob))\n\tassert.True(t, gitBlobSHAMatches(nil, sha256EmptyBlob))\n\tassert.False(t, gitBlobSHAMatches([]byte(\"other\\n\"), sha256HelloBlob))\n\tassert.False(t, gitBlobSHAMatches(hello, sha256EmptyBlob))\n\t// A SHA-1 ID zero-padded to 64 characters must not pass as a SHA-256 ID.\n\tassert.False(t, gitBlobSHAMatches(hello, sha1HelloBlob+strings.Repeat(\"0\", 24)))\n}",
+      "diff_lines_hit": 10,
+      "diff_lines_total": 25,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "COMPILE_FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#1",
+        "siever#2",
+        "pkg/github/repositories_helper.go:gitBlobSHAMatches:CONDITIONALS_NEGATION#1",
+        "pkg/github/repositories_helper.go:gitBlobSHAMatches:ARITHMETIC_BASE#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 246,
+      "status": "SURVIVED",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 239,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_GetFileContents_SymlinkDisclosure"
+      ],
+      "killed_by_new": [
+        "Test_gitBlobSHAMatches"
+      ]
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 242,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "Test_gitBlobSHAMatches"
+      ]
+    },
+    {
+      "id": "siever#4",
+      "source": "siever",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 452,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_looksLikeSHA"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/repositories_helper.go:gitBlobSHAMatches:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 239,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestTypedRepositoryOutputs",
+        "Test_CreateOrUpdateFile",
+        "Test_GetFileContents",
+        "Test_GetFileContents_ContentlessRequestCounts",
+        "Test_GetFileContents_IFC_InsidersMode",
+        "Test_GetFileContents_SymlinkDisclosure",
+        "Test_GetFileContents_UsesUTF8ResourceURI"
+      ],
+      "killed_by_new": [
+        "Test_gitBlobSHAMatches"
+      ]
+    },
+    {
+      "id": "pkg/github/repositories_helper.go:gitBlobSHAMatches:ARITHMETIC_BASE#1",
+      "source": "gremlins",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 239,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_GetFileContents_SymlinkDisclosure"
+      ],
+      "killed_by_new": [
+        "Test_gitBlobSHAMatches"
+      ]
+    },
+    {
+      "id": "pkg/github/repositories_helper.go:looksLikeSHA:INVERT_LOGICAL#1",
+      "source": "gremlins",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 452,
+      "status": "COMPILE_ERROR",
+      "killed_by_existing": null,
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/repositories_helper.go:looksLikeSHA:CONDITIONALS_NEGATION#1",
+      "source": "gremlins",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 452,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestTypedRepositoryOutputs",
+        "Test_CreateOrUpdateFile",
+        "Test_GetFileContents",
+        "Test_GetFileContents_ContentlessRequestCounts",
+        "Test_GetFileContents_IFC_InsidersMode",
+        "Test_GetFileContents_LargeFileUsesUTF8ResourceURI",
+        "Test_GetFileContents_SymlinkDisclosure",
+        "Test_GetFileContents_UsesUTF8ResourceURI",
+        "Test_looksLikeSHA",
+        "Test_resolveGitReference"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "pkg/github/repositories_helper.go:looksLikeSHA:CONDITIONALS_NEGATION#2",
+      "source": "gremlins",
+      "file": "pkg/github/repositories_helper.go",
+      "line": 452,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "Test_GetFileContents_SymlinkDisclosure",
+        "Test_looksLikeSHA",
+        "Test_resolveGitReference"
+      ],
+      "killed_by_new": null
+    }
+  ]
+}

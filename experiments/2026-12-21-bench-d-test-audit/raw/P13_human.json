@@ -1,0 +1,159 @@
+{
+  "pr_id": "P13_human",
+  "repo": "labstack/echo",
+  "number": 3113,
+  "group": "human",
+  "prod_lines": 41,
+  "test_lines": 100,
+  "test_to_prod_ratio": 2.4390243902439024,
+  "new_test_count": 2,
+  "modified_test_count": 0,
+  "diff_prod_line_count": 27,
+  "mutants_tested": 7,
+  "revert_compile_fail": false,
+  "duration_ms": 73552,
+  "new_tests": [
+    {
+      "name": "TestRouterParamLiteralByteConflictServeHTTP",
+      "file": "router_test.go",
+      "pkg": ".",
+      "lines": 40,
+      "subtests": 2,
+      "code": "func TestRouterParamLiteralByteConflictServeHTTP(t *testing.T) {\n\ttests := []struct {\n\t\tname, literalRoute, literalRequest string\n\t}{\n\t\t{\"escaped colon\", `/name\\:verb/x`, \"/name:verb/x\"},\n\t\t{\"encoded NUL\", \"/name\\x00verb/x\", \"/name%00verb/x\"},\n\t}\n\tfor _, tc := range tests {\n\t\tfor _, literalFirst := range []bool{true, false} {\n\t\t\tname := tc.name + \"/parameter-first\"\n\t\t\troutes := []string{\"/name:id\", tc.literalRoute}\n\t\t\tif literalFirst {\n\t\t\t\tname = tc.name + \"/literal-first\"\n\t\t\t\troutes[0], routes[1] = routes[1], routes[0]\n\t\t\t}\n\t\t\tt.Run(name, func(t *testing.T) {\n\t\t\t\te := New()\n\t\t\t\tfor _, route := range routes {\n\t\t\t\t\te.GET(route, func(c *Context) error {\n\t\t\t\t\t\treturn c.String(http.StatusOK, c.RouteInfo().Path)\n\t\t\t\t\t})\n\t\t\t\t}\n\t\t\t\tfor _, request := range []struct{ path, want string }{\n\t\t\t\t\t{tc.literalRequest, tc.literalRoute},\n\t\t\t\t\t{\"/name1\", \"/name:id\"},\n\t\t\t\t} {\n\t\t\t\t\tt.Run(request.path, func(t *testing.T) {\n\t\t\t\t\t\trec := httptest.NewRecorder()\n\t\t\t\t\t\treq := httptest.NewRequest(http.MethodGet, request.path, nil)\n\t\t\t\t\t\tif !assert.NotPanics(t, func() { e.ServeHTTP(rec, req) }) {\n\t\t\t\t\t\t\treturn\n\t\t\t\t\t\t}\n\t\t\t\t\t\tassert.Equal(t, http.StatusOK, rec.Code)\n\t\t\t\t\t\tassert.Equal(t, request.want, rec.Body.String())\n\t\t\t\t\t})\n\t\t\t\t}\n\t\t\t})\n\t\t}\n\t}\n}",
+      "diff_lines_hit": 20,
+      "diff_lines_total": 27,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "NOT_RUN",
+      "killed_mutants": [
+        "siever#2"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    },
+    {
+      "name": "TestRouterParam_escapeColonAndParamConflict",
+      "file": "router_test.go",
+      "pkg": ".",
+      "lines": 57,
+      "subtests": 1,
+      "code": "func TestRouterParam_escapeColonAndParamConflict(t *testing.T) {\n\tvar testCases = []struct {\n\t\tname        string\n\t\troutes      []string\n\t\twhenURL     string\n\t\texpectRoute string\n\t\texpectParam map[string]string\n\t}{\n\t\t{\n\t\t\tname:        \"escaped colon route first, request escaped colon route\",\n\t\t\troutes:      []string{`/name\\:verb/x`, `/name:id`},\n\t\t\twhenURL:     \"/name:verb/x\",\n\t\t\texpectRoute: `/name\\:verb/x`,\n\t\t\texpectParam: map[string]string{},\n\t\t},\n\t\t{\n\t\t\tname:        \"escaped colon route first, request param route\",\n\t\t\troutes:      []string{`/name\\:verb/x`, `/name:id`},\n\t\t\twhenURL:     \"/name1\",\n\t\t\texpectRoute: \"/name:id\",\n\t\t\texpectParam: map[string]string{\"id\": \"1\"},\n\t\t},\n\t\t{\n\t\t\tname:        \"param route first, request escaped colon route\",\n\t\t\troutes:      []string{`/name:id`, `/name\\:verb/x`},\n\t\t\twhenURL:     \"/name:verb/x\",\n\t\t\texpectRoute: `/name\\:verb/x`,\n\t\t\texpectParam: map[string]string{},\n\t\t},\n\t\t{\n\t\t\tname:        \"param route first, request param route\",\n\t\t\troutes:      []string{`/name:id`, `/name\\:verb/x`},\n\t\t\twhenURL:     \"/name1\",\n\t\t\texpectRoute: \"/name:id\",\n\t\t\texpectParam: map[string]string{\"id\": \"1\"},\n\t\t},\n\t}\n\tfor _, tc := range testCases {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\te := New()\n\t\t\tfor _, route := range tc.routes {\n\t\t\t\te.GET(route, handlerFunc)\n\t\t\t}\n\n\t\t\tc := e.NewContext(httptest.NewRequest(http.MethodGet, tc.whenURL, nil), nil)\n\n\t\t\thandler := e.router.Route(c)\n\n\t\t\tassert.NoError(t, handler(c))\n\t\t\tassert.Equal(t, tc.expectRoute, c.Path())\n\t\t\tfor param, expectedValue := range tc.expectParam {\n\t\t\t\tassert.Equal(t, expectedValue, c.pathValues.GetOr(param, \"---none---\"))\n\t\t\t}\n\t\t\tcheckUnusedParamValues(t, c, tc.expectParam)\n\t\t})\n\t}\n}",
+      "diff_lines_hit": 20,
+      "diff_lines_total": 27,
+      "zero_diff_hit": false,
+      "covered_mutants": 5,
+      "revert_verdict": "FAIL_ON_REVERT",
+      "killed_mutants": [
+        "siever#2",
+        "router.go:DefaultRouter.Add:ARITHMETIC_BASE#5",
+        "router.go:DefaultRouter.insert:INVERT_ASSIGNMENTS#1"
+      ],
+      "sole_killed_mutants": [
+        "siever#2"
+      ],
+      "kill_classification": "SOLE_KILLER",
+      "flags": null
+    }
+  ],
+  "mutants": [
+    {
+      "id": "siever#1",
+      "source": "siever",
+      "file": "router.go",
+      "line": 725,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestRouterBacktrackingFromMultipleParamKinds",
+        "TestRouterHandleMethodOptions"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "siever#2",
+      "source": "siever",
+      "file": "router.go",
+      "line": 827,
+      "status": "KILLED",
+      "killed_by_existing": null,
+      "killed_by_new": [
+        "TestRouterParamLiteralByteConflictServeHTTP",
+        "TestRouterParam_escapeColonAndParamConflict"
+      ]
+    },
+    {
+      "id": "siever#3",
+      "source": "siever",
+      "file": "router.go",
+      "line": 589,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestEcho_StaticFS"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "router.go:DefaultRouter.Add:ARITHMETIC_BASE#7",
+      "source": "gremlins",
+      "file": "router.go",
+      "line": 589,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestEcho_StaticFS"
+      ],
+      "killed_by_new": null
+    },
+    {
+      "id": "router.go:DefaultRouter.Add:ARITHMETIC_BASE#5",
+      "source": "gremlins",
+      "file": "router.go",
+      "line": 560,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestRouteMultiLevelBacktracking",
+        "TestRouteMultiLevelBacktracking2",
+        "TestRouterBacktrackingFromMultipleParamKinds",
+        "TestRouterHandleMethodOptions",
+        "TestRouterParamWithSlash",
+        "TestRouterTwoParam"
+      ],
+      "killed_by_new": [
+        "TestRouterParam_escapeColonAndParamConflict"
+      ]
+    },
+    {
+      "id": "router.go:DefaultRouter.insert:INVERT_ASSIGNMENTS#1",
+      "source": "gremlins",
+      "file": "router.go",
+      "line": 725,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestRouteMultiLevelBacktracking",
+        "TestRouteMultiLevelBacktracking2",
+        "TestRouterBacktrackingFromMultipleParamKinds",
+        "TestRouterHandleMethodOptions",
+        "TestRouterParamWithSlash",
+        "TestRouterTwoParam"
+      ],
+      "killed_by_new": [
+        "TestRouterParam_escapeColonAndParamConflict"
+      ]
+    },
+    {
+      "id": "router.go:DefaultRouter.insert:CONDITIONALS_NEGATION#13",
+      "source": "gremlins",
+      "file": "router.go",
+      "line": 729,
+      "status": "KILLED",
+      "killed_by_existing": [
+        "TestEcho_RouteNotFound",
+        "TestGroup_RouteNotFound",
+        "TestMethodNotAllowedAndNotFound",
+        "TestRouterTwoParam"
+      ],
+      "killed_by_new": null
+    }
+  ]
+}

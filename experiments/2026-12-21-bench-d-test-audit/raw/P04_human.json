@@ -1,0 +1,17 @@
+{
+  "pr_id": "P04_human",
+  "repo": "cli/cli",
+  "number": 15152,
+  "group": "human",
+  "prod_lines": 16,
+  "test_lines": 87,
+  "test_to_prod_ratio": 5.4375,
+  "new_test_count": 0,
+  "modified_test_count": 3,
+  "diff_prod_line_count": 172,
+  "mutants_tested": 0,
+  "revert_compile_fail": false,
+  "duration_ms": 626,
+  "new_tests": null,
+  "mutants": null
+}
