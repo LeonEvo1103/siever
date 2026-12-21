@@ -160,8 +160,13 @@ func main() {
 		coverPkg := strings.Join(pkgs, ",")
 		for i := range newTests {
 			nt := &newTests[i]
-			covMap := runSingleTestCoverage(ctx, dir, nt.Pkg, nt.Name, coverPkg, prodFiles)
+			covMap, covErr := runSingleTestCoverage(ctx, dir, nt.Pkg, nt.Name, coverPkg, prodFiles)
 			testCovLines[nt.Name] = covMap
+			if covErr != nil {
+				nt.DiffLinesHit = -1
+				nt.ZeroDiffHit = false
+				continue
+			}
 			hits := 0
 			for f, ls := range diffLines {
 				for ln := range ls {

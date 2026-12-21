@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -8,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"siever/internal/cli"
 	"siever/internal/mutant"
 	"siever/internal/proof"
 	"siever/internal/runner"
@@ -162,5 +165,30 @@ func TestRedBuildFailureNeverProves(t *testing.T) {
 	checkOutcomes(t, r, runner.Survived)
 	if p := r.Results[0].Proof; p == nil || p.Status != proof.Rejected || !strings.Contains(p.Detail, "Red compile check") || p.Diff != "" {
 		t.Fatal(p)
+	}
+}
+
+func TestProgressFlushedIncrementallyOnCancel(t *testing.T) {
+	dir := repository(t)
+	proofFixture(t, proof.Patch{Op: "append", File: "pkg/policy_test.go", TestName: "TestFeeExact", Code: regression})
+	outPath := filepath.Join(t.TempDir(), "progress.json")
+	var out, errOut bytes.Buffer
+	code := cli.Run(context.Background(), []string{
+		"challenge", "--repo", dir, "--provider", "mock", "--count", "1",
+		"--format", "json", "--out", outPath,
+	}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code=%d stderr=%s", code, errOut.String())
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved runner.Report
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Results) != 1 || saved.Summary.Survived != 1 {
+		t.Fatalf("expected incremental output saved, got %+v", saved)
 	}
 }

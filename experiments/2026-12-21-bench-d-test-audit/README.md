@@ -2,53 +2,40 @@
 
 Pre-registered in [`PREREGISTRATION.md`](PREREGISTRATION.md) (`03f4b78`) on the exact 30 locked Go PRs from Experiment C (`15 AI + 15 same-repo size-matched Human`, 0 PRs swapped). Zero changes to `siever`, strictly local.
 
+> **Critical Methodological Limitations (Audited & Corrected)**:
+> 1. **Only `22 / 57` new tests were audited**: the remaining 35 unflagged tests were NOT reviewed, so `2/31` (AI) and `2/26` (Human) are **lower bounds**, NOT true proportions of water tests.
+> 2. **Not a true cold-start blind audit**: `blind/blind_pool.md` included the mechanical signal tags (`flags=['ZERO_KILL']`, `revert_verdict=...`), so the auditor saw the flags while judging.
+> 3. **Missing mechanical signals**: **28 / 57** new tests could not obtain a production-revert verdict (`COMPILE_FAIL_ON_REVERT` or `NOT_RUN`), and **10 / 30** PRs had an empty mutant pool (`mutants_tested = 0`).
+> 4. **Coverage bug on `P01_ai` fixed**: `tools/audit/checks.go` originally ignored `go test -coverprofile` errors/45s timeouts and silently reported `diff_lines_hit = 0` (`ZERO_DIFF_HIT`) on `P01_ai`'s `TestFullRebuildSchedulerDoesNotBlock` even though it killed a mutant on `commands/hugobuilder.go:763`. Fixed in `tools/audit/` (120s timeout + explicit error propagation; re-verified on `P01_ai`).
+
 ## 1. Test Volume & Style (AI vs Human)
 
 | Metric (15 PRs per group) | AI-Assisted PRs | Human PRs |
 | --- | ---: | ---: |
-| Non-test Go lines (median) | 51 | 41 |
-| Test lines added/changed (median / mean / **total**) | 111 / 208.4 / **3,126** | 94 / 138.1 / **2,071** |
-| Test-to-prod line ratio (median / mean) | 1.79× / 2.81× | 2.26× / 2.50× |
+| Non-test Go lines (median / mean) | 51 / 81.7 | 41 / 65.7 |
+| Test lines added/changed (median / mean / total) | 111 / 208.4 / 3,126 | 94 / 138.1 / 2,071 |
+| Test-to-prod line ratio (median / mean) | **1.79×** / 2.81× | **2.26×** / 2.50× |
 | New top-level `TestXxx` added (PRs with ≥1) | **31** (12 / 15 PRs) | **26** (9 / 15 PRs) |
 | Existing `TestXxx` modified | 13 | **25** |
 
-AI PRs wrote **+51% more total test lines** (3,126 vs 2,071) and strongly preferred adding new standalone `TestXxx` functions over extending existing ones.
+*Note: AI PRs had more total test lines (+51%) partly because the AI PRs themselves were slightly larger (mean 81.7 vs 65.7 prod lines); median `test/prod` ratio was actually lower for AI (`1.79×`) than Human (`2.26×`). The only stable stylistic difference is that AI preferred creating new `TestXxx` functions (31 new vs 13 edited) while humans more often extended existing ones (26 new vs 25 edited).*
 
-## 2. Mechanical Flags vs Cold-Start Blind Audit
+## 2. Mechanical Flags vs Audit of Flagged Subset (`22 / 57` Tests Reviewed)
 
-Across the 57 newly added `TestXxx` functions (31 AI, 26 Human), mechanical checks (`ZERO_DIFF_HIT`, `PASS_ON_REVERT`, `ZERO_KILL`, `REDUNDANT`) flagged **22** tests (13 AI across 8/15 PRs; 9 Human across 5/15 PRs). All 22 were anonymized (stripping AI/Human label, author, and PR metadata) and blind-audited cold-start (`blind/blind_verdicts.json`):
+| Group | New `TestXxx` | Mechanically Flagged & Reviewed | Confirmed Off-Path / Water (Lower Bound!) | Mechanical False Alarms (`USEFUL_CORE`) | Flag Precision |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **AI** | 31 | 13 (12 after `P01_ai` cov fix) | ≥ **2** | 11 (10 after fix) | 15.4% (16.7%) |
+| **Human** | 26 | 9 | ≥ **2** | 7 | 22.2% |
+| **Total** | **57** | **22** (21 after fix) | ≥ **4** | **18** (17 after fix) | **18.2% (19.0%)** |
 
-| Group | New `TestXxx` | Mechanically Flagged | Blind-Confirmed Water (`HOLLOW` / `REDUNDANT` / `OVER_DEFENSIVE_OFF_PATH`) | Mechanical False Alarms (`USEFUL_CORE`) | Precision | PRs with ≥1 Confirmed Water Test |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **AI** | 31 | 13 | **2** (0 / 0 / 2) | 11 | 15.4% | 2 / 15 (13.3%) |
-| **Human** | 26 | 9 | **2** (0 / 0 / 2) | 7 | 22.2% | 1 / 15 (6.7%) |
-| **Total** | **57** | **22** | **4** (0 / 0 / 4) | **18** | **18.2%** | **3 / 30 (10.0%)** |
+- **Per-signal precision** (on original 22 flagged items): `ZERO_DIFF_HIT + PASS_ON_REVERT` = `2/2` (100%, rare), `PASS_ON_REVERT` alone = `4/10` (40%), `REDUNDANT` = `1/11` (9.1%), `ZERO_KILL` = `0/4` (0%).
+- **Why mechanical test-water auditing failed structurally**: half of new tests reference new APIs (`COMPILE_FAIL_ON_REVERT`), refactor/compatibility tests legitimately pass on revert, and small mutant pools cannot prove redundancy or zero-kill.
 
-### Precision by Mechanical Signal
+## 3. Verdicts
 
-| Signal | Confirmed Water / Flagged | Precision | Why False Alarms Happened |
-| --- | ---: | ---: | --- |
-| `ZERO_DIFF_HIT` + `PASS_ON_REVERT` (both) | **2 / 2** | **100.0%** | Both bypassed PR's changed logic (`echo #3197` custom extractor tests) |
-| `ZERO_DIFF_HIT` (alone) | 2 / 4 | 50.0% | Windows-only test skipped on macOS (`P05_ai`); concurrency helper file (`P01_ai`) |
-| `PASS_ON_REVERT` (alone) | 4 / 10 | 40.0% | Legitimate refactor/compatibility/concurrency tests MUST pass on both old & new code |
-| `REDUNDANT` | 1 / 11 | 9.1% | Sharing kills on a small mutant pool does NOT mean two tests guard the same contract |
-| `ZERO_KILL` | 0 / 4 | 0.0% | Small mutant pool (3–16 mutants) simply didn't mutate the exact contract that test guards |
-
-## 3. Pre-Registered Falsification Verdicts
-
-1. **Test-auditor precision criterion (`>= 60%`) → `FALSIFIED` (`18.2%` overall, 18/22 false alarms)**.
-   - Automatically flagging "useless/redundant tests" using small-pool mutation kills or revert checks produces unacceptable false-alarm rates (81.8%) because refactor compatibility tests naturally pass on revert and small mutant pools miss specific contracts.
-2. **AI vs Human test-water hypothesis → `FALSIFIED` on merged PRs** (`2/31 = 6.5%` AI vs `2/26 = 7.7%` Human blind-confirmed water tests; AI did write +51% more test lines, but in already-merged top-star PRs maintainer review had already filtered out most blatant hollow tests).
-
-## 4. Strategic Takeaway Across Experiments B, C, and D
-
-- **Do NOT pivot into a "flag/delete your existing tests" linter** — Experiment D proved mechanical test-water detection has an 82% false-alarm rate (only `ZERO_DIFF_HIT + PASS_ON_REVERT` on non-skipped tests was clean, and rare at 2/57 tests).
-- **Double down on the ONE direction empirically proven high-hit & zero-noise (Experiment C)**: **PR missing-test discovery (full unified PR diff + existing tests) backed by `siever`'s deterministic standalone-survivor + 3× Green/Red `--prove` engine** (56.7% PR hit rate, 29 Grade-A proven `git apply` patches, 0% Grade-C noise, filtering out 58% raw LLM false alarms).
+1. **Test-auditor precision criterion (`>= 60%`) → `FALSIFIED`** (`18%–19%` precision; unacceptable false-alarm rate).
+2. **AI vs Human test-water claim → `UNPROVEN`** (only 22/57 tests audited, sample consists of already-reviewed merged PRs, and mechanical rules are too noisy to serve as a standalone linter).
 
 ## Raw Artifacts
 
-- `PREREGISTRATION.md` — locked pre-run spec (`03f4b78`)
-- `raw/` — per-PR mechanical audit JSON and logs for all 30 PRs
-- `blind/` — anonymized `blind_pool.md`, `blind_key.json`, `blind_verdicts.json`, `grader.log`
-- `analysis.json` — deterministic recomputation of all tables above
-- `tools/audit/` — deterministic Go test-audit harness
+- `PREREGISTRATION.md`, `raw/`, `blind/`, `analysis.json`, `tools/audit/`

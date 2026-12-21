@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"siever/internal/filter"
@@ -13,16 +14,17 @@ import (
 )
 
 type Config struct {
-	Repo                         gitutil.Repo
-	Selection                    mutant.Selection
-	TestCmd, BuildCmd            string
+	Repo                          gitutil.Repo
+	Selection                     mutant.Selection
+	TestCmd, BuildCmd             string
 	Count, Concurrency, ProveRuns int
 	Timeout                       time.Duration
-	Provider                     provider.Provider
-	ProviderName                 string
-	NoFilter, Prove              bool
-	Model, Reasoning, Lang, Deps string
-	base                         baselineInfo
+	Provider                      provider.Provider
+	ProviderName                  string
+	NoFilter, Prove               bool
+	Model, Reasoning, Lang, Deps  string
+	OnProgress                    func(Report)
+	base                          baselineInfo
 }
 
 func Run(ctx context.Context, c Config) (Report, error) {
@@ -103,28 +105,59 @@ func Run(ctx context.Context, c Config) (Report, error) {
 		return Report{}, errors.New("provider generated no mutants")
 	}
 	items := batch.Mutants[:min(c.Count, len(batch.Mutants))]
-	rep.Results, err = c.execute(ctx, items, selected)
-	if err != nil {
-		return Report{}, err
+	var progressMu sync.Mutex
+	snapshot := func(all []Result) Report {
+		snap := rep
+		completed := make([]Result, 0, len(all))
+		for _, r := range all {
+			if r.Outcome != "" {
+				completed = append(completed, r)
+			}
+		}
+		snap.Results = completed
+		snap.Summary = Summarize(completed)
+		snap.Usage = usage()
+		snap.DurationMS = time.Since(start).Milliseconds()
+		return snap
 	}
+	emit := func(all []Result) {
+		if c.OnProgress == nil {
+			return
+		}
+		progressMu.Lock()
+		snap := snapshot(all)
+		c.OnProgress(snap)
+		progressMu.Unlock()
+	}
+	rep.Results, err = c.execute(ctx, items, selected, emit)
+	if err != nil {
+		emit(rep.Results)
+		return snapshot(rep.Results), err
+	}
+	emit(rep.Results)
 	if !c.NoFilter {
 		if err := review(ctx, c.Provider, in, rep.Results); err != nil {
-			return Report{}, fmt.Errorf("skeptic filter: %w", err)
+			emit(rep.Results)
+			return snapshot(rep.Results), fmt.Errorf("skeptic filter: %w", err)
 		}
+		emit(rep.Results)
 	}
 	if c.Prove {
 		for i := range rep.Results {
 			r := &rep.Results[i]
 			if r.Outcome == Survived {
 				if err := c.prove(ctx, in, r, selected[r.File]); err != nil {
-					return Report{}, err
+					emit(rep.Results)
+					return snapshot(rep.Results), err
 				}
+				emit(rep.Results)
 			}
 		}
 	}
 	rep.Summary = Summarize(rep.Results)
 	rep.Usage = usage()
 	rep.DurationMS = time.Since(start).Milliseconds()
+	emit(rep.Results)
 	return rep, nil
 }
 

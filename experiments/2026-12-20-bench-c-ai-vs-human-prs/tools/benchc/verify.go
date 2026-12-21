@@ -341,7 +341,7 @@ func verifyAndProve(
 	res := armResult{ID: id, File: src.Path, Line: line, Title: title, Severity: severity, SourceID: sourceID, Review: rev}
 	var mutDiff string
 	var targetedTests []mutant.Excerpt
-	var killedStandalone bool
+	var standaloneStatus string
 	var standaloneDetail string
 	standaloneCmd := strings.Replace(testCmd, "go test", "go test -count=1", 1)
 	buildCmd := strings.Replace(testCmd, "go test", "go test -run=^$", 1)
@@ -361,16 +361,26 @@ func verifyAndProve(
 		blog, berr := process.Observe(bctx, dir, buildCmd, nil)
 		bcancel()
 		if berr != nil {
-			killedStandalone = true
-			standaloneDetail = "compile error: " + blog
+			if errors.Is(bctx.Err(), context.DeadlineExceeded) || errors.Is(berr, context.DeadlineExceeded) {
+				standaloneStatus = "INCONCLUSIVE"
+				standaloneDetail = "compile check timed out: " + blog
+			} else {
+				standaloneStatus = "KILLED_BY_EXISTING"
+				standaloneDetail = "compile error: " + blog
+			}
 			return nil
 		}
 		sctx, scancel := context.WithTimeout(ctx, 60*time.Second)
 		slog, serr := process.Observe(sctx, dir, standaloneCmd, nil)
 		scancel()
 		if serr != nil {
-			killedStandalone = true
-			standaloneDetail = "killed by existing tests: " + slog
+			if errors.Is(sctx.Err(), context.DeadlineExceeded) || errors.Is(serr, context.DeadlineExceeded) {
+				standaloneStatus = "INCONCLUSIVE"
+				standaloneDetail = "standalone survivor check timed out: " + slog
+			} else {
+				standaloneStatus = "KILLED_BY_EXISTING"
+				standaloneDetail = "killed by existing tests: " + slog
+			}
 		}
 		return nil
 	})
@@ -378,8 +388,8 @@ func verifyAndProve(
 		return res, err
 	}
 	res.Diff = mutDiff
-	if killedStandalone {
-		res.Status = "KILLED_BY_EXISTING"
+	if standaloneStatus != "" {
+		res.Status = standaloneStatus
 		res.StatusDetail = standaloneDetail
 		return res, nil
 	}

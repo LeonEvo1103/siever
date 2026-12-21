@@ -124,9 +124,15 @@ func proveCandidate(
 		slog, serr := process.Observe(sctx, dir, standaloneCmd, nil)
 		scancel()
 		if serr != nil {
+			status := proof.Rejected
+			prefix := "killed by existing tests on standalone verification:\n"
+			if errors.Is(sctx.Err(), context.DeadlineExceeded) || errors.Is(serr, context.DeadlineExceeded) {
+				status = proof.Inconclusive
+				prefix = "standalone survivor verification timed out:\n"
+			}
 			killedStandalone = &proof.Proof{
-				Status: proof.Rejected,
-				Detail: "killed by existing tests on standalone verification:\n" + slog,
+				Status: status,
+				Detail: prefix + slog,
 			}
 		}
 		return nil

@@ -18,24 +18,26 @@ import (
 
 var covLineRe = regexp.MustCompile(`^(.+):(\d+)\.\d+,(\d+)\.\d+ \d+ (\d+)$`)
 
-func runSingleTestCoverage(ctx context.Context, dir, pkg, testName, coverPkg string, prodFiles []string) map[string]map[int]bool {
+func runSingleTestCoverage(ctx context.Context, dir, pkg, testName, coverPkg string, prodFiles []string) (map[string]map[int]bool, error) {
 	out := map[string]map[int]bool{}
 	tmp, err := os.CreateTemp("", "siever-audit-cov-*.out")
 	if err != nil {
-		return out
+		return out, err
 	}
 	profPath := tmp.Name()
 	_ = tmp.Close()
 	defer os.Remove(profPath)
 
-	tctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	tctx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
 	args := []string{"test", "-count=1", "-run", "^" + regexp.QuoteMeta(testName) + "$", "-coverpkg=" + coverPkg, "-coverprofile=" + profPath, pkg}
-	_ = process.Command(tctx, dir, "go", args...).Run()
+	if err := process.Command(tctx, dir, "go", args...).Run(); err != nil {
+		return out, err
+	}
 
 	raw, err := os.ReadFile(profPath)
 	if err != nil {
-		return out
+		return out, err
 	}
 	for _, line := range strings.Split(string(raw), "\n") {
 		m := covLineRe.FindStringSubmatch(line)
@@ -66,7 +68,7 @@ func runSingleTestCoverage(ctx context.Context, dir, pkg, testName, coverPkg str
 			out[matched][ln] = true
 		}
 	}
-	return out
+	return out, nil
 }
 
 func runProdRevertCheck(ctx context.Context, dir, base string, prodFiles, testPkgs []string) (map[string]string, bool) {

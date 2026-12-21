@@ -12,29 +12,37 @@ import (
 
 // Workers own disjoint result slots. Wait for every cleanup before returning,
 // even if a sibling failed or the caller received an interrupt.
-func (c Config) execute(ctx context.Context, items []mutant.Mutant, sources map[string]mutant.Source) ([]Result, error) {
+func (c Config) execute(ctx context.Context, items []mutant.Mutant, sources map[string]mutant.Source, onDone func([]Result)) ([]Result, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	results := make([]Result, len(items))
 	jobs := make(chan int)
 	var wg sync.WaitGroup
+	var snapMu sync.Mutex
 	for range min(c.Concurrency, len(items)) {
 		wg.Go(func() {
 			for i := range jobs {
 				if ctx.Err() != nil {
 					return
 				}
-				r := &results[i]
-				r.ID, r.Mutant = i+1, items[i]
+				var cur Result
+				cur.ID, cur.Mutant = i+1, items[i]
 				start := time.Now()
-				if err := c.one(ctx, r, sources); err != nil {
+				if err := c.one(ctx, &cur, sources); err != nil {
 					cancel(err)
 					return
 				}
-				if r.Diff == "" {
-					r.Diff = r.ProposedDiff()
+				if cur.Diff == "" {
+					cur.Diff = cur.ProposedDiff()
 				}
-				r.DurationMS = time.Since(start).Milliseconds()
+				cur.DurationMS = time.Since(start).Milliseconds()
+				snapMu.Lock()
+				results[i] = cur
+				if onDone != nil {
+					copied := append([]Result(nil), results...)
+					onDone(copied)
+				}
+				snapMu.Unlock()
 			}
 		})
 	}

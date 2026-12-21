@@ -165,6 +165,11 @@ func (o *options) run(ctx context.Context, dir string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if o.out != "" {
+		o.OnProgress = func(rep runner.Report) {
+			_ = writeFile(o.out, o.format, rep)
+		}
+	}
 	rep, err := runner.Run(ctx, o.Config)
 	if err != nil {
 		return err
