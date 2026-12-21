@@ -1,0 +1,113 @@
+{
+  "mode": "direct",
+  "pr_id": "E02",
+  "repo": "traefik/traefik",
+  "number": 0,
+  "group": "bug_replay",
+  "base": "93f7cb1082f9df5136b811b4f07166d70a838f0e",
+  "head": "dc6d54532d57315e111093600c5a75ec2a594526",
+  "prod_files": [
+    "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+    "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+  ],
+  "test_cmd": "go test ./pkg/provider/kubernetes/ingress-nginx",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 1,
+  "discovery_ms": 32257,
+  "prove_ms": 375330,
+  "total_ms": 420512,
+  "discovery_usage": {
+    "input_tokens": 29150,
+    "output_tokens": 1206
+  },
+  "prove_usage": {
+    "input_tokens": 61260,
+    "output_tokens": 486
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 491,
+      "title": "多路径 Ingress 的重写规则未验证路径隔离",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..ef3366a2 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -489,5 +489,5 @@ func (p *Provider) loadConfiguration(ctx context.Context) *dynamic.Configuration\n \t\t\t\t}\n \n-\t\t\t\tif err := p.applyMiddlewares(ingress.Namespace, routerKey, pa.Path, ingressConfig, hasTLS, rt, conf); err != nil {\n+\t\t\t\tif err := p.applyMiddlewares(ingress.Namespace, routerKey, rule.HTTP.Paths[0].Path, ingressConfig, hasTLS, rt, conf); err != nil {\n \t\t\t\t\tlogger.Error().Err(err).Msg(\"Error applying middlewares\")\n \t\t\t\t}\n",
+      "status": "INCONCLUSIVE",
+      "status_detail": "compile check timed out: ",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会让同一规则下的所有路由使用第一条路径的正则表达式，导致后续路由无法正确重写请求。现有测试未覆盖多路径重写配置。",
+        "trigger": "同一 Ingress 规则包含 /api/(.*) 和 /static/(.*)，同时设置 use-regex=true 和 rewrite-target=/$1。",
+        "missing_test": "在 TestLoadIngresses 中增加双路径用例，断言两个路由分别引用独立的重写中间件，且各自的 ReplacePathRegex.Regex 与对应的原始路径完全一致。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 858,
+      "title": "未验证重写目标中的捕获组引用得到完整保留",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..86b68893 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -856,5 +856,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig\n \t\tReplacePathRegex: \u0026dynamic.ReplacePathRegex{\n \t\t\tRegex:       rulePath,\n-\t\t\tReplacement: *ingressConfig.RewriteTarget,\n+\t\t\tReplacement: strings.ReplaceAll(*ingressConfig.RewriteTarget, \"$\", \"$$\"),\n \t\t},\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestLoadIngresses (0.00s)\n    --- FAIL: TestLoadIngresses/Rewrite_Target (0.20s)\n        kubernetes_test.go:1092: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3504028619/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:1092\n            \tError:      \tNot equal: \n            \t            \texpected: \u0026dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x50d31cefb8c0), TCP:(*dynamic.TCPConfiguration)(0x50d31cefb830), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x50d31cefb920)}\n            \t            \tactual  : \u0026dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x50d31bafab70), TCP:(*dynamic.TCPConfiguration)(0x50d31bafacf0), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x50d31bafb0e0)}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -72,3 +72,3 @@\n            \t            \t      Regex: (string) (len=19) \"/something(/|$)(.*)\",\n            \t            \t-     Replacement: (string) (len=3) \"/$2\"\n            \t            \t+     Replacement: (string) (len=4) \"/$$2\"\n            \t            \t     }),\n            \tTest:       \tTestLoadIngresses/Rewrite_Target\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t1.943s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会将捕获组引用转义为字面量，导致后端收到包含 $2 的路径。现有测试没有验证 rewrite-target 注解从解析到生成中间件的完整过程。",
+        "trigger": "配置 use-regex=true、路径 /something(/|$)(.*) 和 rewrite-target=/$2，请求 /something/docs。",
+        "missing_test": "通过 TestLoadIngresses 加载包含上述注解的 Ingress，断言路由已挂载重写中间件，ReplacePathRegex.Replacement 精确等于 /$2，并验证使用生成的正则和替换字符串可将 /something/docs 重写为 /docs。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 850,
+      "title": "缺少 use-regex 注解时的默认禁用行为未覆盖",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..b38127ac 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -848,5 +848,5 @@ func (p *Provider) applyCustomHeaders(routerName string, ingressConfig ingressCo\n \n func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) {\n-\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, false) {\n+\tif ingressConfig.RewriteTarget == nil || !ptr.Deref(ingressConfig.UseRegex, true) {\n \t\treturn\n \t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会在仅配置 rewrite-target 时自动启用正则重写，改变普通路径的转发行为。现有无注解测试会因 RewriteTarget 为 nil 而提前返回，无法发现这一回归。",
+        "trigger": "Ingress 设置 rewrite-target=/internal，但省略 use-regex。",
+        "missing_test": "增加表驱动测试，分别设置 UseRegex 为 nil 和 ptr.To(false)，同时提供非空 RewriteTarget，断言中间件注册表和路由中间件列表均未新增重写项。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\nindex 115693ca..28b5284a 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go\n@@ -1110,2 +1110,17 @@ func readResources(t *testing.T, paths []string) []runtime.Object {\n \treturn k8sObjects\n }\n+\n+func TestRewriteTargetRequiresUseRegex(t *testing.T) {\n+\tfor _, useRegex := range []*bool{nil, ptr.To(false)} {\n+\t\tcfg := ingressConfig{RewriteTarget: ptr.To(\"/internal\"), UseRegex: useRegex}\n+\t\trt := \u0026dynamic.Router{}\n+\t\tconf := \u0026dynamic.Configuration{\n+\t\t\tHTTP: \u0026dynamic.HTTPConfiguration{Middlewares: map[string]*dynamic.Middleware{}},\n+\t\t}\n+\n+\t\tapplyRewriteTargetConfiguration(\"/public\", \"router\", cfg, rt, conf)\n+\n+\t\tassert.Empty(t, conf.HTTP.Middlewares)\n+\t\tassert.Empty(t, rt.Middlewares)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line": 862,
+      "title": "重写中间件与已有中间件的组合行为未覆盖",
+      "severity": "high",
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex 29420679..0d9ee737 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -860,5 +860,5 @@ func applyRewriteTargetConfiguration(rulePath, routerName string, ingressConfig\n \t}\n \n-\trt.Middlewares = append(rt.Middlewares, rewriteTargetMiddlewareName)\n+\trt.Middlewares = []string{rewriteTargetMiddlewareName}\n }\n \n",
+      "status": "INCONCLUSIVE",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会覆盖此前挂载的中间件，使已配置的 CORS 等功能失效。仅验证重写中间件自身存在无法发现这一回归，现有测试也未覆盖二者同时启用的情况。",
+        "trigger": "同一 Ingress 同时启用 CORS、use-regex 和 rewrite-target。",
+        "missing_test": "增加组合配置用例，断言路由的 Middlewares 列表完整保留原有 CORS 中间件，并在其后追加且仅追加一次重写中间件，同时验证两个引用均能在中间件注册表中解析。"
+      },
+      "proof": {
+        "status": "INCONCLUSIVE",
+        "diff": "",
+        "detail": "Green (run 3/3): timeout"
+      }
+    }
+  ]
+}

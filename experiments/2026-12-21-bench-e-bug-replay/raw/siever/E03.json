@@ -1,0 +1,147 @@
+{
+  "head": "082f15a8fd1419d95d9296161d3203842f3c9794",
+  "base": "998b6212b38f653f997c79fc42e6f13197008581",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 167,
+  "duration_ms": 296496,
+  "usage": {
+    "input_tokens": 162072,
+    "output_tokens": 5621
+  },
+  "filtered": true,
+  "files": [
+    "internal/skills/registry/registry.go",
+    "pkg/cmd/skills/install/install.go",
+    "pkg/cmd/skills/publish/publish.go"
+  ],
+  "test_cmd": "go test ./internal/skills/registry ./pkg/cmd/skills/install ./pkg/cmd/skills/publish",
+  "build_cmd": "go test -run=^$ ./internal/skills/registry ./pkg/cmd/skills/install ./pkg/cmd/skills/publish",
+  "baseline_ms": 37301,
+  "timeout_ms": 186506,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 3,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 2,
+    "valid": 4,
+    "score": 25
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "internal/skills/registry/registry.go",
+      "line_hint": 293,
+      "original": "\t\tUserDir:    \".trae-cn/skills\",",
+      "mutated": "\t\tUserDir:    \".trae/skills\",",
+      "category": "destination_mapping",
+      "severity": "high",
+      "title": "Trae CN user installations target the standard Trae directory",
+      "explanation": "Copying the shared project directory convention into the user directory mapping makes both Trae variants use the same user-level destination. Trae CN installations can report success while leaving its expected skills directory empty.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/skills/registry/registry_test.go b/internal/skills/registry/registry_test.go\nindex bd0c44709..0492fba9f 100644\n--- a/internal/skills/registry/registry_test.go\n+++ b/internal/skills/registry/registry_test.go\n@@ -64,4 +64,12 @@ func TestInstallDir(t *testing.T) {\n \t\t\twantDir: filepath.Join(\"/home/monalisa\", \".copilot\", \"skills\"),\n \t\t},\n+\t\t{\n+\t\t\tname:    \"trae cn user scope\",\n+\t\t\thostID:  \"trae-cn\",\n+\t\t\tscope:   ScopeUser,\n+\t\t\tgitRoot: \"/tmp/monalisa-repo\",\n+\t\t\thomeDir: \"/home/monalisa\",\n+\t\t\twantDir: filepath.Join(\"/home/monalisa\", \".trae-cn\", \"skills\"),\n+\t\t},\n \t\t{\n \t\t\tname:    \"claude code project scope\",\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 293,
+      "end_line": 293,
+      "outcome": "SURVIVED",
+      "duration_ms": 14909,
+      "diff": "diff --git a/internal/skills/registry/registry.go b/internal/skills/registry/registry.go\nindex a5e018176..009b2b60e 100644\n--- a/internal/skills/registry/registry.go\n+++ b/internal/skills/registry/registry.go\n@@ -291,5 +291,5 @@ var Agents = []AgentHost{\n \t\tName:       \"Trae CN\",\n \t\tProjectDir: \".trae/skills\",\n-\t\tUserDir:    \".trae-cn/skills\",\n+\t\tUserDir:    \".trae/skills\",\n \t},\n \t{\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Changing Trae CN's UserDir makes it share Trae's user-scope destination, removing the original distinction between their user directories. The existing tests omit Trae CN.",
+        "trigger": "Resolve InstallDir for trae-cn with ScopeUser and homeDir /home/monalisa.",
+        "missing_test": "Assert that FindByID(\"trae-cn\").InstallDir resolves at user scope to filepath.Join(\"/home/monalisa\", \".trae-cn\", \"skills\"), distinct from Trae's destination."
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/cmd/skills/publish/publish.go",
+      "line_hint": 864,
+      "original": "\t\tif !strings.HasPrefix(relPath, \".\") {\n\t\t\tcontinue\n\t\t}",
+      "mutated": "\t\tif !strings.HasPrefix(relPath, \".\") {\n\t\t\tbreak\n\t\t}",
+      "category": "premature_loop_termination",
+      "severity": "high",
+      "title": "Publish checks stop at the first non-hidden skills directory",
+      "explanation": "Encountering the canonical skills directory terminates the entire scan. Hidden installation directories appearing later in registry order, including .openhands/skills and .windsurf/skills, escape verification and can be published without the expected warning.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/cmd/skills/publish/publish_test.go b/pkg/cmd/skills/publish/publish_test.go\nindex f83117b5b..539d2f600 100644\n--- a/pkg/cmd/skills/publish/publish_test.go\n+++ b/pkg/cmd/skills/publish/publish_test.go\n@@ -1663,2 +1663,13 @@ func TestEnsurePushed(t *testing.T) {\n \t}\n }\n+\n+func TestCheckInstalledSkillDirs_Zencoder(t *testing.T) {\n+\tdir := t.TempDir()\n+\trequire.NoError(t, os.MkdirAll(filepath.Join(dir, \".zencoder\", \"skills\"), 0o755))\n+\n+\tdiagnostics := checkInstalledSkillDirs(nil, dir)\n+\trequire.Len(t, diagnostics, 1)\n+\tassert.Equal(t, \"warning\", diagnostics[0].severity)\n+\tassert.Contains(t, diagnostics[0].message, \".zencoder/skills/\")\n+\tassert.Contains(t, diagnostics[0].message, \"should be added to .gitignore\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 865,
+      "end_line": 865,
+      "outcome": "SURVIVED",
+      "duration_ms": 7499,
+      "diff": "diff --git a/pkg/cmd/skills/publish/publish.go b/pkg/cmd/skills/publish/publish.go\nindex 636484684..e19de23e8 100644\n--- a/pkg/cmd/skills/publish/publish.go\n+++ b/pkg/cmd/skills/publish/publish.go\n@@ -863,5 +863,5 @@ func checkInstalledSkillDirs(gitClient *git.Client, repoDir string) []publishDia\n \t\t// flagging the canonical authoring layout used when publishing.\n \t\tif !strings.HasPrefix(relPath, \".\") {\n-\t\t\tcontinue\n+\t\t\tbreak\n \t\t}\n \t\tabsPath := filepath.Join(repoDir, relPath)\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "UniqueProjectDirs preserves registry insertion order. OpenClaw's non-hidden skills directory precedes several hidden directories, including .zencoder/skills. The break terminates inspection before those directories, suppressing valid warnings.",
+        "trigger": "Call checkInstalledSkillDirs(nil, repoDir) on a temporary repository containing only .zencoder/skills as an installed skill directory.",
+        "missing_test": "Assert that checkInstalledSkillDirs returns exactly one warning identifying .zencoder/skills/ and recommending its addition to .gitignore."
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/cmd/skills/install/install.go",
+      "line_hint": 479,
+      "original": "\t\tprintHostHints(opts.IO.ErrOut, cs, plan.hosts, result.Installed, result.Dir, gitRoot)",
+      "mutated": "\t\tprintHostHints(opts.IO.ErrOut, cs, selectedHosts, result.Installed, result.Dir, gitRoot)",
+      "category": "installation_plan_isolation",
+      "severity": "medium",
+      "title": "Local installations emit Kiro registration instructions for unrelated destinations",
+      "explanation": "Passing every selected host into each installation plan's guidance causes Kiro registration instructions to appear for other agents' directories whenever Kiro is among the selected hosts. Users following those instructions can register the wrong skills directory.",
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green compile check: exit status 1\n# github.com/cli/cli/v2/pkg/cmd/skills/install [github.com/cli/cli/v2/pkg/cmd/skills/install.test]\npkg/cmd/skills/install/install_test.go:2261:22: undefined: git.NewMockClient\npkg/cmd/skills/install/install_test.go:2261:43: undefined: git.CommandPattern\nok  \tgithub.com/cli/cli/v2/internal/skills/registry\t0.378s [no tests to run]\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/skills/install [build failed]\nok  \tgithub.com/cli/cli/v2/pkg/cmd/skills/publish\t0.434s [no tests to run]\nFAIL"
+      },
+      "line": 479,
+      "end_line": 479,
+      "outcome": "SURVIVED",
+      "duration_ms": 8964,
+      "diff": "diff --git a/pkg/cmd/skills/install/install.go b/pkg/cmd/skills/install/install.go\nindex 5f715ff7e..91e2d221f 100644\n--- a/pkg/cmd/skills/install/install.go\n+++ b/pkg/cmd/skills/install/install.go\n@@ -477,5 +477,5 @@ func runLocalInstall(opts *InstallOptions) error {\n \t\tprintFileTree(opts.IO.ErrOut, cs, result.Dir, result.Installed)\n \t\tprintReviewHint(opts.IO.ErrOut, cs, \"\", \"\", result.Installed)\n-\t\tprintHostHints(opts.IO.ErrOut, cs, plan.hosts, result.Installed, result.Dir, gitRoot)\n+\t\tprintHostHints(opts.IO.ErrOut, cs, selectedHosts, result.Installed, result.Dir, gitRoot)\n \t}\n \n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Passing selectedHosts makes every successful local installation plan emit Kiro guidance whenever Kiro CLI is selected. Plans for other agents consequently produce duplicate guidance with incorrect resource paths.",
+        "trigger": "Interactively install a local skill at project scope for both kiro-cli and claude-code, with both installations succeeding in their separate directories.",
+        "missing_test": "Assert that stderr contains exactly one Kiro registration hint, includes skill://.kiro/skills/**/SKILL.md, and excludes skill://.claude/skills/**/SKILL.md."
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/cmd/skills/install/install.go",
+      "line_hint": 201,
+      "original": "\tagentFlag := cmdutil.StringEnumFlag(cmd, &opts.Agent, \"agent\", \"\", \"\", registry.AgentIDs(), \"Target agent\")",
+      "mutated": "\tagentFlag := cmdutil.StringEnumFlag(cmd, &opts.Agent, \"agent\", \"\", registry.DefaultAgentID, registry.AgentIDs(), \"Target agent\")",
+      "category": "default_handling",
+      "severity": "high",
+      "title": "Default agent bypasses interactive host selection",
+      "explanation": "Initializing the flag with the default agent ID makes resolveHosts treat an omitted --agent flag as an explicit selection. Interactive users lose the opportunity to choose their target agents, and installations silently target GitHub Copilot.",
+      "line": 201,
+      "end_line": 201,
+      "outcome": "KILLED",
+      "duration_ms": 12383,
+      "diff": "diff --git a/pkg/cmd/skills/install/install.go b/pkg/cmd/skills/install/install.go\nindex 5f715ff7e..39fa547c0 100644\n--- a/pkg/cmd/skills/install/install.go\n+++ b/pkg/cmd/skills/install/install.go\n@@ -199,5 +199,5 @@ func NewCmdInstall(f *cmdutil.Factory, telemetry ghtelemetry.CommandRecorder, ru\n \t}\n \n-\tagentFlag := cmdutil.StringEnumFlag(cmd, &opts.Agent, \"agent\", \"\", \"\", registry.AgentIDs(), \"Target agent\")\n+\tagentFlag := cmdutil.StringEnumFlag(cmd, &opts.Agent, \"agent\", \"\", registry.DefaultAgentID, registry.AgentIDs(), \"Target agent\")\n \tagentFlag.Usage = \"Target agent (see supported values above)\"\n \tcmdutil.StringEnumFlag(cmd, &opts.Scope, \"scope\", \"\", \"project\", []string{\"project\", \"user\"}, \"Installation scope\")\n",
+      "detail": "exit status 1\npkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/alias_add_works\n    --- FAIL: TestNewCmdInstall/from-local_flag_sets_localPath (0.00s)\n        install_test.go:154: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2900222408/tree/pkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/from-local_flag_sets_localPath\n    --- FAIL: TestNewCmdInstall/from-local_with_absolute_path (0.00s)\n        install_test.go:154: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2900222408/tree/pkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/from-local_with_absolute_path\n    --- FAIL: TestNewCmdInstall/from-local_with_tilde_path (0.00s)\n        install_test.go:154: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2900222408/tree/pkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/from-local_with_tilde_path\n    --- FAIL: TestNewCmdInstall/owner/repo_does_not_set_localPath (0.00s)\n        install_test.go:154: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2900222408/tree/pkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/owner/repo_does_not_set_localPath\n    --- FAIL: TestNewCmdInstall/local-looking_path_without_--from-local_treated_as_repo (0.00s)\n        install_test.go:154: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-2900222408/tree/pkg/cmd/skills/install/install_test.go:154\n            \tError:      \tNot equal: \n            \t            \texpected: \"\"\n            \t            \tactual  : \"github-copilot\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-\n            \t            \t+github-copilot\n            \tTest:       \tTestNewCmdInstall/local-looking_path_without_--from-local_treated_as_repo\nFAIL\nFAIL\tgithub.com/cli/cli/v2/pkg/cmd/skills/install\t0.764s\nok  \tgithub.com/cli/cli/v2/pkg/cmd/skills/publish\t0.801s\nFAIL"
+    }
+  ]
+}

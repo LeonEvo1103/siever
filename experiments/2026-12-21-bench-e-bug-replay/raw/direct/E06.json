@@ -1,0 +1,116 @@
+{
+  "mode": "direct",
+  "pr_id": "E06",
+  "repo": "gofiber/fiber",
+  "number": 4902,
+  "group": "bug_replay",
+  "base": "4c12938309cfc10637fa949a27f149d5a4c50b27",
+  "head": "c955d76f5d45a251fde2197deef59a6ec07e6aa1",
+  "prod_files": [
+    "app.go",
+    "group.go",
+    "router.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 2,
+  "proven_count": 2,
+  "discovery_ms": 63471,
+  "prove_ms": 220282,
+  "total_ms": 284613,
+  "discovery_usage": {
+    "input_tokens": 26726,
+    "output_tokens": 1781
+  },
+  "prove_usage": {
+    "input_tokens": 54058,
+    "output_tokens": 674
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "app.go",
+      "line": 616,
+      "title": "同一路径下不同 HTTP 方法的路由未同步命名",
+      "severity": "high",
+      "diff": "diff --git a/app.go b/app.go\nindex 69b7d089..c97f087d 100644\n--- a/app.go\n+++ b/app.go\n@@ -614,5 +614,5 @@ func (app *App) Name(name string) Router {\n \tfor _, routes := range app.stack {\n \t\tfor _, route := range routes {\n-\t\t\tif route.Path == app.latestRoute.path {\n+\t\t\tif route.Path == app.latestRoute.path \u0026\u0026 route.Method == app.latestRoute.Method {\n \t\t\t\troute.Name = name\n \n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: \ufffd──────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │             http://InmemoryListener:              │ \n │                                                   │ \n │ Handlers ............. 2  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:49929              │ \n │      (bound on host 0.0.0.0 and port 49929)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:49930              │ \n │      (bound on host 0.0.0.0 and port 49930)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │             http://InmemoryListener:              │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:49940              │ \n │      (bound on host 0.0.0.0 and port 49940)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:49941              │ \n │      (bound on host 0.0.0.0 and port 49941)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 31379 │ \n └───────────────────────────────────────────────────┘ \n\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v2\t11.023s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Name 应遍历所有方法的路由栈，为匹配路径的路由统一命名。变异后只有最后注册的方法获得名称。现有测试验证了 HTTP 方法匹配，但未检查跨方法的路由名称。",
+        "trigger": "通过 app.Add 分别注册 HEAD 和 GET /items，仅在最后一次注册后调用 Name(\"items\")。",
+        "missing_test": "遍历 app.stack，确认 /items 的 HEAD 和 GET 路由均存在且 Name 均为 items，同时断言其他路径的路由名称保持不变。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "group.go",
+      "line": 30,
+      "title": "分组路由命名后链式注册丢失分组前缀",
+      "severity": "high",
+      "diff": "diff --git a/group.go b/group.go\nindex 0e546a3f..589195f8 100644\n--- a/group.go\n+++ b/group.go\n@@ -28,5 +28,5 @@ func (grp *Group) Name(name string) Router {\n \t\tgrp.app.Name(name)\n \n-\t\treturn grp\n+\t\treturn grp.app\n \t}\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "路由命名完成后必须返回当前 Group。变异后继续链式调用会在应用根路径注册路由，导致后续请求无法通过预期的分组路径访问。现有测试未覆盖命名后的链式注册。",
+        "trigger": "在 /api 分组上调用 g.Add(MethodGet, \"/one\", h).Name(\"one\").Add(MethodPost, \"/two\", h)。",
+        "missing_test": "通过 app.Test 验证 POST /api/two 返回 200，POST /two 返回 404，并确认第一条路由的名称仍为 one。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/app_test.go b/app_test.go\nindex 09600b72..ee7307d6 100644\n--- a/app_test.go\n+++ b/app_test.go\n@@ -1863,2 +1863,18 @@ func Test_Middleware_Route_Naming_With_Use(t *testing.T) {\n \t}\n }\n+\n+func Test_Group_Name_PreservesPrefix(t *testing.T) {\n+\tapp := New()\n+\tg := app.Group(\"/api\")\n+\tg.Add(MethodGet, \"/one\", testEmptyHandler).Name(\"one\").Add(MethodPost, \"/two\", testEmptyHandler)\n+\n+\tutils.AssertEqual(t, \"/api/one\", app.GetRoute(\"one\").Path)\n+\n+\tresp, err := app.Test(httptest.NewRequest(MethodPost, \"/api/two\", nil))\n+\tutils.AssertEqual(t, nil, err)\n+\tutils.AssertEqual(t, StatusOK, resp.StatusCode)\n+\n+\tresp, err = app.Test(httptest.NewRequest(MethodPost, \"/two\", nil))\n+\tutils.AssertEqual(t, nil, err)\n+\tutils.AssertEqual(t, StatusNotFound, resp.StatusCode)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "group.go",
+      "line": 88,
+      "title": "首次注册分组中间件后 Name 错误地重命名分组",
+      "severity": "medium",
+      "diff": "diff --git a/group.go b/group.go\nindex 0e546a3f..5df629c6 100644\n--- a/group.go\n+++ b/group.go\n@@ -86,5 +86,5 @@ func (grp *Group) Use(args ...interface{}) Router {\n \t}\n \n-\tif !grp.anyRouteDefined {\n+\tif grp.anyRouteDefined {\n \t\tgrp.anyRouteDefined = true\n \t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: \ufffd\ufffd──────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │             http://InmemoryListener:              │ \n │                                                   │ \n │ Handlers ............. 2  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:50734              │ \n │      (bound on host 0.0.0.0 and port 50734)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:50735              │ \n │      (bound on host 0.0.0.0 and port 50735)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │             http://InmemoryListener:              │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:50745              │ \n │      (bound on host 0.0.0.0 and port 50745)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\n\n ┌───────────────────────────────────────────────────┐ \n │                   Fiber v2.46.0                   │ \n │              https://127.0.0.1:50746              │ \n │      (bound on host 0.0.0.0 and port 50746)       │ \n │                                                   │ \n │ Handlers ............. 0  Processes ........... 1 │ \n │ Prefork ....... Disabled  PID ............. 34408 │ \n └───────────────────────────────────────────────────┘ \n\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v2\t5.782s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Use 首次注册中间件后需要切换分组的命名状态。变异使 anyRouteDefined 保持 false，后续 Name 会修改分组名称并触发错误的钩子，还会影响后续路由的名称前缀。现有测试未验证该状态转换。",
+        "trigger": "创建命名为 api. 的 /api 分组，在尚未注册普通路由时调用 g.Use(\"/auth\", middleware).Name(\"auth\")。",
+        "missing_test": "记录 OnName 和 OnGroupName 的调用次数，清除初始分组命名产生的记录后注册并命名中间件。断言仅触发一次 OnName，中间件名称为 api.auth，随后注册并命名的普通路由仍使用 api. 前缀。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "group.go",
+      "line": 184,
+      "title": "嵌套分组注册多个中间件时遗漏后续处理器",
+      "severity": "high",
+      "diff": "diff --git a/group.go b/group.go\nindex 0e546a3f..6d74e53e 100644\n--- a/group.go\n+++ b/group.go\n@@ -182,5 +182,5 @@ func (grp *Group) Group(prefix string, handlers ...Handler) Router {\n \tprefix = getGroupPath(grp.Prefix, prefix)\n \tif len(handlers) \u003e 0 {\n-\t\tgrp.app.register(methodUse, prefix, grp, handlers...)\n+\t\tgrp.app.register(methodUse, prefix, grp, handlers[0])\n \t}\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "嵌套分组需要完整转发所有中间件。变异仅注册第一个处理器，会跳过后续的访问控制或其他请求处理逻辑。现有测试只展示了单个分组处理器的场景。",
+        "trigger": "在 /api 下创建 /admin 子分组，传入两个中间件，第一个调用 c.Next()，第二个返回 403，再注册一个正常返回 200 的终端路由。",
+        "missing_test": "请求 GET /api/admin/users，断言两个中间件按注册顺序执行、响应状态为 403，且终端路由未执行。变异后请求会直接到达终端路由并返回 200。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/app_test.go b/app_test.go\nindex 09600b72..64518bb1 100644\n--- a/app_test.go\n+++ b/app_test.go\n@@ -1863,2 +1863,26 @@ func Test_Middleware_Route_Naming_With_Use(t *testing.T) {\n \t}\n }\n+\n+func Test_Group_Nested_MultipleMiddleware(t *testing.T) {\n+\tapp := New()\n+\tvar calls []string\n+\tadmin := app.Group(\"/api\").Group(\"/admin\", func(c *Ctx) error {\n+\t\tcalls = append(calls, \"first\")\n+\t\treturn c.Next()\n+\t}, func(c *Ctx) error {\n+\t\tcalls = append(calls, \"second\")\n+\t\treturn c.SendStatus(StatusForbidden)\n+\t})\n+\tadmin.Get(\"/users\", func(c *Ctx) error {\n+\t\tcalls = append(calls, \"route\")\n+\t\treturn c.SendStatus(StatusOK)\n+\t})\n+\n+\tresp, err := app.Test(httptest.NewRequest(MethodGet, \"/api/admin/users\", nil))\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tdefer resp.Body.Close()\n+\tutils.AssertEqual(t, StatusForbidden, resp.StatusCode)\n+\tutils.AssertEqual(t, []string{\"first\", \"second\"}, calls)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

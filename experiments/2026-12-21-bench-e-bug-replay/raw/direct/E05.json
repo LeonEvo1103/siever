@@ -1,0 +1,122 @@
+{
+  "mode": "direct",
+  "pr_id": "E05",
+  "repo": "gofiber/fiber",
+  "number": 5058,
+  "group": "bug_replay",
+  "base": "132fcd996f865deb04a8682e6cc98e5d98b8b880",
+  "head": "bca1a0113b896ad56199de06374590f18eaa7372",
+  "prod_files": [
+    "log/default.go",
+    "middleware/basicauth/basicauth.go",
+    "middleware/csrf/csrf.go"
+  ],
+  "test_cmd": "go test ./log ./middleware/basicauth ./middleware/csrf",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 76331,
+  "prove_ms": 217710,
+  "total_ms": 295315,
+  "discovery_usage": {
+    "input_tokens": 26285,
+    "output_tokens": 2425
+  },
+  "prove_usage": {
+    "input_tokens": 80059,
+    "output_tokens": 1346
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "log/default.go",
+      "line": 45,
+      "title": "数组类型的有效上下文导致反射 panic",
+      "severity": "high",
+      "diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..b95c7089 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -43,5 +43,5 @@ func newRetainedContext(value any) retainedContext {\n \tswitch rv := reflect.ValueOf(value); rv.Kind() {\n \tcase reflect.Chan, reflect.Func, reflect.Interface,\n-\t\treflect.Map, reflect.Pointer, reflect.Slice:\n+\t\treflect.Map, reflect.Pointer, reflect.Slice, reflect.Array:\n \t\tif rv.IsNil() {\n \t\t\treturn retainedContext{}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "reflect.Value.IsNil 不支持数组。变异后，传入固定长度数组会直接触发 panic。所提供的测试未展示数组类型的覆盖。",
+        "trigger": "调用 newRetainedContext([16]byte{1, 2, 3})。",
+        "missing_test": "传入非零的 [16]byte 请求标识，断言调用不发生 panic、ok 为 true，且 value 保留原始数组类型和值。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/log/default_test.go b/log/default_test.go\nindex fc93871a..4db254b4 100644\n--- a/log/default_test.go\n+++ b/log/default_test.go\n@@ -154,9 +154,14 @@ func Test_NewRetainedContext_TypedNil(t *testing.T) {\n \t\t{name: \"string\", value: \"context\", want: true},\n \t\t{name: \"non-nil map\", value: map[string]string{\"k\": \"v\"}, want: true},\n+\t\t{name: \"array\", value: [16]byte{1, 2, 3}, want: true},\n \t}\n \tfor _, tt := range tests {\n \t\tt.Run(tt.name, func(t *testing.T) {\n \t\t\tt.Parallel()\n-\t\t\trequire.Equal(t, tt.want, newRetainedContext(tt.value).ok)\n+\t\t\tgot := newRetainedContext(tt.value)\n+\t\t\trequire.Equal(t, tt.want, got.ok)\n+\t\t\tif tt.want {\n+\t\t\t\trequire.Equal(t, tt.value, got.value)\n+\t\t\t}\n \t\t})\n \t}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "log/default.go",
+      "line": 46,
+      "title": "已初始化的空 map 被错误丢弃",
+      "severity": "medium",
+      "diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..efbbaa1b 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -44,5 +44,5 @@ func newRetainedContext(value any) retainedContext {\n \tcase reflect.Chan, reflect.Func, reflect.Interface,\n \t\treflect.Map, reflect.Pointer, reflect.Slice:\n-\t\tif rv.IsNil() {\n+\t\tif rv.IsNil() || (rv.Kind() == reflect.Map \u0026\u0026 rv.Len() == 0) {\n \t\t\treturn retainedContext{}\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "空 map 可以在绑定日志上下文后继续写入数据。变异会使绑定时为空的 map 永久失效，后续日志无法读取新增字段。现有可见测试没有验证这种延迟赋值行为。",
+        "trigger": "用 make(map[string]string) 创建上下文并调用 WithContext，随后写入请求标识，再输出日志。",
+        "missing_test": "注册读取 map 中 request_id 的自定义标签，先绑定空 map，再写入 request_id 并调用 Info，断言日志包含新增的标识。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/log/default_test.go b/log/default_test.go\nindex fc93871a..e9ec72d8 100644\n--- a/log/default_test.go\n+++ b/log/default_test.go\n@@ -270,4 +270,12 @@ func Test_WithContextTemplate(t *testing.T) {\n \n \trequire.Equal(t, \"[Info] [req-42] start\\n\", string(w.b))\n+\n+\tw.b = nil\n+\trequire.NoError(t, SetContextTemplate(ContextConfig{Format: \"[${value:request_id}] \"}))\n+\tvalues := testUserValueContext{}\n+\tbound := WithContext(values)\n+\tvalues[\"request_id\"] = \"req-43\"\n+\tbound.Info(\"start\")\n+\trequire.Equal(t, \"[Info] [req-43] start\\n\", string(w.b))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "log/default.go",
+      "line": 284,
+      "title": "模板渲染失败时泄漏已生成的部分上下文",
+      "severity": "medium",
+      "diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..712e30b0 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -282,5 +282,5 @@ func (l *defaultLogger) writeContext(buf Buffer) {\n \t\t// it through the same sanitiser the ${value:KEY} renderer uses so a\n \t\t// misconfigured tag cannot become a log-injection vector.\n-\t\t_, _ = buf.WriteString(\"[ctx-render-error: \") //nolint:errcheck // best-effort marker\n+\t\t_, _ = buf.WriteString(string(scratch.Bytes()) + \"[ctx-render-error: \") //nolint:errcheck // best-effort marker\n \t\t_, _ = writeSanitizedString(buf, err.Error()) //nolint:errcheck // best-effort marker\n \t\t_, _ = buf.WriteString(\"] \")                  //nolint:errcheck // best-effort marker\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: Test_WithContextTemplateFailureOmitsPartialContext (0.00s)\n    default_test.go:301: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1206854073/tree/log/default_test.go:301\n        \tError:      \t\"[Info] [partial[ctx-render-error: template failure] start\\n\" should not contain \"partial\"\n        \tTest:       \tTest_WithContextTemplateFailureOmitsPartialContext\n        \tMessages:   \tscratch buffer must isolate partial writes from the live log line\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/log\t0.227s\nok  \tgithub.com/gofiber/fiber/v3/middleware/basicauth\t0.367s\nok  \tgithub.com/gofiber/fiber/v3/middleware/csrf\t1.785s\nFAIL",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会把失败前写入 scratch 的内容一并输出，造成不完整的上下文字段进入日志。Test_WithContextRenderError 仅检查错误标记、消息正文和换行符，无法发现额外的部分渲染结果。",
+        "trigger": "模板中第一个标签成功写入可识别的字段，第二个标签返回错误。",
+        "missing_test": "配置两个连续标签，让第一个写入唯一标识 PARTIAL_CONTEXT，第二个返回错误。断言日志包含错误标记和消息正文，同时不包含 PARTIAL_CONTEXT。"
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/csrf/csrf.go",
+      "line": 236,
+      "title": "CSRF 令牌脱敏前错误转换大小写",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex 8482e21e..399cbe46 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -234,5 +234,5 @@ func registerLogContextTags() {\n \t\t// (4-byte clear prefix + \"****\"), so log consumers see a uniform\n \t\t// redaction format across the framework's security-sensitive tags.\n-\t\treturn redact.Prefix(TokenFromContext(ctx))\n+\t\treturn redact.Prefix(strings.ToLower(TokenFromContext(ctx)))\n \t})\n }\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "令牌前四字节需要原样保留。变异会改变大写字符，使不同令牌产生相同的日志前缀，影响请求关联。所提供的测试未展示对混合大小写前缀的精确断言。",
+        "trigger": "通过自定义 KeyGenerator 生成前缀为 Ab9Z 的令牌，并渲染 ${csrf-token}。",
+        "missing_test": "使用固定令牌 Ab9Zabcdefgh，分别通过访问日志和 WithContext 渲染标签，断言脱敏字段精确等于 Ab9Z****，且不包含完整令牌。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 11daeb06..22e42b34 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -2567,2 +2567,23 @@ func Test_CSRF_Extractors_ErrorTypes(t *testing.T) {\n \t}\n }\n+\n+func TestCSRFLogTokenPreservesPrefixCase(t *testing.T) {\n+\tvar buf bytes.Buffer\n+\tapp := fiber.New()\n+\tapp.Use(New(Config{\n+\t\tKeyGenerator: func() string { return \"Ab9Zabcdefgh\" },\n+\t}))\n+\tapp.Use(logger.New(logger.Config{\n+\t\tFormat: \"${csrf-token}\\n\",\n+\t\tStream: \u0026buf,\n+\t}))\n+\tapp.Get(\"/\", func(c fiber.Ctx) error {\n+\t\treturn c.SendStatus(fiber.StatusOK)\n+\t})\n+\n+\tctx := \u0026fasthttp.RequestCtx{}\n+\tctx.Request.Header.SetMethod(fiber.MethodGet)\n+\tctx.Request.SetRequestURI(\"/\")\n+\tapp.Handler()(ctx)\n+\trequire.Equal(t, \"Ab9Z****\\n\", buf.String())\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

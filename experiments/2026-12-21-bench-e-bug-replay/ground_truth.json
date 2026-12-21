@@ -1,0 +1,1229 @@
+[
+  {
+    "case_id": "E01",
+    "repo": "traefik/traefik",
+    "arm": "siever",
+    "result_id": 1,
+    "mutant_file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+    "mutant_line": 682,
+    "title": "Named service ports incorrectly resolve to the first available port",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestGetPortNamedBackend"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E02",
+    "repo": "traefik/traefik",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+    "mutant_line": 850,
+    "title": "\u7f3a\u5c11 use-regex \u6ce8\u89e3\u65f6\u7684\u9ed8\u8ba4\u7981\u7528\u884c\u4e3a\u672a\u8986\u76d6",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestRewriteTargetRequiresUseRegex",
+      "TestLoadIngresses"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      1,
+      1,
+      1
+    ],
+    "failed_tests_per_run": [
+      [
+        "TestRewriteTargetRequiresUseRegex"
+      ],
+      [
+        "TestRewriteTargetRequiresUseRegex"
+      ],
+      [
+        "TestRewriteTargetRequiresUseRegex"
+      ]
+    ],
+    "patch_func_failed_runs": 3,
+    "any_test_failed_runs": 3,
+    "strict_bug_hit": true,
+    "verdict": "STRICT_BUG_HIT",
+    "detail": ""
+  },
+  {
+    "case_id": "E02",
+    "repo": "traefik/traefik",
+    "arm": "siever",
+    "result_id": 1,
+    "mutant_file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+    "mutant_line": 850,
+    "title": "Enable regex rewriting when use-regex is omitted",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestApplyRewriteTargetConfigurationWithoutUseRegex",
+      "TestLoadIngresses"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      1,
+      1,
+      1
+    ],
+    "failed_tests_per_run": [
+      [
+        "TestApplyRewriteTargetConfigurationWithoutUseRegex"
+      ],
+      [
+        "TestApplyRewriteTargetConfigurationWithoutUseRegex"
+      ],
+      [
+        "TestApplyRewriteTargetConfigurationWithoutUseRegex"
+      ]
+    ],
+    "patch_func_failed_runs": 3,
+    "any_test_failed_runs": 3,
+    "strict_bug_hit": true,
+    "verdict": "STRICT_BUG_HIT",
+    "detail": ""
+  },
+  {
+    "case_id": "E02",
+    "repo": "traefik/traefik",
+    "arm": "siever",
+    "result_id": 4,
+    "mutant_file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+    "mutant_line": 858,
+    "title": "Strip meaningful trailing slashes from rewrite targets",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestApplyRewriteTargetConfigurationPreservesRootPath",
+      "TestLoadIngresses"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E03",
+    "repo": "cli/cli",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "internal/skills/registry/registry.go",
+    "mutant_line": 293,
+    "title": "Trae CN \u7528\u6237\u7ea7\u5b89\u88c5\u9519\u8bef\u5730\u5199\u5165 Trae \u56fd\u9645\u7248\u76ee\u5f55",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestInstallDir"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E03",
+    "repo": "cli/cli",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "pkg/cmd/skills/install/install.go",
+    "mutant_line": 479,
+    "title": "\u591a\u4ee3\u7406\u672c\u5730\u5b89\u88c5\u4e3a\u5176\u4ed6\u4ee3\u7406\u751f\u6210\u9519\u8bef\u7684 Kiro \u8d44\u6e90\u914d\u7f6e",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestRunLocalInstallKiroHintPerDestination",
+      "TestInstallRun_TelemetryMultipleSkills"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E03",
+    "repo": "cli/cli",
+    "arm": "siever",
+    "result_id": 1,
+    "mutant_file": "internal/skills/registry/registry.go",
+    "mutant_line": 293,
+    "title": "Trae CN user installations target the standard Trae directory",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestInstallDir"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E03",
+    "repo": "cli/cli",
+    "arm": "siever",
+    "result_id": 4,
+    "mutant_file": "pkg/cmd/skills/publish/publish.go",
+    "mutant_line": 865,
+    "title": "Publish checks stop at the first non-hidden skills directory",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestCheckInstalledSkillDirs_Zencoder",
+      "TestEnsurePushed"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E04",
+    "repo": "XTLS/Xray-core",
+    "arm": "direct",
+    "result_id": 1,
+    "mutant_file": "common/net/find_process_darwin.go",
+    "mutant_line": 106,
+    "title": "\u591a\u4e2a\u8fdb\u7a0b\u5177\u6709\u76f8\u540c\u6700\u4f73\u5339\u914d\u7b49\u7ea7\u65f6\u5fc5\u987b\u62d2\u7edd\u5f52\u5c5e",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestFindProcessDarwinSharedListener"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E04",
+    "repo": "XTLS/Xray-core",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "common/net/find_process_darwin.go",
+    "mutant_line": 257,
+    "title": "IPv6 \u5730\u5740\u5339\u914d\u5fc5\u987b\u6bd4\u8f83\u5b8c\u6574\u7684 128 \u4f4d\u5730\u5740",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestDarwinAddrMatchesIPv6",
+      "TestDarwinSocketInfoMatchLevelFallbacks"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E04",
+    "repo": "XTLS/Xray-core",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "common/net/find_process_darwin.go",
+    "mutant_line": 130,
+    "title": "\u8fdb\u7a0b\u540d\u79f0\u5fc5\u987b\u8fd4\u56de\u53ef\u6267\u884c\u6587\u4ef6\u7684\u57fa\u672c\u540d\u79f0",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestFindProcessDarwinUnsupportedNetwork"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E04",
+    "repo": "XTLS/Xray-core",
+    "arm": "siever",
+    "result_id": 1,
+    "mutant_file": "common/net/find_process_darwin.go",
+    "mutant_line": 72,
+    "title": "Treat incomplete destination information as a complete endpoint",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestFindProcessDarwinUDP"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E04",
+    "repo": "XTLS/Xray-core",
+    "arm": "siever",
+    "result_id": 2,
+    "mutant_file": "common/net/find_process_darwin.go",
+    "mutant_line": 106,
+    "title": "Silently resolve equally ranked process matches",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestFindProcessDarwinAmbiguousTCP"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E05",
+    "repo": "gofiber/fiber",
+    "arm": "direct",
+    "result_id": 1,
+    "mutant_file": "log/default.go",
+    "mutant_line": 45,
+    "title": "\u6570\u7ec4\u7c7b\u578b\u7684\u6709\u6548\u4e0a\u4e0b\u6587\u5bfc\u81f4\u53cd\u5c04 panic",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "Test_NewRetainedContext_TypedNil"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E05",
+    "repo": "gofiber/fiber",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "log/default.go",
+    "mutant_line": 46,
+    "title": "\u5df2\u521d\u59cb\u5316\u7684\u7a7a map \u88ab\u9519\u8bef\u4e22\u5f03",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "Test_WithContextTemplate"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E05",
+    "repo": "gofiber/fiber",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "middleware/csrf/csrf.go",
+    "mutant_line": 236,
+    "title": "CSRF \u4ee4\u724c\u8131\u654f\u524d\u9519\u8bef\u8f6c\u6362\u5927\u5c0f\u5199",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestCSRFLogTokenPreservesPrefixCase",
+      "Test_CSRF_Extractors_ErrorTypes"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E05",
+    "repo": "gofiber/fiber",
+    "arm": "siever",
+    "result_id": 3,
+    "mutant_file": "log/default.go",
+    "mutant_line": 284,
+    "title": "Suppress context rendering failure details",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "Test_WithContextRenderError"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E05",
+    "repo": "gofiber/fiber",
+    "arm": "siever",
+    "result_id": 4,
+    "mutant_file": "middleware/csrf/csrf.go",
+    "mutant_line": 236,
+    "title": "Normalize case-sensitive CSRF token prefixes before logging",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestCSRFLogTokenPreservesPrefixCase",
+      "Test_CSRF_Extractors_ErrorTypes"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E06",
+    "repo": "gofiber/fiber",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "group.go",
+    "mutant_line": 30,
+    "title": "\u5206\u7ec4\u8def\u7531\u547d\u540d\u540e\u94fe\u5f0f\u6ce8\u518c\u4e22\u5931\u5206\u7ec4\u524d\u7f00",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "Test_Group_Name_PreservesPrefix",
+      "Test_Middleware_Route_Naming_With_Use"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E06",
+    "repo": "gofiber/fiber",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "group.go",
+    "mutant_line": 184,
+    "title": "\u5d4c\u5957\u5206\u7ec4\u6ce8\u518c\u591a\u4e2a\u4e2d\u95f4\u4ef6\u65f6\u9057\u6f0f\u540e\u7eed\u5904\u7406\u5668",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "Test_Group_Nested_MultipleMiddleware",
+      "Test_Middleware_Route_Naming_With_Use"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E07",
+    "repo": "github/github-mcp-server",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "pkg/github/repositories.go",
+    "mutant_line": 1086,
+    "title": "\u5c0f\u6587\u4ef6\u7f3a\u5931\u5185\u5bb9\u65f6\u9519\u8bef\u5730\u5c06\u63a8\u65ad\u51fa\u7684\u7b26\u53f7\u94fe\u63a5\u89c6\u4e3a\u8bfb\u53d6\u6210\u529f",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestGetFileContentsMissingSymlinkContent",
+      "Test_ListRepositoryCollaborators"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E07",
+    "repo": "github/github-mcp-server",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "pkg/github/repositories_helper.go",
+    "mutant_line": 254,
+    "title": "\u7b26\u53f7\u94fe\u63a5\u76ee\u6807\u4e2d\u7684\u72ec\u7acb\u56de\u8f66\u7b26\u672a\u88ab\u62d2\u7edd",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestValidInternalSymlinkTargetRejectsCarriageReturn"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E07",
+    "repo": "github/github-mcp-server",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "pkg/github/repositories_helper.go",
+    "mutant_line": 109,
+    "title": "\u5b50\u6a21\u5757\u5143\u6570\u636e\u7684\u5bf9\u5916 JSON \u5b57\u6bb5\u540d\u7f3a\u5c11\u72ec\u7acb\u5951\u7ea6\u6d4b\u8bd5",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestMarshalRepositoryPathMetadataSubmoduleGitURL"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E07",
+    "repo": "github/github-mcp-server",
+    "arm": "siever",
+    "result_id": 4,
+    "mutant_file": "pkg/github/repositories_helper.go",
+    "mutant_line": 294,
+    "title": "Apply the traversal depth limit to path length",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestGetTreeEntryLongFilename"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 1,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 61,
+    "title": "\u672a\u9a8c\u8bc1\u4e0a\u6e38\u8bf7\u6c42\u53d6\u6d88\u80fd\u5426\u4f20\u9012\u7ed9\u4e0b\u6e38\u5904\u7406\u5668",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestContextTimeoutTestRequestClone"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 48,
+    "title": "\u672a\u9a8c\u8bc1\u5305\u88c5\u540e\u7684\u8d85\u65f6\u9519\u8bef\u4ecd\u6620\u5c04\u4e3a HTTP 503",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestContextTimeoutErrorOutInHandler"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 62,
+    "title": "\u672a\u9a8c\u8bc1\u5904\u7406\u5668\u63d0\u524d\u8fd4\u56de\u540e\u7acb\u5373\u53d6\u6d88\u6d3e\u751f\u4e0a\u4e0b\u6587",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestContextTimeoutSuccessfulRequest"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 26,
+    "title": "\u672a\u9a8c\u8bc1 ContextTimeout \u5feb\u6377\u6784\u9020\u51fd\u6570\u6b63\u786e\u4f20\u9012\u975e\u96f6\u8d85\u65f6\u65f6\u957f",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestContextTimeoutDuration",
+      "TestContextTimeoutCanHandleContextDeadlineOnNextHandler"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "siever",
+    "result_id": 1,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 48,
+    "title": "Wrapped deadline errors bypass HTTP 503 mapping",
+    "file_hit": true,
+    "hunk_hit": true,
+    "patch_test_funcs": [
+      "TestContextTimeoutErrorOutInHandler"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E09",
+    "repo": "labstack/echo",
+    "arm": "siever",
+    "result_id": 2,
+    "mutant_file": "middleware/context_timeout.go",
+    "mutant_line": 61,
+    "title": "Timeout context loses the parent request lifecycle",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestContextTimeoutTestRequestClone"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E10",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 1,
+    "mutant_file": "server.go",
+    "mutant_line": 117,
+    "title": "\u81ea\u5b9a\u4e49 Listener \u5e94\u4f18\u5148\u4e8e\u663e\u5f0f\u914d\u7f6e\u7684 ListenerNetwork",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestStartConfig_Start_createListenerError"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E10",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "server.go",
+    "mutant_line": 116,
+    "title": "\u81ea\u5b9a\u4e49 Listener \u4e0d\u5e94\u88ab TLSConfig \u518d\u6b21\u5305\u88c5",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestStartConfig_Start"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E10",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "server.go",
+    "mutant_line": 123,
+    "title": "\u4ec5\u901a\u8fc7 GetCertificate \u52a8\u6001\u63d0\u4f9b\u8bc1\u4e66\u65f6\u4ecd\u987b\u542f\u7528 TLS",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestStartConfig_Start_createListenerError"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E10",
+    "repo": "labstack/echo",
+    "arm": "siever",
+    "result_id": 3,
+    "mutant_file": "server.go",
+    "mutant_line": 124,
+    "title": "TLS startup ignores the configured listener network",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestStartConfig_Start_createListenerError"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E11",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 2,
+    "mutant_file": "bind.go",
+    "mutant_line": 140,
+    "title": "\u672a\u77e5\u957f\u5ea6\u7684 JSON \u8bf7\u6c42\u4f53\u65e0\u6cd5\u7ed1\u5b9a\u5230\u975e\u5b57\u7b26\u4e32\u503c Map",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestBindJSONMapUnknownContentLength",
+      "TestBindHeadersEmptyValuesCustomUnmarshaler"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E11",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "bind.go",
+    "mutant_line": 252,
+    "title": "\u81ea\u5b9a\u4e49\u5b57\u7b26\u4e32\u5143\u7d20\u5207\u7247\u53ef\u80fd\u89e6\u53d1\u53cd\u5c04\u8d4b\u503c panic",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestBindUnsupportedMapValueTypes"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E11",
+    "repo": "labstack/echo",
+    "arm": "direct",
+    "result_id": 4,
+    "mutant_file": "bind.go",
+    "mutant_line": 146,
+    "title": "\u7a7a multipart \u8868\u5355\u53ef\u80fd\u541e\u6389\u8def\u5f84\u53c2\u6570\u7684 Map \u7c7b\u578b\u9519\u8bef",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestBindMultipartForm"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E11",
+    "repo": "labstack/echo",
+    "arm": "siever",
+    "result_id": 2,
+    "mutant_file": "bind.go",
+    "mutant_line": 140,
+    "title": "Treat unknown body length as an empty body during binding fallback",
+    "file_hit": true,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestBindJSONMapWithUnknownContentLength",
+      "TestBindHeadersEmptyValuesCustomUnmarshaler"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E12",
+    "repo": "d2lang/d2",
+    "arm": "direct",
+    "result_id": 3,
+    "mutant_file": "internal/d2layouts/d2grid/caption.go",
+    "mutant_line": 35,
+    "title": "\u5e26\u8bed\u8a00\u6807\u8bb0\u7684\u6807\u7b7e\u78b0\u649e\u6846\u9057\u6f0f\u53f3\u4fa7\u906e\u7f69",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestCaptionAtMaskBounds"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  },
+  {
+    "case_id": "E12",
+    "repo": "d2lang/d2",
+    "arm": "siever",
+    "result_id": 2,
+    "mutant_file": "internal/d2layouts/d2grid/parallel_labels.go",
+    "mutant_line": 103,
+    "title": "Reuse cached parallel paths across different port spreads",
+    "file_hit": false,
+    "hunk_hit": false,
+    "patch_test_funcs": [
+      "TestGridParallelLaneSpread",
+      "TestGridOppositeParallelCalls"
+    ],
+    "build_ok": true,
+    "run_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "failed_tests_per_run": [
+      [],
+      [],
+      []
+    ],
+    "patch_func_failed_runs": 0,
+    "any_test_failed_runs": 0,
+    "strict_bug_hit": false,
+    "verdict": "PASS_ON_FIX",
+    "detail": ""
+  }
+]

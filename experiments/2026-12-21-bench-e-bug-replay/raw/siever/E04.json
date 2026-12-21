@@ -1,0 +1,135 @@
+{
+  "head": "987290ba480d3bb4cf57454decee3b338b1c8deb",
+  "base": "d7fa2076c3e5401173bf9b58f7b07f9aa5174443",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 19,
+  "duration_ms": 224677,
+  "usage": {
+    "input_tokens": 105853,
+    "output_tokens": 3700
+  },
+  "filtered": true,
+  "files": [
+    "common/net/find_process_darwin.go",
+    "common/net/find_process_others.go"
+  ],
+  "test_cmd": "go test ./common/net",
+  "build_cmd": "go test -run=^$ ./common/net",
+  "baseline_ms": 21232,
+  "timeout_ms": 106164,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 2,
+    "valid": 4,
+    "score": 50
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "common/net/find_process_darwin.go",
+      "line_hint": 72,
+      "original": "\tif destIP != \"\" && destPort != 0 {",
+      "mutated": "\tif destIP != \"\" || destPort != 0 {",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Treat incomplete destination information as a complete endpoint",
+      "explanation": "A caller supplying a destination port without an IP now receives an invalid destination IP error. Previously, the lookup could identify the process using the local endpoint alone.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/common/net/find_process_darwin_test.go b/common/net/find_process_darwin_test.go\nindex 7eb8eb34..82a351bf 100644\n--- a/common/net/find_process_darwin_test.go\n+++ b/common/net/find_process_darwin_test.go\n@@ -62,5 +62,5 @@ func TestFindProcessDarwinUDP(t *testing.T) {\n \tlocal := conn.LocalAddr().(*stdnet.UDPAddr)\n \n-\tpid, name, path, err := FindProcess(\"udp\", local.IP.String(), uint16(local.Port), \"\", 0)\n+\tpid, name, path, err := FindProcess(\"udp\", local.IP.String(), uint16(local.Port), \"\", 443)\n \tif err != nil {\n \t\tt.Fatal(err)\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 72,
+      "end_line": 72,
+      "outcome": "SURVIVED",
+      "duration_ms": 7095,
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..7c67e0ab 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -70,5 +70,5 @@ func FindProcess(network, srcIP string, srcPort uint16, destIP string, destPort\n \tvar dstAddr netip.Addr\n \thasDstAddr := false\n-\tif destIP != \"\" && destPort != 0 {\n+\tif destIP != \"\" || destPort != 0 {\n \t\tdstAddr, err = netip.ParseAddr(destIP)\n \t\tif err != nil {\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Changing && to || makes a partial destination trigger parsing. With an empty destIP and nonzero destPort, the original skips destination matching, while the patch returns an invalid destination IP address error.",
+        "trigger": "Bind a UDP socket to 127.0.0.1 on an ephemeral port p and call FindProcess(\"udp\", \"127.0.0.1\", p, \"\", 443).",
+        "missing_test": "Add a Darwin UDP lookup test with an empty destination IP and nonzero destination port. Assert err == nil and use assertCurrentProcess to verify the returned PID, name and path."
+      }
+    },
+    {
+      "id": 2,
+      "file": "common/net/find_process_darwin.go",
+      "line_hint": 106,
+      "original": "\t\tif matchLevel > bestLevel {",
+      "mutated": "\t\tif matchLevel >= bestLevel {",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "Silently resolve equally ranked process matches",
+      "explanation": "An equally ranked candidate replaces the previous best process and clears the ambiguity flag. When multiple processes share the strongest partial match, lookup returns the last matching PID instead of reporting ambiguity.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/common/net/find_process_ambiguous_darwin_test.go b/common/net/find_process_ambiguous_darwin_test.go\nnew file mode 100644\nindex 00000000..1186fc24\n--- /dev/null\n+++ b/common/net/find_process_ambiguous_darwin_test.go\n@@ -0,0 +1,40 @@\n+package net\n+\n+import (\n+\tstdnet \"net\"\n+\t\"net/netip\"\n+\t\"os\"\n+\t\"os/exec\"\n+\t\"strings\"\n+\t\"testing\"\n+)\n+\n+func TestFindProcessDarwinAmbiguousTCP(t *testing.T) {\n+\tconst key = \"XRAY_TEST_SHARED_TCP_ADDR\"\n+\tif addr := os.Getenv(key); addr != \"\" {\n+\t\tlocal := netip.MustParseAddrPort(addr)\n+\t\tpid, name, path, err := FindProcess(\"tcp\", local.Addr().String(), local.Port(), \"203.0.113.10\", 443)\n+\t\tif err == nil || !strings.Contains(err.Error(), \"ambiguous process match\") || pid != 0 || name != \"\" || path != \"\" {\n+\t\t\tt.Fatalf(\"expected ambiguous match with empty process details, got (%d, %q, %q, %v)\", pid, name, path, err)\n+\t\t}\n+\t\treturn\n+\t}\n+\n+\tlistener, err := stdnet.Listen(\"tcp4\", \"127.0.0.1:0\")\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tdefer listener.Close()\n+\tfile, err := listener.(*stdnet.TCPListener).File()\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tdefer file.Close()\n+\n+\tcmd := exec.Command(os.Args[0], \"-test.run=^TestFindProcessDarwinAmbiguousTCP$\")\n+\tcmd.Env = append(os.Environ(), key+\"=\"+listener.Addr().String())\n+\tcmd.Stdin = file\n+\tif output, err := cmd.CombinedOutput(); err != nil {\n+\t\tt.Fatalf(\"shared listener lookup failed: %v\\n%s\", err, output)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 106,
+      "end_line": 106,
+      "outcome": "SURVIVED",
+      "duration_ms": 6391,
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..0d9e6e0a 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -104,5 +104,5 @@ func FindProcess(network, srcIP string, srcPort uint16, destIP string, destPort\n \t\t\tbreak\n \t\t}\n-\t\tif matchLevel > bestLevel {\n+\t\tif matchLevel >= bestLevel {\n \t\t\tbestPID = pid\n \t\t\tbestLevel = matchLevel\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Changing > to >= makes the subsequent equality branch unreachable. Equal non-exact matches overwrite bestPID and clear ambiguousBest, causing the last matching process to win instead of reporting ambiguity.",
+        "trigger": "Have a parent and child process hold the same inherited TCP listener bound to 127.0.0.1 on port p. Call FindProcess(\"tcp\", \"127.0.0.1\", p, \"203.0.113.10\", 443). Both processes produce darwinSocketLocalMatch with no exact match.",
+        "missing_test": "Add a Darwin test with two inspectable processes sharing a TCP listener and a mismatched destination. Assert that the error contains \"ambiguous process match\", PID is 0, and both name and path are empty."
+      }
+    },
+    {
+      "id": 3,
+      "file": "common/net/find_process_darwin.go",
+      "line_hint": 214,
+      "original": "\tlocalAddrMatches := darwinAddrMatchesOrUnspecified(info[darwinInSockInfoLAddrOff:darwinInSockInfoLAddrOff+16], srcAddr)",
+      "mutated": "\tlocalAddrMatches := darwinAddrMatches(info[darwinInSockInfoLAddrOff:darwinInSockInfoLAddrOff+16], srcAddr)",
+      "category": "address_matching",
+      "severity": "high",
+      "title": "Reject wildcard-bound sockets during local address matching",
+      "explanation": "Sockets bound to an unspecified IPv4 or IPv6 address lose their local address match when queried with a concrete interface address. Lookups without destination information can consequently fail to identify the owning process.",
+      "line": 214,
+      "end_line": 214,
+      "outcome": "KILLED",
+      "duration_ms": 7433,
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..ee79c85d 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -212,5 +212,5 @@ func darwinSocketInfoMatchLevel(info []byte, network string, srcAddr netip.Addr,\n \t\treturn darwinSocketNoMatch\n \t}\n-\tlocalAddrMatches := darwinAddrMatchesOrUnspecified(info[darwinInSockInfoLAddrOff:darwinInSockInfoLAddrOff+16], srcAddr)\n+\tlocalAddrMatches := darwinAddrMatches(info[darwinInSockInfoLAddrOff:darwinInSockInfoLAddrOff+16], srcAddr)\n \n \tforeignAddrRaw := info[darwinInSockInfoFAddrOff : darwinInSockInfoFAddrOff+16]\n",
+      "detail": "exit status 1\n--- FAIL: TestDarwinSocketInfoMatchLevelFallbacks (0.00s)\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/unspecified_local_with_matching_remote (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 2, want 4\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/unspecified_local_without_destination (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 0, want 4\nFAIL\nFAIL\tgithub.com/xtls/xray-core/common/net\t0.360s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "common/net/find_process_darwin.go",
+      "line_hint": 226,
+      "original": "\tremoteMatches := darwinPortMatches(foreignPort, dstPort) && darwinAddrMatches(foreignAddrRaw, dstAddr)",
+      "mutated": "\tremoteMatches := darwinPortMatches(foreignPort, dstPort) || darwinAddrMatches(foreignAddrRaw, dstAddr)",
+      "category": "logic_inversion",
+      "severity": "high",
+      "title": "Accept a partial remote endpoint match as complete",
+      "explanation": "A socket sharing only the destination port or destination IP can qualify as an exact match when its local endpoint matches. Process enumeration then stops early and can return the wrong owner before examining the actual connection.",
+      "line": 226,
+      "end_line": 226,
+      "outcome": "KILLED",
+      "duration_ms": 7028,
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..54c34903 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -224,5 +224,5 @@ func darwinSocketInfoMatchLevel(info []byte, network string, srcAddr netip.Addr,\n \t}\n \n-\tremoteMatches := darwinPortMatches(foreignPort, dstPort) && darwinAddrMatches(foreignAddrRaw, dstAddr)\n+\tremoteMatches := darwinPortMatches(foreignPort, dstPort) || darwinAddrMatches(foreignAddrRaw, dstAddr)\n \tif network == \"udp\" && darwinEndpointIsZero(foreignAddrRaw, foreignPort) && localAddrMatches {\n \t\treturn darwinSocketExactMatch\n",
+      "detail": "exit status 1\n--- FAIL: TestDarwinSocketInfoMatchLevelFallbacks (0.00s)\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/local_match_with_different_remote (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 4, want 3\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/port_only_with_destination (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 2, want 1\nFAIL\nFAIL\tgithub.com/xtls/xray-core/common/net\t0.617s\nFAIL"
+    }
+  ]
+}

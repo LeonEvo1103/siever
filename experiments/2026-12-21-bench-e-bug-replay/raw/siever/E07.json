@@ -1,0 +1,122 @@
+{
+  "head": "f8d38356e97a499c7ad9769f8e6b6fc1534b8f3f",
+  "base": "8aeb670b0ba0e63074902616641f981b1538a749",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 2063,
+  "duration_ms": 114066,
+  "usage": {
+    "input_tokens": 88327,
+    "output_tokens": 1764
+  },
+  "filtered": true,
+  "files": [
+    "pkg/github/repositories.go",
+    "pkg/github/repositories_helper.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "build_cmd": "go test -run=^$ ./pkg/github",
+  "baseline_ms": 16256,
+  "timeout_ms": 81280,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 3,
+    "score": 66.66666666666667
+  },
+  "results": [
+    {
+      "id": 4,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 294,
+      "original": "\tif len(segments) > 64 {",
+      "mutated": "\tif len(path) > 64 {",
+      "category": "boundary_validation",
+      "severity": "medium",
+      "title": "Apply the traversal depth limit to path length",
+      "explanation": "The traversal limit counts bytes in the path instead of directory and filename segments. Valid shallow paths exceeding 64 bytes are rejected before any Git tree lookup, affecting repositories with long filenames or multibyte characters.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/repositories_tree_entry_test.go b/pkg/github/repositories_tree_entry_test.go\nnew file mode 100644\nindex 0000000..2593b31\n--- /dev/null\n+++ b/pkg/github/repositories_tree_entry_test.go\n@@ -0,0 +1,28 @@\n+package github\n+\n+import (\n+\t\"context\"\n+\t\"fmt\"\n+\t\"net/http\"\n+\t\"strings\"\n+\t\"testing\"\n+\n+\t\"github.com/stretchr/testify/require\"\n+)\n+\n+func TestGetTreeEntryLongFilename(t *testing.T) {\n+\tname := strings.Repeat(\"a\", 65)\n+\trequests := 0\n+\tclient := mustNewGHClient(t, MockHTTPClientWithHandlers(map[string]http.HandlerFunc{\n+\t\t\"GET /repos/owner/repo/git/trees/main\": func(w http.ResponseWriter, _ *http.Request) {\n+\t\t\trequests++\n+\t\t\t_, _ = fmt.Fprintf(w, `{\"tree\":[{\"path\":%q,\"type\":\"blob\"}]}`, name)\n+\t\t},\n+\t}))\n+\n+\tentry, _, err := getTreeEntry(context.Background(), client, \"owner\", \"repo\", \"main\", name)\n+\trequire.NoError(t, err)\n+\trequire.NotNil(t, entry)\n+\trequire.Equal(t, name, entry.GetPath())\n+\trequire.Equal(t, 1, requests)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 294,
+      "end_line": 294,
+      "outcome": "SURVIVED",
+      "duration_ms": 3775,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..8fc5408 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -292,5 +292,5 @@ func symlinkTargetAtPath(ctx context.Context, client *github.Client, owner, repo\n func getTreeEntry(ctx context.Context, client *github.Client, owner, repo, treeish, path string) (*github.TreeEntry, *github.Response, error) {\n \tsegments := strings.Split(pathpkg.Clean(strings.TrimPrefix(path, \"/\")), \"/\")\n-\tif len(segments) > 64 {\n+\tif len(path) > 64 {\n \t\treturn nil, nil, fmt.Errorf(\"path %q exceeds Git tree traversal limit\", path)\n \t}\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "The original guard limits traversal to 64 normalized path segments. The patched guard limits the raw path to 64 bytes, rejecting valid shallow paths before any Git tree request.",
+        "trigger": "Call getTreeEntry with path strings.Repeat(\"a\", 65) and a root Git tree containing a file with that name.",
+        "missing_test": "Mock the root tree with the 65-byte filename. Assert that getTreeEntry returns no error, returns the matching entry, and performs exactly one tree request. The patch returns a traversal-limit error without making a request."
+      }
+    },
+    {
+      "id": 1,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 188,
+      "original": "\t\t\tContent: content, ContentAvailable: true,",
+      "mutated": "\t\t\tContent: target, ContentAvailable: true,",
+      "category": "incorrect_data_selection",
+      "severity": "high",
+      "title": "Return symlink target paths as file contents",
+      "explanation": "When GitHub returns dereferenced symlink content, the tool returns the link's target path bytes while reporting that the target was dereferenced. Consumers receive incorrect file contents without an error.",
+      "line": 188,
+      "end_line": 188,
+      "outcome": "KILLED",
+      "duration_ms": 5486,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..d0e3fce 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -186,5 +186,5 @@ func inspectRepositoryFile(ctx context.Context, client *github.Client, owner, re\n \t\t}\n \t\treturn &repositoryFileRead{\n-\t\t\tContent: content, ContentAvailable: true,\n+\t\t\tContent: target, ContentAvailable: true,\n \t\t\tMetadata: newSymlinkReadMetadata(path, file.GetSHA(), string(target)),\n \t\t}, nil, nil\n",
+      "detail": "exit status 1\n--- FAIL: Test_GetFileContents_SymlinkDisclosure (0.00s)\n    --- FAIL: Test_GetFileContents_SymlinkDisclosure/internal_text (0.00s)\n        repositories_test.go:635: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3378042163/tree/pkg/github/repositories_test.go:635\n            \tError:      \tNot equal: \n            \t            \texpected: \"resolved text\"\n            \t            \tactual  : \"../target/text\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-resolved text\n            \t            \t+../target/text\n            \tTest:       \tTest_GetFileContents_SymlinkDisclosure/internal_text\n    --- FAIL: Test_GetFileContents_SymlinkDisclosure/internal_binary (0.00s)\n        repositories_test.go:633: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3378042163/tree/pkg/github/repositories_test.go:633\n            \tError:      \tNot equal: \n            \t            \texpected: \"image/png\"\n            \t            \tactual  : \"text/plain; charset=utf-8\"\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1 +1 @@\n            \t            \t-image/png\n            \t            \t+text/plain; charset=utf-8\n            \tTest:       \tTest_GetFileContents_SymlinkDisclosure/internal_binary\n        repositories_test.go:637: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3378042163/tree/pkg/github/repositories_test.go:637\n            \tError:      \tNot equal: \n            \t            \texpected: []byte{0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52}\n            \t            \tactual  : []byte(nil)\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1,4 +1,2 @@\n            \t            \t-([]uint8) (len=16) {\n            \t            \t- 00000000  89 50 4e 47 0d 0a 1a 0a  00 00 00 0d 49 48 44 52  |.PNG........IHDR|\n            \t            \t-}\n            \t            \t+([]uint8) <nil>\n            \t            \t \n            \tTest:       \tTest_GetFileContents_SymlinkDisclosure/internal_binary\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/pkg/github\t0.413s\nFAIL"
+    },
+    {
+      "id": 2,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 222,
+      "original": "\t\treturn nil, false, fmt.Errorf(\"failed to decode file content: %w\", err)",
+      "mutated": "\t\treturn nil, false, nil",
+      "category": "missing_error_handling",
+      "severity": "high",
+      "title": "Treat content decoding failures as unavailable content",
+      "explanation": "Malformed encoded content silently triggers the Git tree fallback. The original decoding error is lost, and sufficiently large files can produce successful resource links despite the decoding failure.",
+      "line": 222,
+      "end_line": 222,
+      "outcome": "UNCOVERED",
+      "duration_ms": 192,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..9d832bb 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -220,5 +220,5 @@ func repositoryContentBytes(file *github.RepositoryContent) ([]byte, bool, error\n \tcontent, err := file.GetContent()\n \tif err != nil {\n-\t\treturn nil, false, fmt.Errorf(\"failed to decode file content: %w\", err)\n+\t\treturn nil, false, nil\n \t}\n \treturn []byte(content), true, nil\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    },
+    {
+      "id": 3,
+      "file": "pkg/github/repositories_helper.go",
+      "line_hint": 193,
+      "original": "\tentry, resp, err := getTreeEntry(ctx, client, owner, repo, ref, path)",
+      "mutated": "\tentry, resp, err := getTreeEntry(ctx, client, owner, repo, ref, file.GetName())",
+      "category": "path_resolution",
+      "severity": "high",
+      "title": "Discard parent directories during metadata fallback",
+      "explanation": "Files without inline content are looked up using only their basename. Nested files consequently fail metadata verification when the repository root lacks a matching entry, preventing otherwise valid reads.",
+      "line": 193,
+      "end_line": 193,
+      "outcome": "KILLED",
+      "duration_ms": 5831,
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..b3808f4 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -191,5 +191,5 @@ func inspectRepositoryFile(ctx context.Context, client *github.Client, owner, re\n \t}\n \n-\tentry, resp, err := getTreeEntry(ctx, client, owner, repo, ref, path)\n+\tentry, resp, err := getTreeEntry(ctx, client, owner, repo, ref, file.GetName())\n \tif err != nil {\n \t\treturn nil, resp, err\n",
+      "detail": "exit status 1\n--- FAIL: Test_GetFileContents_ContentlessRequestCounts (0.00s)\n    --- FAIL: Test_GetFileContents_ContentlessRequestCounts/normal_large_file (0.00s)\n        repositories_test.go:730: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1748156574/tree/pkg/github/repositories_test.go:730\n            \tError:      \tShould be false\n            \tTest:       \tTest_GetFileContents_ContentlessRequestCounts/normal_large_file\n    --- FAIL: Test_GetFileContents_ContentlessRequestCounts/internal_large_link_uses_exact-path_tree_descent (0.00s)\n        repositories_test.go:758: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1748156574/tree/pkg/github/repositories_test.go:758\n            \tError:      \tShould be false\n            \tTest:       \tTest_GetFileContents_ContentlessRequestCounts/internal_large_link_uses_exact-path_tree_descent\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/pkg/github\t0.504s\nFAIL"
+    }
+  ]
+}

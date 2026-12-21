@@ -1,0 +1,121 @@
+{
+  "head": "fbd734fa3a869dcef11689271313c80d08846b41",
+  "base": "f275a6b1109ee90f288b51a5e2a6fcc617491255",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 2772,
+  "duration_ms": 85634,
+  "usage": {
+    "input_tokens": 73464,
+    "output_tokens": 1612
+  },
+  "filtered": true,
+  "files": [
+    "bind.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 3202,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 3,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 4,
+    "score": 75
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "bind.go",
+      "line_hint": 140,
+      "original": "\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength == 0 {",
+      "mutated": "\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength <= 0 {",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "Treat unknown body length as an empty body during binding fallback",
+      "explanation": "Requests with unknown content length use a negative ContentLength. When path or query binding encounters an unsupported map value type, the binder prematurely returns that error even though the body decoder could successfully populate the destination.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/bind_test.go b/bind_test.go\nindex ac4dd7c..d2bfbcd 100644\n--- a/bind_test.go\n+++ b/bind_test.go\n@@ -2031,2 +2031,13 @@ func TestBindHeadersEmptyValuesCustomUnmarshaler(t *testing.T) {\n \t}\n }\n+\n+func TestBindJSONMapWithUnknownContentLength(t *testing.T) {\n+\treq := httptest.NewRequest(http.MethodGet, \"/?q=1\", strings.NewReader(`{\"x\":42}`))\n+\treq.Header.Set(HeaderContentType, MIMEApplicationJSON)\n+\treq.ContentLength = -1\n+\tc := New().NewContext(req, httptest.NewRecorder())\n+\n+\tvar dst map[string]int\n+\tassert.NoError(t, c.Bind(&dst))\n+\tassert.Equal(t, map[string]int{\"x\": 42}, dst)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 140,
+      "end_line": 140,
+      "outcome": "SURVIVED",
+      "duration_ms": 3318,
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..dd4ceda 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -138,5 +138,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {\n \tif err := bindPathAndQuery(c, target); err != nil {\n \t\treq := c.Request()\n-\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength == 0 {\n+\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength <= 0 {\n \t\t\treturn err\n \t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Go uses ContentLength == -1 for requests with unknown body length. The original allows JSON body decoding after an unsupported map binding error in this case. The patch returns that error immediately, preventing valid JSON from being decoded.",
+        "trigger": "GET /?q=1 with Content-Type application/json, ContentLength explicitly set to -1, body {\"x\":42}, and destination &dst where var dst map[string]int.",
+        "missing_test": "Create the request with httptest.NewRequest, set req.ContentLength = -1, and call c.Bind(&dst). Assert assert.NoError(t, err) and assert.Equal(t, map[string]int{\"x\": 42}, dst). The patch returns a binding error and leaves dst nil."
+      }
+    },
+    {
+      "id": 1,
+      "file": "bind.go",
+      "line_hint": 83,
+      "original": "\tswitch bindBodyMediaType(req) {",
+      "mutated": "\tswitch req.Header.Get(HeaderContentType) {",
+      "category": "media_type_handling",
+      "severity": "high",
+      "title": "Reject request bodies with parameterized content types",
+      "explanation": "Comparing the raw Content-Type header against MIME constants prevents matching valid media types with parameters. JSON requests specifying a charset and multipart uploads specifying a boundary return HTTP 415 before decoding.",
+      "line": 83,
+      "end_line": 83,
+      "outcome": "KILLED",
+      "duration_ms": 2414,
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..bfd62d1 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -81,5 +81,5 @@ func BindBody(c *Context, target any) (err error) {\n \t}\n \n-\tswitch bindBodyMediaType(req) {\n+\tswitch req.Header.Get(HeaderContentType) {\n \tcase MIMEApplicationJSON:\n \t\tif err = c.Echo().JSONSerializer.Deserialize(c, target); err != nil {\n",
+      "detail": "exit status 1\nnder_BindTypedJSONMap/path_and_JSON\n    --- FAIL: TestDefaultBinder_BindTypedJSONMap/query_and_JSON (0.00s)\n        bind_test.go:628: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:628\n            \tError:      \tNot equal: \n            \t            \texpected: 200\n            \t            \tactual  : 415\n            \tTest:       \tTestDefaultBinder_BindTypedJSONMap/query_and_JSON\n        bind_test.go:630: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:630\n            \tError:      \tNot equal: \n            \t            \texpected: map[string]interface {}{\"count\":3}\n            \t            \tactual  : map[string]interface {}{\"message\":\"Unsupported Media Type\"}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -1,3 +1,3 @@\n            \t            \t (map[string]interface {}) (len=1) {\n            \t            \t- (string) (len=5) \"count\": (float64) 3\n            \t            \t+ (string) (len=7) \"message\": (string) (len=22) \"Unsupported Media Type\"\n            \t            \t }\n            \tTest:       \tTestDefaultBinder_BindTypedJSONMap/query_and_JSON\n    --- FAIL: TestDefaultBinder_BindTypedJSONMap/path_and_invalid_JSON (0.00s)\n        bind_test.go:628: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:628\n            \tError:      \tNot equal: \n            \t            \texpected: 400\n            \t            \tactual  : 415\n            \tTest:       \tTestDefaultBinder_BindTypedJSONMap/path_and_invalid_JSON\n--- FAIL: TestBindMultipartFormFiles (0.00s)\n    --- FAIL: TestBindMultipartFormFiles/nok,_can_not_bind_to_multipart_file_struct (0.00s)\n        bind_test.go:1577: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:1577\n            \tError:      \tError message not equal:\n            \t            \texpected: \"code=400, message=Bad Request, err=binding to multipart.FileHeader struct is not supported, use pointer to struct\"\n            \t            \tactual  : \"code=415, message=Unsupported Media Type\"\n            \tTest:       \tTestBindMultipartFormFiles/nok,_can_not_bind_to_multipart_file_struct\n    --- FAIL: TestBindMultipartFormFiles/ok,_bind_single_multipart_file_to_pointer_to_multipart_file (0.00s)\n        bind_test.go:1586: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:1586\n            \tError:      \tReceived unexpected error:\n            \t            \tcode=415, message=Unsupported Media Type\n            \tTest:       \tTestBindMultipartFormFiles/ok,_bind_single_multipart_file_to_pointer_to_multipart_file\npanic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]\n[signal SIGSEGV: segmentation violation code=0x2 addr=0x0 pc=0x1005fab54]\n\ngoroutine 146 [running]:\ntesting.tRunner.func1.2({0x100c07be0, 0x100d5bd80})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1974 +0x1a0\ntesting.tRunner.func1()\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1977 +0x318\npanic({0x100c07be0?, 0x100d5bd80?})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/runtime/panic.go:860 +0x12c\ngithub.com/labstack/echo/v5.assertMultipartFileHeader(0x4a957d11ab48, 0x0, {{0x1006e1b95, 0x4}, {0x1006e6cfb, 0x9}, {0x4a957cfa1740, 0x5a, 0x60}})\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:1669 +0x44\ngithub.com/labstack/echo/v5.TestBindMultipartFormFiles.func2(0x4a957d11ab48)\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-713869039/tree/bind_test.go:1587 +0xfc\ntesting.tRunner(0x4a957d11ab48, 0x4a957d106500)\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2036 +0xc4\ncreated by testing.(*T).Run in goroutine 144\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2101 +0x3a8\nFAIL\tgithub.com/labstack/echo/v5\t0.325s\nFAIL"
+    },
+    {
+      "id": 3,
+      "file": "bind.go",
+      "line_hint": 252,
+      "original": "\t\tbindsSlice := elemType.Kind() == reflect.Slice && reflect.TypeFor[[]string]().AssignableTo(elemType)",
+      "mutated": "\t\tbindsSlice := reflect.TypeFor[[]string]().AssignableTo(elemType)",
+      "category": "type_dispatch",
+      "severity": "high",
+      "title": "Bind entire value slices into interface-valued maps",
+      "explanation": "A []string is assignable to any, so removing the explicit slice-kind check classifies map[string]any as a slice destination. Callers receive []string values where they expect the first scalar string, changing the runtime type even for single-valued parameters.",
+      "line": 252,
+      "end_line": 252,
+      "outcome": "KILLED",
+      "duration_ms": 2904,
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..eb6538c 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -250,5 +250,5 @@ func bindData(destination any, data map[string][]string, tag string, dataFiles m\n \t\tkeyType, elemType := typ.Key(), typ.Elem()\n \t\tstringType := reflect.TypeFor[string]()\n-\t\tbindsSlice := elemType.Kind() == reflect.Slice && reflect.TypeFor[[]string]().AssignableTo(elemType)\n+\t\tbindsSlice := reflect.TypeFor[[]string]().AssignableTo(elemType)\n \t\tif !bindsSlice && !stringType.AssignableTo(elemType) {\n \t\t\treturn errUnsupportedBindMapValue\n",
+      "detail": "exit status 1\nstring(\"value\")\n            \t            \tactual  : []string([]string{\"value\"})\n            \tTest:       \tTestBindHeadersEmptyValues/[]string{\"value\"}\n{\"time\":\"2026-12-21T15:17:30.354657+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.35478+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63170\"}\n{\"time\":\"2026-12-21T15:17:30.378843+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.378855+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63173\"}\n{\"time\":\"2026-12-21T15:17:30.379629+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.379636+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63177\"}\n{\"time\":\"2026-12-21T15:17:30.380137+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.380145+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63181\"}\n{\"time\":\"2026-12-21T15:17:30.534887+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.534903+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63185\"}\n{\"time\":\"2026-12-21T15:17:30.536307+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.536312+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63186\"}\n{\"time\":\"2026-12-21T15:17:30.536721+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.536723+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63187\"}\n{\"time\":\"2026-12-21T15:17:30.536825+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.53683+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:63188\"}\n{\"time\":\"2026-12-21T15:17:30.537252+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.537261+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:63190\"}\n{\"time\":\"2026-12-21T15:17:30.537475+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.537481+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:63192\"}\n{\"time\":\"2026-12-21T15:17:30.537678+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.537684+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:63194\"}\n{\"time\":\"2026-12-21T15:17:30.942193+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.942199+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63203\"}\n{\"time\":\"2026-12-21T15:17:30.954888+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:30.954897+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63206\"}\n{\"time\":\"2026-12-21T15:17:30.960491+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:63208: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t1.174s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "bind.go",
+      "line_hint": 273,
+      "original": "\t\t\t\tval.SetMapIndex(key, reflect.ValueOf(v[0]))",
+      "mutated": "\t\t\t\tval.SetMapIndex(key, reflect.ValueOf(v[len(v)-1]))",
+      "category": "value_precedence",
+      "severity": "high",
+      "title": "Use the last repeated parameter for scalar map destinations",
+      "explanation": "Repeated query, header, or form parameters overwrite the expected first-value precedence in map[string]string and map[string]any destinations. Handlers consequently process the last supplied value, potentially changing filtering and other request-driven decisions.",
+      "line": 273,
+      "end_line": 273,
+      "outcome": "KILLED",
+      "duration_ms": 2992,
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..3d5a10c 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -271,5 +271,5 @@ func bindData(destination any, data map[string][]string, tag string, dataFiles m\n \t\t\t} else {\n \t\t\t\t// map[string]any also receives only the first value.\n-\t\t\t\tval.SetMapIndex(key, reflect.ValueOf(v[0]))\n+\t\t\t\tval.SetMapIndex(key, reflect.ValueOf(v[len(v)-1]))\n \t\t\t}\n \t\t}\n",
+      "detail": "exit status 1\n(string) (len=6) \"single\": (string) (len=1) \"3\"\n            \tTest:       \tTestDefaultBinder_bindDataToMap/ok,_bind_to_map[string]interface_with_nil_map\n{\"time\":\"2026-12-21T15:17:31.336817+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.336904+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63217\"}\n{\"time\":\"2026-12-21T15:17:31.358419+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.358429+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63220\"}\n{\"time\":\"2026-12-21T15:17:31.359105+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.359112+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63224\"}\n{\"time\":\"2026-12-21T15:17:31.359654+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.359659+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63228\"}\n{\"time\":\"2026-12-21T15:17:31.514404+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.514423+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63232\"}\n{\"time\":\"2026-12-21T15:17:31.516367+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.516376+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63233\"}\n{\"time\":\"2026-12-21T15:17:31.517194+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.5172+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63234\"}\n{\"time\":\"2026-12-21T15:17:31.517418+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.517429+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:63235\"}\n{\"time\":\"2026-12-21T15:17:31.517764+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.517774+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:63237\"}\n{\"time\":\"2026-12-21T15:17:31.518021+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.518028+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:63239\"}\n{\"time\":\"2026-12-21T15:17:31.518252+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.518259+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:63241\"}\n{\"time\":\"2026-12-21T15:17:31.924217+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.924224+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63250\"}\n{\"time\":\"2026-12-21T15:17:31.934935+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:17:31.934942+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:63253\"}\n{\"time\":\"2026-12-21T15:17:31.939805+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:63255: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t0.940s\nFAIL"
+    }
+  ]
+}

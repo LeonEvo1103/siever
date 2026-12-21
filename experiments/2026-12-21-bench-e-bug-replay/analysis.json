@@ -1,0 +1,106 @@
+{
+  "finished_at": "2026-12-21T07:31:17Z",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "cap_sec": 420,
+  "total_cases": 12,
+  "stop_line": 0.1,
+  "decision": "STOP",
+  "direct": {
+    "proven_patches": 25,
+    "strict_bug_hit_patches": 1,
+    "strict_bug_hit_cases": [
+      "E02"
+    ],
+    "strict_bug_hit_rate": 0.0833,
+    "hunk_hit_cases": [
+      "E02",
+      "E03",
+      "E06",
+      "E09"
+    ],
+    "hunk_hit_rate": 0.3333,
+    "file_hit_cases": [
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E09",
+      "E10",
+      "E11"
+    ],
+    "file_hit_rate": 0.75,
+    "telemetry": {
+      "proven_patches": 25,
+      "total_ms": 3525102,
+      "input_tokens": 1231801,
+      "cached_input_tokens": 0,
+      "output_tokens": 42437
+    }
+  },
+  "siever": {
+    "proven_patches": 15,
+    "strict_bug_hit_patches": 1,
+    "strict_bug_hit_cases": [
+      "E02"
+    ],
+    "strict_bug_hit_rate": 0.0833,
+    "hunk_hit_cases": [
+      "E02",
+      "E03",
+      "E09"
+    ],
+    "hunk_hit_rate": 0.25,
+    "file_hit_cases": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E07",
+      "E09",
+      "E10",
+      "E11"
+    ],
+    "file_hit_rate": 0.75,
+    "telemetry": {
+      "proven_patches": 15,
+      "total_ms": 2290441,
+      "input_tokens": 1091732,
+      "cached_input_tokens": 0,
+      "output_tokens": 32347
+    }
+  },
+  "combined": {
+    "proven_patches": 40,
+    "strict_bug_hit_patches": 2,
+    "strict_bug_hit_cases": [
+      "E02"
+    ],
+    "strict_bug_hit_rate": 0.0833,
+    "hunk_hit_cases": [
+      "E02",
+      "E03",
+      "E06",
+      "E09"
+    ],
+    "hunk_hit_rate": 0.3333,
+    "file_hit_cases": [
+      "E01",
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E09",
+      "E10",
+      "E11"
+    ],
+    "file_hit_rate": 0.8333
+  }
+}

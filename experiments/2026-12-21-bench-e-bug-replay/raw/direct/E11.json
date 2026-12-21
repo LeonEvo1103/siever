@@ -1,0 +1,120 @@
+{
+  "mode": "direct",
+  "pr_id": "E11",
+  "repo": "labstack/echo",
+  "number": 3213,
+  "group": "bug_replay",
+  "base": "f275a6b1109ee90f288b51a5e2a6fcc617491255",
+  "head": "fbd734fa3a869dcef11689271313c80d08846b41",
+  "prod_files": [
+    "bind.go"
+  ],
+  "test_cmd": "go test .",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 59655,
+  "prove_ms": 123975,
+  "total_ms": 183894,
+  "discovery_usage": {
+    "input_tokens": 24477,
+    "output_tokens": 1821
+  },
+  "prove_usage": {
+    "input_tokens": 83194,
+    "output_tokens": 936
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "bind.go",
+      "line": 140,
+      "title": "有效 JSON 请求体可能掩盖路径参数转换错误",
+      "severity": "high",
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..c8e31fe 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -138,5 +138,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {\n \tif err := bindPathAndQuery(c, target); err != nil {\n \t\treq := c.Request()\n-\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength == 0 {\n+\t\tif req.ContentLength == 0 {\n \t\t\treturn err\n \t\t}\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: })\n            \tTest:       \tTestDefaultBinder_BindToStructFromMixedSources/nok,_GET_with_body_bind_failure_when_types_are_not_convertible\n{\"time\":\"2026-12-21T15:02:47.267807+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.267886+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53583\"}\n{\"time\":\"2026-12-21T15:02:47.313658+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.31368+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53586\"}\n{\"time\":\"2026-12-21T15:02:47.317689+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.317709+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53590\"}\n{\"time\":\"2026-12-21T15:02:47.320661+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.320685+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53596\"}\n{\"time\":\"2026-12-21T15:02:47.477488+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.477503+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53620\"}\n{\"time\":\"2026-12-21T15:02:47.481676+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.481691+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53621\"}\n{\"time\":\"2026-12-21T15:02:47.482555+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.482562+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53622\"}\n{\"time\":\"2026-12-21T15:02:47.482757+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.482768+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:53623\"}\n{\"time\":\"2026-12-21T15:02:47.483231+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.483244+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:53625\"}\n{\"time\":\"2026-12-21T15:02:47.483584+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.483593+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:53627\"}\n{\"time\":\"2026-12-21T15:02:47.484036+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.484048+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:53629\"}\n{\"time\":\"2026-12-21T15:02:47.890137+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.890159+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53640\"}\n{\"time\":\"2026-12-21T15:02:47.915468+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.4.6). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.4.6\"}\n{\"time\":\"2026-12-21T15:02:47.915483+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:53643\"}\n{\"time\":\"2026-12-21T15:02:47.927769+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from [::1]:53645: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t1.118s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异删除了错误类型检查，使普通参数转换错误也能进入请求体解码流程。JSON 解码成功后，Bind 会错误地返回成功。现有转换错误测试没有同时提供有效请求体。",
+        "trigger": "POST 请求的路径参数 id 为 abc，目标结构体的 ID 字段为 int 并带有 param:\"id\" 标签，请求体为有效 JSON。",
+        "missing_test": "构造包含非法整数路径参数和有效 application/json 请求体的请求，调用 Bind，断言返回 HTTP 400，并验证请求体字段没有被写入目标结构体。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "bind.go",
+      "line": 140,
+      "title": "未知长度的 JSON 请求体无法绑定到非字符串值 Map",
+      "severity": "high",
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..dd4ceda 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -138,5 +138,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {\n \tif err := bindPathAndQuery(c, target); err != nil {\n \t\treq := c.Request()\n-\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength == 0 {\n+\t\tif !errors.Is(err, errUnsupportedBindMapValue) || req.ContentLength \u003c= 0 {\n \t\t\treturn err\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "Go 使用 ContentLength 为 -1 表示请求体长度未知。变异会将这类请求当作空请求体，在路径参数绑定失败后提前返回，导致合法的流式 JSON 请求无法解码。",
+        "trigger": "请求包含路径参数，ContentLength 为 -1，Content-Type 为 application/json，请求体为 {\"count\":42}，目标为 map[string]int。",
+        "missing_test": "使用 httptest.NewRequest 创建带路径参数和有效 JSON 的 POST 请求，将 ContentLength 设置为 -1，断言 Bind 成功且目标 Map 等于 map[string]int{\"count\":42}。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/bind_test.go b/bind_test.go\nindex ac4dd7c..55ea24e 100644\n--- a/bind_test.go\n+++ b/bind_test.go\n@@ -2031,2 +2031,13 @@ func TestBindHeadersEmptyValuesCustomUnmarshaler(t *testing.T) {\n \t}\n }\n+\n+func TestBindJSONMapUnknownContentLength(t *testing.T) {\n+\treq := httptest.NewRequest(http.MethodGet, \"/?id=1\", strings.NewReader(`{\"count\":42}`))\n+\treq.ContentLength = -1\n+\treq.Header.Set(HeaderContentType, MIMEApplicationJSON)\n+\tc := New().NewContext(req, httptest.NewRecorder())\n+\n+\tvar dest map[string]int\n+\tassert.NoError(t, c.Bind(\u0026dest))\n+\tassert.Equal(t, map[string]int{\"count\": 42}, dest)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "bind.go",
+      "line": 252,
+      "title": "自定义字符串元素切片可能触发反射赋值 panic",
+      "severity": "high",
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..a35a745 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -250,5 +250,5 @@ func bindData(destination any, data map[string][]string, tag string, dataFiles m\n \t\tkeyType, elemType := typ.Key(), typ.Elem()\n \t\tstringType := reflect.TypeFor[string]()\n-\t\tbindsSlice := elemType.Kind() == reflect.Slice \u0026\u0026 reflect.TypeFor[[]string]().AssignableTo(elemType)\n+\t\tbindsSlice := elemType.Kind() == reflect.Slice \u0026\u0026 elemType.Elem().Kind() == reflect.String\n \t\tif !bindsSlice \u0026\u0026 !stringType.AssignableTo(elemType) {\n \t\t\treturn errUnsupportedBindMapValue\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "自定义字符串类型的 Kind 仍然是 reflect.String，但 []string 不能直接赋给由该自定义类型组成的切片。变异会错误地通过类型检查，随后在 SetMapIndex 中触发 panic。普通 []string 测试无法区分这两种检查。",
+        "trigger": "定义 type Label string，使用非空查询参数 ?tag=a\u0026tag=b 绑定到 map[string][]Label。",
+        "missing_test": "调用 BindQueryParams 绑定到 map[string][]Label，断言不会 panic，返回 HTTP 400，且 errors.Is(err, errUnsupportedBindMapValue) 为 true，目标 Map 保持未初始化。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/bind_test.go b/bind_test.go\nindex ac4dd7c..4e8089b 100644\n--- a/bind_test.go\n+++ b/bind_test.go\n@@ -566,4 +566,16 @@ func TestDefaultBinder_bindDataToMap(t *testing.T) {\n func TestBindUnsupportedMapValueTypes(t *testing.T) {\n \te := New()\n+\tt.Run(\"query with slice of named strings\", func(t *testing.T) {\n+\t\ttype Label string\n+\t\tvar dest map[string][]Label\n+\t\treq := httptest.NewRequest(http.MethodGet, \"/?tag=a\u0026tag=b\", nil)\n+\t\tc := e.NewContext(req, httptest.NewRecorder())\n+\t\tassert.NotPanics(t, func() {\n+\t\t\terr := BindQueryParams(c, \u0026dest)\n+\t\t\tassert.ErrorIs(t, err, errUnsupportedBindMapValue)\n+\t\t\tassert.Equal(t, http.StatusBadRequest, StatusCode(err))\n+\t\t})\n+\t\tassert.Nil(t, dest)\n+\t})\n \ttests := []struct {\n \t\tname string\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "bind.go",
+      "line": 146,
+      "title": "空 multipart 表单可能吞掉路径参数的 Map 类型错误",
+      "severity": "medium",
+      "diff": "diff --git a/bind.go b/bind.go\nindex 87fe1e7..7346fc0 100644\n--- a/bind.go\n+++ b/bind.go\n@@ -144,5 +144,5 @@ func (b *DefaultBinder) Bind(c *Context, target any) error {\n \t\t// own decoders, and BindBody handles unsupported media types.\n \t\tswitch bindBodyMediaType(req) {\n-\t\tcase MIMEApplicationForm, MIMEMultipartForm:\n+\t\tcase MIMEApplicationForm:\n \t\t\treturn err\n \t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异遗漏 multipart 分支后，Bind 会继续解析请求体。合法但没有字段和文件的 multipart 表单会使 bindData 提前返回 nil，导致之前的路径参数绑定错误丢失。包含实际表单字段的测试仍可能因再次触发类型检查而通过。",
+        "trigger": "POST 请求包含路径参数，目标为 map[string]int，请求体为带有效 boundary 和结束分隔符、但没有任何字段或文件的 multipart/form-data。",
+        "missing_test": "使用 multipart.NewWriter 创建并直接关闭空表单，设置对应 Content-Type 和非零请求体长度，添加路径参数后调用 Bind，断言返回 HTTP 400，且错误链包含 errUnsupportedBindMapValue。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/bind_test.go b/bind_test.go\nindex ac4dd7c..e54c4af 100644\n--- a/bind_test.go\n+++ b/bind_test.go\n@@ -434,4 +434,11 @@ func TestBindMultipartForm(t *testing.T) {\n \ttestBindOkay(t, bytes.NewReader(body), nil, mw.FormDataContentType())\n \ttestBindOkay(t, bytes.NewReader(body), dummyQuery, mw.FormDataContentType())\n+\n+\treq := httptest.NewRequest(http.MethodGet, \"/?id=1\", strings.NewReader(\"--empty--\\r\\n\"))\n+\treq.Header.Set(HeaderContentType, MIMEMultipartForm+\"; boundary=empty\")\n+\tc := New().NewContext(req, httptest.NewRecorder())\n+\terr := c.Bind(\u0026map[string]int{})\n+\tassert.ErrorIs(t, err, errUnsupportedBindMapValue)\n+\tassert.Equal(t, http.StatusBadRequest, StatusCode(err))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

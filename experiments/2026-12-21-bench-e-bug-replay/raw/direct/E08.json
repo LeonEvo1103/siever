@@ -1,0 +1,114 @@
+{
+  "mode": "direct",
+  "pr_id": "E08",
+  "repo": "github/github-mcp-server",
+  "number": 3195,
+  "group": "bug_replay",
+  "base": "85044de27e2e4592df94d3a91dd475c3d71295a5",
+  "head": "6641c96d1130039b1122c4e15bb303f0b6dd2f87",
+  "prod_files": [
+    "pkg/github/issues.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 0,
+  "discovery_ms": 73970,
+  "prove_ms": 153591,
+  "total_ms": 228890,
+  "discovery_usage": {
+    "input_tokens": 26088,
+    "output_tokens": 2703
+  },
+  "prove_usage": {
+    "input_tokens": 87414,
+    "output_tokens": 2899
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/github/issues.go",
+      "line": 2856,
+      "title": "跨仓库创建子议题时未验证目标仓库",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/issues.go b/pkg/github/issues.go\nindex dcb01fd..587fd01 100644\n--- a/pkg/github/issues.go\n+++ b/pkg/github/issues.go\n@@ -2854,5 +2854,5 @@ func resolveCreateIssueParent(ctx context.Context, gqlClient *githubv4.Client, o\n \tvariables := map[string]any{\n \t\t\"owner\":             githubv4.String(owner),\n-\t\t\"repo\":              githubv4.String(repo),\n+\t\t\"repo\":              githubv4.String(parentRepo),\n \t\t\"parentOwner\":       githubv4.String(parentOwner),\n \t\t\"parentRepo\":        githubv4.String(parentRepo),\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestIssueWriteCreateWithParentAndLabelsUsesSingleMutation (0.00s)\n    issues_create_test.go:80: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-185743944/tree/pkg/github/issues_create_test.go:80\n        \tError:      \tShould be false\n        \tTest:       \tTestIssueWriteCreateWithParentAndLabelsUsesSingleMutation\n        \tMessages:   \tfailed to resolve parent issue: non-200 OK status code: 400 Bad Request body: \"variable does not match\\n\"\nFeature flag check error for \"error_flag\": checker error\nFAIL\nFAIL\tgithub.com/github/github-mcp-server/pkg/github\t0.938s\nFAIL",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会使用父仓库名称查询子仓库 ID。当两个仓库属于同一组织时，创建操作可能成功，却将子议题写入错误的仓库。所提供的测试没有验证跨仓库查询变量及最终创建目标。",
+        "trigger": "在 acme/frontend 创建子议题，指定 acme/backend 的 #42 为父议题，两个仓库均存在且允许写入。",
+        "missing_test": "模拟两个仓库返回不同的节点 ID，断言元数据查询中的 repo 为 frontend、parentRepo 为 backend，并验证 createIssue 的 repositoryId 属于 frontend，parentIssueId 属于 backend 的 #42。"
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/github/issues.go",
+      "line": 2781,
+      "title": "标签解析失败后仍可能创建不完整的议题",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/issues.go b/pkg/github/issues.go\nindex dcb01fd..ef5dfd3 100644\n--- a/pkg/github/issues.go\n+++ b/pkg/github/issues.go\n@@ -2779,5 +2779,5 @@ func createIssueWithParent(\n \t\t\tlabelID, err := getLabelID(ctx, gqlClient, owner, repo, label)\n \t\t\tif err != nil {\n-\t\t\t\treturn ghErrors.NewGitHubGraphQLErrorResponse(ctx, fmt.Sprintf(\"failed to resolve label %q\", label), err), nil\n+\t\t\t\tcontinue\n \t\t\t}\n \t\t\tlabelIDs = append(labelIDs, labelID)\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会静默跳过解析失败的标签，继续执行创建操作并可能返回成功。所提供的测试没有验证标签解析失败时必须终止写入。",
+        "trigger": "父议题解析成功，请求包含两个标签，第一个解析成功，第二个返回 GraphQL 错误。",
+        "missing_test": "模拟第二个标签查询失败，调用 createIssueWithParent，断言返回的工具结果 IsError 为 true，并通过请求计数断言 createIssue mutation 从未执行。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/github/issues.go",
+      "line": 2795,
+      "title": "多个负责人可能只保留最后一人",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/github/issues.go b/pkg/github/issues.go\nindex dcb01fd..cdb3e61 100644\n--- a/pkg/github/issues.go\n+++ b/pkg/github/issues.go\n@@ -2793,5 +2793,5 @@ func createIssueWithParent(\n \t\t\t\treturn ghErrors.NewGitHubGraphQLErrorResponse(ctx, fmt.Sprintf(\"failed to resolve assignee %q\", assignee), err), nil\n \t\t\t}\n-\t\t\tassigneeIDs = append(assigneeIDs, assigneeID)\n+\t\t\tassigneeIDs = []githubv4.ID{assigneeID}\n \t\t}\n \t\tinput.AssigneeIDs = \u0026assigneeIDs\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会在每次循环时覆盖已解析的负责人列表。单个负责人的场景仍然正常，多个负责人时会静默丢失先前的分配。所提供的测试没有检查多负责人请求的完整性。",
+        "trigger": "创建子议题时指定 alice 和 bob，两次用户查询分别返回 U_A 和 U_B。",
+        "missing_test": "模拟两个用户均解析成功，捕获 createIssue mutation 的 input.assigneeIds，断言长度为 2，且完整包含 U_A 和 U_B。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/github/issues.go",
+      "line": 2930,
+      "title": "议题类型匹配成功后可能使用错误的节点 ID",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/github/issues.go b/pkg/github/issues.go\nindex dcb01fd..c4c89eb 100644\n--- a/pkg/github/issues.go\n+++ b/pkg/github/issues.go\n@@ -2928,5 +2928,5 @@ func resolveIssueTypeID(ctx context.Context, client *github.Client, owner, repo,\n \t\t\t\treturn \"\", resp, fmt.Errorf(\"issue type %q is missing a node ID\", issueTypeName)\n \t\t\t}\n-\t\t\treturn githubv4.ID(issueType.GetNodeID()), resp, nil\n+\t\t\treturn githubv4.ID(issueTypes[0].GetNodeID()), resp, nil\n \t\t}\n \t}\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会始终返回 REST 接口列表中第一个议题类型的节点 ID，即使实际匹配的是其他类型。创建请求仍可能成功，但议题分类错误。所提供的测试没有验证非首项匹配时返回的节点 ID。",
+        "trigger": "REST 接口依次返回 Bug 和 Feature，节点 ID 分别为 IT_BUG 和 IT_FEATURE，调用方指定 Feature。",
+        "missing_test": "模拟包含两个不同类型的 REST 响应，调用 resolveIssueTypeID 请求 Feature，断言无错误且返回 IT_FEATURE，并验证创建子议题时 GraphQL input.issueTypeId 使用该值。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "expected a single new TestXxx function"
+      }
+    }
+  ]
+}

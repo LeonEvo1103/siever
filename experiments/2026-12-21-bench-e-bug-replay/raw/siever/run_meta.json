@@ -1,0 +1,134 @@
+[
+  {
+    "case_id": "E01",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:09:42Z",
+    "finished_at": "2026-12-21T07:16:42Z",
+    "duration_ms": 420191,
+    "exit_code": -15,
+    "timed_out": true,
+    "has_json": true,
+    "proven_count": 1
+  },
+  {
+    "case_id": "E02",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:09:42Z",
+    "finished_at": "2026-12-21T07:14:48Z",
+    "duration_ms": 306303,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 2
+  },
+  {
+    "case_id": "E03",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:09:42Z",
+    "finished_at": "2026-12-21T07:14:38Z",
+    "duration_ms": 296577,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 2
+  },
+  {
+    "case_id": "E04",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:09:42Z",
+    "finished_at": "2026-12-21T07:13:26Z",
+    "duration_ms": 224747,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 2
+  },
+  {
+    "case_id": "E05",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:13:26Z",
+    "finished_at": "2026-12-21T07:16:27Z",
+    "duration_ms": 180903,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 2
+  },
+  {
+    "case_id": "E06",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:14:38Z",
+    "finished_at": "2026-12-21T07:14:50Z",
+    "duration_ms": 11646,
+    "exit_code": 1,
+    "timed_out": false,
+    "has_json": false,
+    "proven_count": 0
+  },
+  {
+    "case_id": "E07",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:14:48Z",
+    "finished_at": "2026-12-21T07:16:42Z",
+    "duration_ms": 114100,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 1
+  },
+  {
+    "case_id": "E08",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:14:50Z",
+    "finished_at": "2026-12-21T07:15:57Z",
+    "duration_ms": 66813,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 0
+  },
+  {
+    "case_id": "E09",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:15:57Z",
+    "finished_at": "2026-12-21T07:17:37Z",
+    "duration_ms": 100000,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 2
+  },
+  {
+    "case_id": "E10",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:16:27Z",
+    "finished_at": "2026-12-21T07:17:43Z",
+    "duration_ms": 75589,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 1
+  },
+  {
+    "case_id": "E11",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:16:42Z",
+    "finished_at": "2026-12-21T07:18:07Z",
+    "duration_ms": 85662,
+    "exit_code": 0,
+    "timed_out": false,
+    "has_json": true,
+    "proven_count": 1
+  },
+  {
+    "case_id": "E12",
+    "arm": "siever",
+    "started_at": "2026-12-21T07:16:42Z",
+    "finished_at": "2026-12-21T07:23:42Z",
+    "duration_ms": 420208,
+    "exit_code": -15,
+    "timed_out": true,
+    "has_json": true,
+    "proven_count": 1
+  }
+]

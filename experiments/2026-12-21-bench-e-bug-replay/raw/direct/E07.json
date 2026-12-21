@@ -1,0 +1,125 @@
+{
+  "mode": "direct",
+  "pr_id": "E07",
+  "repo": "github/github-mcp-server",
+  "number": 4067,
+  "group": "bug_replay",
+  "base": "8aeb670b0ba0e63074902616641f981b1538a749",
+  "head": "f8d38356e97a499c7ad9769f8e6b6fc1534b8f3f",
+  "prod_files": [
+    "pkg/github/repositories.go",
+    "pkg/github/repositories_helper.go"
+  ],
+  "test_cmd": "go test ./pkg/github",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 3,
+  "discovery_ms": 89463,
+  "prove_ms": 193318,
+  "total_ms": 284308,
+  "discovery_usage": {
+    "input_tokens": 33750,
+    "output_tokens": 2635
+  },
+  "prove_usage": {
+    "input_tokens": 118063,
+    "output_tokens": 2195
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/github/repositories_helper.go",
+      "line": 197,
+      "title": "Git Tree 回退时未校验子模块提交 SHA 的一致性",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..60629f9 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -195,5 +195,5 @@ func inspectRepositoryFile(ctx context.Context, client *github.Client, owner, re\n \t\treturn nil, resp, err\n \t}\n-\tif entry == nil || !looksLikeSHA(file.GetSHA()) || !strings.EqualFold(entry.GetSHA(), file.GetSHA()) {\n+\tif entry == nil || !looksLikeSHA(file.GetSHA()) || (entry.GetType() == \"blob\" \u0026\u0026 !strings.EqualFold(entry.GetSHA(), file.GetSHA())) {\n \t\treturn nil, nil, fmt.Errorf(\"contents API metadata does not match the Git tree for path %q\", path)\n \t}\n",
+      "status": "REJECTED",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异后仅校验 blob 类型的 SHA。若 Contents API 与 Git Tree 返回不同版本的路径信息，工具会错误地接受另一个子模块提交并返回成功。所给测试片段未覆盖这种跨接口不一致的情况。",
+        "trigger": "Contents API 返回类型为 file、非零大小、无内容且 SHA 为 A 的记录，Git Tree 对应条目的类型为 commit、模式为 160000、SHA 为不同的有效值 B。",
+        "missing_test": "使用 runRepositoryReadFixture 模拟上述响应，断言结果 IsError 为 true，且没有返回子模块成功元数据。再以相同 SHA 验证正常的子模块回退读取。"
+      },
+      "proof": {
+        "status": "REJECTED",
+        "diff": "",
+        "detail": "Green compile check: # github.com/github/github-mcp-server/pkg/github [github.com/github/github-mcp-server/pkg/github.test]\npkg/github/repositories_submodule_sha_test.go:14:12: assignment mismatch: 1 variable but github.NewClient returns 2 values\npkg/github/repositories_submodule_sha_test.go:14:29: cannot use MockHTTPClientWithHandlers(map[string]http.HandlerFunc{…}) (value of type *http.Client) as \"github.com/google/go-github/v89/github\".ClientOptionsFunc value in argument to github.NewClient\nFAIL\tgithub.com/github/github-mcp-server/pkg/github [build failed]\nFAIL"
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/github/repositories.go",
+      "line": 1086,
+      "title": "小文件缺失内容时错误地将推断出的符号链接视为读取成功",
+      "severity": "high",
+      "diff": "diff --git a/pkg/github/repositories.go b/pkg/github/repositories.go\nindex 60937f4..5e2e70a 100644\n--- a/pkg/github/repositories.go\n+++ b/pkg/github/repositories.go\n@@ -1084,5 +1084,5 @@ func GetFileContents(t translations.TranslationHelperFunc) inventory.ServerTool\n \t\t\t\t\treturn attachIFC(utils.NewToolResultText(marshalRepositoryPathMetadata(read.Metadata, \"\", successNote))), nil, nil\n \t\t\t\t}\n-\t\t\t\tif read.Metadata != nil \u0026\u0026 fileContent.GetType() == \"symlink\" \u0026\u0026 !read.ContentAvailable {\n+\t\t\t\tif read.Metadata != nil \u0026\u0026 (fileContent.GetType() == \"symlink\" || fileSize \u003c maxContentSize) \u0026\u0026 !read.ContentAvailable {\n \t\t\t\t\treturn attachIFC(utils.NewToolResultText(marshalRepositoryPathMetadata(read.Metadata, \"not_returned\", successNote))), nil, nil\n \t\t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异恢复了旧逻辑中的小文件例外。对于 Contents API 声明为普通文件、仅通过 Git Tree 识别出的符号链接，缺失实际内容应当返回错误，否则调用方会把读取失败误认为成功获取了链接元数据。",
+        "trigger": "Contents API 返回 type=file、size=128、content=null，Git Tree 返回 SHA 一致的 120000 条目，Blobs API 返回有效且 SHA 匹配的链接目标。",
+        "missing_test": "构造小文件的树回退场景，断言 IsError 为 true，且未返回 content=not_returned 的成功结果。增加 type=symlink 的对照用例，确认显式链接仍可成功返回元数据。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/repositories_test.go b/pkg/github/repositories_test.go\nindex 26e0978..a1d05bb 100644\n--- a/pkg/github/repositories_test.go\n+++ b/pkg/github/repositories_test.go\n@@ -6691,2 +6691,34 @@ func Test_ListRepositoryCollaborators(t *testing.T) {\n \t}\n }\n+\n+func TestGetFileContentsMissingSymlinkContent(t *testing.T) {\n+\tconst commit = \"abc123def456abc123def456abc123def456abc1\"\n+\ttarget := []byte(\"target.txt\")\n+\tsha := gitBlobSHA(target)\n+\tcontents := map[string]any{\n+\t\t\"name\": \"link\", \"path\": \"link\", \"type\": \"file\",\n+\t\t\"sha\": sha, \"size\": 128, \"content\": nil,\n+\t}\n+\tfixture := repositoryReadFixture{\n+\t\tcontents: contents,\n+\t\ttrees: map[string]*github.Tree{\n+\t\t\tcommit: {Entries: []*github.TreeEntry{{\n+\t\t\t\tPath: github.Ptr(\"link\"), Mode: github.Ptr(\"120000\"),\n+\t\t\t\tType: github.Ptr(\"blob\"), SHA: github.Ptr(sha),\n+\t\t\t}}},\n+\t\t},\n+\t\tblobs: map[string][]byte{sha: target},\n+\t}\n+\targs := map[string]any{\"owner\": \"owner\", \"repo\": \"repo\", \"path\": \"link\", \"sha\": commit}\n+\n+\tresult, _ := runRepositoryReadFixture(t, fixture, args)\n+\trequire.True(t, result.IsError)\n+\tassert.Contains(t, result.Content[0].(*mcp.TextContent).Text, \"content unavailable\")\n+\n+\tcontents[\"type\"] = \"symlink\"\n+\tcontents[\"target\"] = string(target)\n+\tresult, _ = runRepositoryReadFixture(t, fixture, args)\n+\trequire.False(t, result.IsError)\n+\tassert.Equal(t, \"symlink\", repositoryPathMetadataFromResult(t, result).Type)\n+\tassert.Contains(t, result.Content[0].(*mcp.TextContent).Text, \"not_returned\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/github/repositories_helper.go",
+      "line": 254,
+      "title": "符号链接目标中的独立回车符未被拒绝",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..f93408e 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -252,5 +252,5 @@ func validInternalSymlinkTarget(path string, target []byte) bool {\n \treturn len(target) \u003e 0 \u0026\u0026\n \t\tutf8.Valid(target) \u0026\u0026\n-\t\t!strings.ContainsAny(string(target), \"\\x00\\r\\n\") \u0026\u0026\n+\t\t!strings.ContainsAny(string(target), \"\\x00\\n\") \u0026\u0026\n \t\tresolveRepositorySymlinkTarget(path, string(target)) != \"\"\n }\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异仍会拒绝 NUL、换行及 CRLF，但会接受仅含回车符的目标，使不符合内部链接校验规则的内容被识别为有效目标。仅测试换行或 CRLF 无法发现该回归。",
+        "trigger": "普通文件的内容与报告的 SHA 不一致，经过 SHA 校验的路径 blob 内容为 docs/read\\rme.md，且不含换行符。",
+        "missing_test": "为 validInternalSymlinkTarget 增加独立回车符用例，断言返回 false，并使用不含控制字符的 docs/readme.md 作为合法对照。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/repositories_symlink_target_test.go b/pkg/github/repositories_symlink_target_test.go\nnew file mode 100644\nindex 0000000..209bb53\n--- /dev/null\n+++ b/pkg/github/repositories_symlink_target_test.go\n@@ -0,0 +1,12 @@\n+package github\n+\n+import \"testing\"\n+\n+func TestValidInternalSymlinkTargetRejectsCarriageReturn(t *testing.T) {\n+\tif !validInternalSymlinkTarget(\"link\", []byte(\"docs/readme.md\")) {\n+\t\tt.Error(\"expected a valid internal symlink target to be accepted\")\n+\t}\n+\tif validInternalSymlinkTarget(\"link\", []byte(\"docs/read\\rme.md\")) {\n+\t\tt.Error(\"expected a symlink target containing a carriage return to be rejected\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "pkg/github/repositories_helper.go",
+      "line": 109,
+      "title": "子模块元数据的对外 JSON 字段名缺少独立契约测试",
+      "severity": "medium",
+      "diff": "diff --git a/pkg/github/repositories_helper.go b/pkg/github/repositories_helper.go\nindex 9784713..ab81309 100644\n--- a/pkg/github/repositories_helper.go\n+++ b/pkg/github/repositories_helper.go\n@@ -107,5 +107,5 @@ type repositoryPathMetadata struct {\n \tTarget             string `json:\"target,omitempty\"`\n \tResolvedTargetPath string `json:\"resolved_path,omitempty\"`\n-\tGitURL             string `json:\"git_url,omitempty\"`\n+\tGitURL             string `json:\"submodule_git_url,omitempty\"`\n \tContent            string `json:\"content,omitempty\"`\n \tNote               string `json:\"note,omitempty\"`\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会改变客户端依赖的 git_url 字段。所给 repositoryPathMetadataFromResult 使用生产代码中的同一结构体反序列化结果，序列化和反序列化会同步采用错误标签，即使断言 GitURL 的值也无法发现字段名变化。",
+        "trigger": "Contents API 返回包含非空 submodule_git_url 的子模块记录。",
+        "missing_test": "调用 GetFileContents，将首个 TextContent 的 JSON 解码到 map[string]any，直接断言 git_url 存在且等于原始仓库 URL，同时断言不存在 submodule_git_url 字段。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/github/repositories_metadata_test.go b/pkg/github/repositories_metadata_test.go\nnew file mode 100644\nindex 0000000..60215ed\n--- /dev/null\n+++ b/pkg/github/repositories_metadata_test.go\n@@ -0,0 +1,20 @@\n+package github\n+\n+import (\n+\t\"encoding/json\"\n+\t\"testing\"\n+\n+\t\"github.com/stretchr/testify/assert\"\n+\t\"github.com/stretchr/testify/require\"\n+)\n+\n+func TestMarshalRepositoryPathMetadataSubmoduleGitURL(t *testing.T) {\n+\tconst gitURL = \"https://github.com/owner/module.git\"\n+\tmetadata := \u0026repositoryPathMetadata{Type: \"submodule\", Path: \"module\", GitURL: gitURL}\n+\tresult := marshalRepositoryPathMetadata(metadata, \"\", \"\")\n+\n+\tvar payload map[string]any\n+\trequire.NoError(t, json.Unmarshal([]byte(result), \u0026payload))\n+\tassert.Equal(t, gitURL, payload[\"git_url\"])\n+\tassert.NotContains(t, payload, \"submodule_git_url\")\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

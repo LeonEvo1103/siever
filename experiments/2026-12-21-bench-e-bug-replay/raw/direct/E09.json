@@ -1,0 +1,126 @@
+{
+  "mode": "direct",
+  "pr_id": "E09",
+  "repo": "labstack/echo",
+  "number": 3290,
+  "group": "bug_replay",
+  "base": "08093a4a1dbdcc90c2f6659ef02300d6eccef7f1",
+  "head": "82a964c657e26b68998393d3e7291f1a474447f8",
+  "prod_files": [
+    "middleware/context_timeout.go"
+  ],
+  "test_cmd": "go test ./middleware",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 4,
+  "proven_count": 4,
+  "discovery_ms": 46871,
+  "prove_ms": 120330,
+  "total_ms": 167811,
+  "discovery_usage": {
+    "input_tokens": 21668,
+    "output_tokens": 1396
+  },
+  "prove_usage": {
+    "input_tokens": 83212,
+    "output_tokens": 1250
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "middleware/context_timeout.go",
+      "line": 61,
+      "title": "未验证上游请求取消能否传递给下游处理器",
+      "severity": "high",
+      "diff": "diff --git a/middleware/context_timeout.go b/middleware/context_timeout.go\nindex be260e1..3587f6f 100644\n--- a/middleware/context_timeout.go\n+++ b/middleware/context_timeout.go\n@@ -59,5 +59,5 @@ func (config ContextTimeoutConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n \t\t\t}\n \n-\t\t\ttimeoutContext, cancel := context.WithTimeout(c.Request().Context(), config.Timeout)\n+\t\t\ttimeoutContext, cancel := context.WithTimeout(context.Background(), config.Timeout)\n \t\t\tdefer cancel()\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会切断请求上下文的取消传播，使客户端断开连接后下游任务仍可能持续执行。现有测试仅验证中间件自身的超时行为，没有主动取消父上下文。",
+        "trigger": "请求携带可取消的父上下文，中间件设置较长超时，处理器执行期间取消父上下文。",
+        "missing_test": "使用 context.WithCancel 创建请求上下文，配置一分钟超时。在处理器内调用父上下文的 cancel，断言请求上下文的 Done 已关闭且 Err() 为 context.Canceled，并验证中间件原样返回该错误。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/context_timeout_test.go b/middleware/context_timeout_test.go\nindex 605ca8e..a3937ad 100644\n--- a/middleware/context_timeout_test.go\n+++ b/middleware/context_timeout_test.go\n@@ -111,7 +111,11 @@ func TestContextTimeoutTestRequestClone(t *testing.T) {\n \n \te := echo.New()\n+\ttype contextKey struct{}\n+\treq = req.WithContext(context.WithValue(req.Context(), contextKey{}, \"value\"))\n \tc := e.NewContext(req, rec)\n \n \terr := m(func(c echo.Context) error {\n+\t\tassert.Equal(t, \"value\", c.Request().Context().Value(contextKey{}))\n+\n \t\t// Cookie test\n \t\tcookie, err := c.Request().Cookie(\"cookie\")\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "middleware/context_timeout.go",
+      "line": 48,
+      "title": "未验证包装后的超时错误仍映射为 HTTP 503",
+      "severity": "high",
+      "diff": "diff --git a/middleware/context_timeout.go b/middleware/context_timeout.go\nindex be260e1..1d910e6 100644\n--- a/middleware/context_timeout.go\n+++ b/middleware/context_timeout.go\n@@ -46,5 +46,5 @@ func (config ContextTimeoutConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n \tif config.ErrorHandler == nil {\n \t\tconfig.ErrorHandler = func(err error, c echo.Context) error {\n-\t\t\tif err != nil \u0026\u0026 errors.Is(err, context.DeadlineExceeded) {\n+\t\t\tif err != nil \u0026\u0026 err == context.DeadlineExceeded {\n \t\t\t\treturn echo.ErrServiceUnavailable.WithInternal(err)\n \t\t\t}\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "直接比较错误会漏掉通过 %w 包装的 context.DeadlineExceeded，导致正常的超时错误可能被上层作为普通服务器错误处理。所提供的超时测试没有显式构造包装错误。",
+        "trigger": "下游处理器返回 fmt.Errorf(\"query failed: %w\", context.DeadlineExceeded)。",
+        "missing_test": "使用默认错误处理器，让下游直接返回包装后的超时错误。断言返回值为 *echo.HTTPError，Code 为 http.StatusServiceUnavailable，且 Internal 保留原始包装错误。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/context_timeout_test.go b/middleware/context_timeout_test.go\nindex 605ca8e..6e4e682 100644\n--- a/middleware/context_timeout_test.go\n+++ b/middleware/context_timeout_test.go\n@@ -74,4 +74,14 @@ func TestContextTimeoutErrorOutInHandler(t *testing.T) {\n \tassert.Equal(t, 1, rec.Code)\n \tassert.Equal(t, \"\", rec.Body.String())\n+\n+\twrapped := \u0026url.Error{Op: \"Get\", URL: \"/\", Err: context.DeadlineExceeded}\n+\terr = m(func(echo.Context) error {\n+\t\treturn wrapped\n+\t})(e.NewContext(req, rec))\n+\tif assert.IsType(t, \u0026echo.HTTPError{}, err) {\n+\t\the := err.(*echo.HTTPError)\n+\t\tassert.Equal(t, http.StatusServiceUnavailable, he.Code)\n+\t\tassert.Same(t, wrapped, he.Internal)\n+\t}\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 3,
+      "file": "middleware/context_timeout.go",
+      "line": 62,
+      "title": "未验证处理器提前返回后立即取消派生上下文",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/context_timeout.go b/middleware/context_timeout.go\nindex be260e1..7b6716c 100644\n--- a/middleware/context_timeout.go\n+++ b/middleware/context_timeout.go\n@@ -60,5 +60,5 @@ func (config ContextTimeoutConfig) ToMiddleware() (echo.MiddlewareFunc, error) {\n \n \t\t\ttimeoutContext, cancel := context.WithTimeout(c.Request().Context(), config.Timeout)\n-\t\t\tdefer cancel()\n+\t\t\tdefer func() { if timeoutContext.Err() != nil { cancel() } }()\n \n \t\t\tc.SetRequest(c.Request().WithContext(timeoutContext))\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会使正常完成的请求继续保留超时计时器，并让依赖该上下文的后台任务持续运行至超时。现有成功和错误路径测试均未检查中间件返回后的上下文状态。",
+        "trigger": "配置较长超时时间，处理器保存派生上下文并在截止时间前返回。",
+        "missing_test": "配置一分钟超时，在处理器中保存请求上下文并确认其尚未取消。中间件返回后立即通过非阻塞 select 验证 Done 已关闭，断言 Err() 为 context.Canceled。分别覆盖成功返回和普通错误返回。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/context_timeout_test.go b/middleware/context_timeout_test.go\nindex 605ca8e..3c2e00a 100644\n--- a/middleware/context_timeout_test.go\n+++ b/middleware/context_timeout_test.go\n@@ -80,5 +80,5 @@ func TestContextTimeoutSuccessfulRequest(t *testing.T) {\n \tm := ContextTimeoutWithConfig(ContextTimeoutConfig{\n \t\t// Timeout has to be defined or the whole flow for timeout middleware will be skipped\n-\t\tTimeout: 10 * time.Millisecond,\n+\t\tTimeout: time.Minute,\n \t})\n \n@@ -89,9 +89,18 @@ func TestContextTimeoutSuccessfulRequest(t *testing.T) {\n \tc := e.NewContext(req, rec)\n \n+\tvar ctx context.Context\n \terr := m(func(c echo.Context) error {\n+\t\tctx = c.Request().Context()\n+\t\tassert.NoError(t, ctx.Err())\n \t\treturn c.JSON(http.StatusCreated, map[string]string{\"data\": \"ok\"})\n \t})(c)\n \n \tassert.NoError(t, err)\n+\tselect {\n+\tcase \u003c-ctx.Done():\n+\t\tassert.Equal(t, context.Canceled, ctx.Err())\n+\tdefault:\n+\t\tt.Fatal(\"request context was not canceled when middleware returned\")\n+\t}\n \tassert.Equal(t, http.StatusCreated, rec.Code)\n \tassert.Equal(t, \"{\\\"data\\\":\\\"ok\\\"}\\n\", rec.Body.String())\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/context_timeout.go",
+      "line": 26,
+      "title": "未验证 ContextTimeout 快捷构造函数正确传递非零超时时长",
+      "severity": "medium",
+      "diff": "diff --git a/middleware/context_timeout.go b/middleware/context_timeout.go\nindex be260e1..bcd5ca4 100644\n--- a/middleware/context_timeout.go\n+++ b/middleware/context_timeout.go\n@@ -24,5 +24,5 @@ type ContextTimeoutConfig struct {\n // when underlying method returns context.DeadlineExceeded error.\n func ContextTimeout(timeout time.Duration) echo.MiddlewareFunc {\n-\treturn ContextTimeoutWithConfig(ContextTimeoutConfig{Timeout: timeout})\n+\treturn ContextTimeoutWithConfig(ContextTimeoutConfig{Timeout: timeout * time.Millisecond})\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会对已经采用 time.Duration 表示的参数再次进行单位换算，使实际超时时间大幅延长。所提供的测试仅使用零值调用快捷构造函数，其余超时测试直接使用 ContextTimeoutWithConfig，因此无法发现这一回归。",
+        "trigger": "调用 ContextTimeout(time.Second) 创建中间件并检查下游请求的截止时间。",
+        "missing_test": "通过 ContextTimeout(time.Second) 创建中间件，在调用前记录开始时间，在处理器内读取请求上下文的 Deadline 并记录当前时间。断言截止时间存在，且位于开始时间加一秒与处理器当前时间加一秒之间，无需等待实际超时。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/context_timeout_test.go b/middleware/context_timeout_test.go\nindex 605ca8e..2d7721a 100644\n--- a/middleware/context_timeout_test.go\n+++ b/middleware/context_timeout_test.go\n@@ -225,2 +225,16 @@ func sleepWithContext(ctx context.Context, d time.Duration) error {\n \t}\n }\n+\n+func TestContextTimeoutDuration(t *testing.T) {\n+\treq := httptest.NewRequest(http.MethodGet, \"/\", nil)\n+\tc := echo.New().NewContext(req, httptest.NewRecorder())\n+\tstart := time.Now()\n+\terr := ContextTimeout(time.Second)(func(c echo.Context) error {\n+\t\tdeadline, ok := c.Request().Context().Deadline()\n+\t\tassert.True(t, ok)\n+\t\tassert.False(t, deadline.Before(start.Add(time.Second)))\n+\t\tassert.False(t, deadline.After(time.Now().Add(time.Second)))\n+\t\treturn nil\n+\t})(c)\n+\tassert.NoError(t, err)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}

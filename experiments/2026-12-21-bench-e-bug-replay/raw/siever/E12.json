@@ -1,0 +1,130 @@
+{
+  "head": "52bb94d331057a8e277b296babc236aba73a85ca",
+  "base": "0bf2982aeb1ba1fa6145b1e9ab11e3a97f192c0c",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 794,
+  "duration_ms": 420173,
+  "usage": {
+    "input_tokens": 115965,
+    "output_tokens": 7647
+  },
+  "filtered": true,
+  "files": [
+    "internal/d2layouts/d2grid/caption.go",
+    "internal/d2layouts/d2grid/parallel_labels.go",
+    "lib/geo/route.go",
+    "lib/label/label.go"
+  ],
+  "test_cmd": "go test ./internal/d2layouts/d2grid ./lib/geo ./lib/label",
+  "build_cmd": "go test -run=^$ ./internal/d2layouts/d2grid ./lib/geo ./lib/label",
+  "baseline_ms": 22116,
+  "timeout_ms": 110581,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 3,
+    "score": 33.333333333333336
+  },
+  "results": [
+    {
+      "id": 2,
+      "file": "internal/d2layouts/d2grid/parallel_labels.go",
+      "line_hint": 103,
+      "original": "\t\tfor i < len(lanes) && (lanes[i].slot != slot || lanes[i].spread != spread) {",
+      "mutated": "\t\tfor i < len(lanes) && lanes[i].slot != slot {",
+      "category": "cache-key",
+      "severity": "high",
+      "title": "Reuse cached parallel paths across different port spreads",
+      "explanation": "Paths sharing a slot can have different endpoints when their spread values differ. Ignoring spread causes later trials to reuse an earlier path or cached failure, preventing the router from discovering valid alternatives around obstacles.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/internal/d2layouts/d2grid/loop_clearance_test.go b/internal/d2layouts/d2grid/loop_clearance_test.go\nindex 56b095cea..61d96e6c1 100644\n--- a/internal/d2layouts/d2grid/loop_clearance_test.go\n+++ b/internal/d2layouts/d2grid/loop_clearance_test.go\n@@ -345,2 +345,20 @@ func BenchmarkGridParallelTrials(b *testing.B) {\n \t}\n }\n+\n+func TestGridParallelLaneSpread(t *testing.T) {\n+\ta := &d2graph.Object{ID: \"a\", Box: geo.NewBox(geo.NewPoint(0, 0), 70, 120)}\n+\tb := &d2graph.Object{ID: \"b\", Box: geo.NewBox(geo.NewPoint(140, 39), 70, 42)}\n+\te := &d2graph.Edge{Src: a, Dst: b, SrcArrow: true, DstArrow: true}\n+\to := &d2graph.Edge{Src: b, Dst: a, SrcArrow: true, DstArrow: true}\n+\t// Both straight routes are too short, but spreading the ports adds enough length.\n+\tb.TopLeft.X = a.Width + minimumLinkGap(e, 0, false) - 0.25\n+\tp := loopPlan{inner: geo.NewBox(geo.NewPoint(0, 0), 310, 120), objects: []*d2graph.Object{a, b}, edges: []*d2graph.Edge{e, o}, final: true}\n+\tif !p.spreadPair(e, o, 8) {\n+\t\tt.Fatal(\"could not place the two diagonal routes\")\n+\t}\n+\tfor _, edge := range p.edges {\n+\t\tif r := edge.Route; len(r) != 2 || (r[0].Y-r[1].Y != 20 && r[1].Y-r[0].Y != 20) {\n+\t\t\tt.Errorf(\"expected a 20-pixel port spread, got %v\", geo.Points(r))\n+\t\t}\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 103,
+      "end_line": 103,
+      "outcome": "SURVIVED",
+      "duration_ms": 17151,
+      "diff": "diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go\nindex 2842ee2aa..13d186b41 100644\n--- a/internal/d2layouts/d2grid/parallel_labels.go\n+++ b/internal/d2layouts/d2grid/parallel_labels.go\n@@ -101,5 +101,5 @@ func (p *loopPlan) spreadPair(e, o *d2graph.Edge, half float64) bool {\n \tpathFor := func(slot, spread, minimum float64, reverse bool) geo.Route {\n \t\ti := 0\n-\t\tfor i < len(lanes) && (lanes[i].slot != slot || lanes[i].spread != spread) {\n+\t\tfor i < len(lanes) && lanes[i].slot != slot {\n \t\t\ti++\n \t\t}\n",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "The cache key loses spread, although parallelPath uses spread to move ports independently when endpoint spans differ. The search tries zero spread first, so subsequent requests for the same slot can incorrectly reuse a straight route instead of computing a diagonal route.",
+        "trigger": "Use horizontally separated rectangles with vertical spans [0,180] and [0,100], half=10, and a horizontal gap of 100. After unsuccessful zero-spread trials, retry slot 62 with spread 24. The original moves the source port to y=86 while the destination remains at y=62. The patch reuses the cached route with both ports at y=62.",
+        "missing_test": "Exercise the lane cache with successive requests for (slot=62, spread=0) and (slot=62, spread=24) on these rectangles. Assert that the second route matches a fresh parallelPath calculation and has endpoint Y coordinates 86 and 62."
+      }
+    },
+    {
+      "id": 3,
+      "file": "internal/d2layouts/d2grid/parallel_labels.go",
+      "line_hint": 146,
+      "original": "\tgap, otherGap := minimumLinkGap(e, 0, false), minimumLinkGap(o, 0, false)",
+      "mutated": "\tgap, otherGap := minimumLinkGap(e, 0, false), minimumLinkGap(e, 0, false)",
+      "category": "constraint-validation",
+      "severity": "high",
+      "title": "Apply the first connection's minimum clearance to both parallel connections",
+      "explanation": "Parallel connections with different arrowhead sizes require different minimum path lengths. Reusing the first connection's clearance can admit a path too short for the second connection's arrowheads or reject an otherwise valid shorter path.",
+      "line": 146,
+      "end_line": 146,
+      "outcome": "SURVIVED",
+      "duration_ms": 13855,
+      "diff": "diff --git a/internal/d2layouts/d2grid/parallel_labels.go b/internal/d2layouts/d2grid/parallel_labels.go\nindex 2842ee2aa..f0d3221f7 100644\n--- a/internal/d2layouts/d2grid/parallel_labels.go\n+++ b/internal/d2layouts/d2grid/parallel_labels.go\n@@ -144,5 +144,5 @@ func (p *loopPlan) spreadPair(e, o *d2graph.Edge, half float64) bool {\n \t// A return call can use the same ports in reverse. Check its\n \t// own arrow sizes even when it reuses an existing lane.\n-\tgap, otherGap := minimumLinkGap(e, 0, false), minimumLinkGap(o, 0, false)\n+\tgap, otherGap := minimumLinkGap(e, 0, false), minimumLinkGap(e, 0, false)\n \n \t// Keep both lines straight if possible. Start with the center\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The patch computes both minimum distances from e. When o has different arrowhead clearance requirements, pathFor applies the wrong length threshold to its route. Reversing the route does not correct the threshold.",
+        "trigger": "Use opposing edges between horizontally separated rectangles with identical vertical spans and enough room for two lanes. Give e small arrowheads and o larger arrowheads such that minimumLinkGap(e, 0, false) < minimumLinkGap(o, 0, false). Set the horizontal separation to the midpoint of those two values. Every straight lane then satisfies e's minimum but fails o's minimum.",
+        "missing_test": "Test spreadPair with these asymmetric arrowheads and otherwise unobstructed lanes. Assert that the candidate for o is rejected by its own minimum-distance check and that no pair of undersized straight routes is committed. Verify that spreadPair returns false and preserves both original routes."
+      }
+    },
+    {
+      "id": 1,
+      "file": "internal/d2layouts/d2grid/caption.go",
+      "line_hint": 384,
+      "original": "\t\t\t\tpt, _ := s.GetPointOnRoute(c.Route, c.StrokeWidth, c.LabelPercentage, float64(c.LabelWidth), float64(c.LabelHeight))",
+      "mutated": "\t\t\t\tpt, _ := s.GetPointOnRoute(c.Route, c.StrokeWidth, v, float64(c.LabelWidth), float64(c.LabelHeight))",
+      "category": "coordinate-transformation",
+      "severity": "high",
+      "title": "Validate caption placement using the unadjusted route fraction",
+      "explanation": "Ordinary captions are checked using the original route fraction even when export adjusts the route geometry. The layout can accept a position whose rendered caption overlaps another label or extends beyond the grid boundary.",
+      "line": 384,
+      "end_line": 384,
+      "outcome": "KILLED",
+      "duration_ms": 17464,
+      "diff": "diff --git a/internal/d2layouts/d2grid/caption.go b/internal/d2layouts/d2grid/caption.go\nindex dfde6eca9..abf46fa5c 100644\n--- a/internal/d2layouts/d2grid/caption.go\n+++ b/internal/d2layouts/d2grid/caption.go\n@@ -382,5 +382,5 @@ func (m *captionMove) placeBeside(inner *geo.Box, occupied []geo.Box, remaining\n \t\t\tvar b geo.Box\n \t\t\tif ordinary {\n-\t\t\t\tpt, _ := s.GetPointOnRoute(c.Route, c.StrokeWidth, c.LabelPercentage, float64(c.LabelWidth), float64(c.LabelHeight))\n+\t\t\t\tpt, _ := s.GetPointOnRoute(c.Route, c.StrokeWidth, v, float64(c.LabelWidth), float64(c.LabelHeight))\n \t\t\t\tif pt == nil {\n \t\t\t\t\tcontinue\n",
+      "detail": "exit status 1\n--- FAIL: TestGridCaptionOnRoundedPort (0.00s)\n    loop_clearance_test.go:73: radius 8, INSIDE_MIDDLE_CENTER: reserved &{124 208} but painted &{124 209}\n    loop_clearance_test.go:73: radius 8, UNLOCKED_TOP: reserved &{157 127} but painted &{157 129}\n    loop_clearance_test.go:73: radius 14, INSIDE_MIDDLE_CENTER: reserved &{124 206} but painted &{124 209}\n    loop_clearance_test.go:73: radius 14, UNLOCKED_TOP: reserved &{157 84} but painted &{157 89}\n    loop_clearance_test.go:73: radius 40, INSIDE_MIDDLE_CENTER: reserved &{124 161} but painted &{124 175}\n    loop_clearance_test.go:73: radius 40, UNLOCKED_TOP: reserved &{157 84} but painted &{157 103}\n    loop_clearance_test.go:73: radius 100, INSIDE_MIDDLE_CENTER: reserved &{124 161} but painted &{124 175}\n    loop_clearance_test.go:73: radius 100, UNLOCKED_TOP: reserved &{157 84} but painted &{157 103}\nFAIL\nFAIL\tgithub.com/d2lang/d2/internal/d2layouts/d2grid\t10.505s\nok  \tgithub.com/d2lang/d2/lib/geo\t1.107s\nok  \tgithub.com/d2lang/d2/lib/label\t0.922s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "lib/geo/route.go",
+      "line_hint": 46,
+      "original": "\treturn *curr.Interpolate(next, 1+remaining/length), len(route) - 2",
+      "mutated": "\treturn *curr.Interpolate(next, remaining/length), len(route) - 2",
+      "category": "boundary-calculation",
+      "severity": "medium",
+      "title": "Measure route overshoot from the start of the final segment",
+      "explanation": "When a requested distance exceeds the route length, the remaining distance represents travel beyond the final endpoint. Dropping the unit offset moves the returned point backward by an entire final segment, causing positions just beyond the endpoint to jump back near the last bend.",
+      "line": 46,
+      "end_line": 46,
+      "outcome": "UNCOVERED",
+      "duration_ms": 1058,
+      "diff": "diff --git a/lib/geo/route.go b/lib/geo/route.go\nindex 0bcf3ad8f..465a8dfc1 100644\n--- a/lib/geo/route.go\n+++ b/lib/geo/route.go\n@@ -44,5 +44,5 @@ func (route Route) pointAtDistance(distance float64) (Point, int) {\n \t// distance > length, so continue with last segment\n \t// Note: distance < 0 handled above with first segment\n-\treturn *curr.Interpolate(next, 1+remaining/length), len(route) - 2\n+\treturn *curr.Interpolate(next, remaining/length), len(route) - 2\n }\n \n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    }
+  ]
+}

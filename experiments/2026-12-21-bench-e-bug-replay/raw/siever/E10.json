@@ -1,0 +1,121 @@
+{
+  "head": "675712da34c15a72b87cd67a2e7f24510742fc76",
+  "base": "7d228b2efe0fd06f82d75d2dde241a1feed7e2a1",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 1459,
+  "duration_ms": 75554,
+  "usage": {
+    "input_tokens": 69679,
+    "output_tokens": 1276
+  },
+  "filtered": true,
+  "files": [
+    "server.go"
+  ],
+  "test_cmd": "go test .",
+  "build_cmd": "go test -run=^$ .",
+  "baseline_ms": 3636,
+  "timeout_ms": 30000,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 2,
+    "timeout": 0,
+    "survived": 1,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 1,
+    "proven": 1,
+    "valid": 3,
+    "score": 66.66666666666667
+  },
+  "results": [
+    {
+      "id": 3,
+      "file": "server.go",
+      "line_hint": 124,
+      "original": "\t\t\tlistener, err = tls.Listen(listenerNetwork, sc.Address, sc.TLSConfig)",
+      "mutated": "\t\t\tlistener, err = tls.Listen(\"tcp\", sc.Address, sc.TLSConfig)",
+      "category": "configuration_propagation",
+      "severity": "high",
+      "title": "TLS startup ignores the configured listener network",
+      "explanation": "TLS servers always use generic TCP, disregarding explicit network selections. Deployments requiring a specific address family may accept connections on unintended interfaces, while Unix-domain socket configurations fail to start.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/server_test.go b/server_test.go\nindex 7fa5b3c..4223c82 100644\n--- a/server_test.go\n+++ b/server_test.go\n@@ -238,4 +238,10 @@ func TestStartConfig_Start_createListenerError(t *testing.T) {\n \terr := s.Start(stdContext.Background(), e)\n \tassert.EqualError(t, err, \"listen unknown: unknown network unknown\")\n+\n+\ts.Address = \"127.0.0.1\"\n+\ts.TLSConfig = &tls.Config{Certificates: []tls.Certificate{{}}}\n+\ts.ListenerAddrFunc = func(net.Addr) { t.Error(\"unexpected listener creation\") }\n+\terr = s.start(stdContext.Background(), e)\n+\tassert.ErrorIs(t, err, net.UnknownNetworkError(\"unknown\"))\n }\n \n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 124,
+      "end_line": 124,
+      "outcome": "SURVIVED",
+      "duration_ms": 2678,
+      "diff": "diff --git a/server.go b/server.go\nindex ed563c5..27c3a99 100644\n--- a/server.go\n+++ b/server.go\n@@ -122,5 +122,5 @@ func (sc StartConfig) start(ctx stdContext.Context, h http.Handler) error {\n \t\tvar err error\n \t\tif sc.TLSConfig != nil {\n-\t\t\tlistener, err = tls.Listen(listenerNetwork, sc.Address, sc.TLSConfig)\n+\t\t\tlistener, err = tls.Listen(\"tcp\", sc.Address, sc.TLSConfig)\n \t\t} else {\n \t\t\tlistener, err = net.Listen(listenerNetwork, sc.Address)\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "Hardcoding \"tcp\" in tls.Listen ignores an explicitly configured ListenerNetwork whenever TLSConfig is non-nil and Listener is nil. The original propagates network selection errors, whereas the patch can successfully bind a TCP listener. The supplied tests do not establish equivalence for non-default TLS networks.",
+        "trigger": "Call sc.start with ListenerNetwork=\"invalid-network\", Address=\"127.0.0.1:0\", Listener=nil, and a TLSConfig containing a valid server certificate. Set BeforeServeFunc to return a sentinel error to prevent blocking.",
+        "missing_test": "Assert that sc.start returns an error matching net.UnknownNetworkError(\"invalid-network\") and that ListenerAddrFunc is never called. The patched implementation instead creates a TCP listener, invokes the callback, and returns the sentinel error."
+      }
+    },
+    {
+      "id": 1,
+      "file": "server.go",
+      "line_hint": 117,
+      "original": "\tif listener == nil {",
+      "mutated": "\tif listener == nil || sc.Address != \"\" {",
+      "category": "configuration_precedence",
+      "severity": "high",
+      "title": "Configured address overrides a supplied listener",
+      "explanation": "When callers provide both a custom listener and an address, startup attempts to create a replacement listener. This can cause an address-in-use error or serve requests on an unintended endpoint.",
+      "line": 117,
+      "end_line": 117,
+      "outcome": "REJECTED",
+      "duration_ms": 0,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,1 @@\n-\tif listener == nil {\n+\tif listener == nil || sc.Address != \"\" {\n",
+      "detail": "new &&/|| guard with a comparison, literal or method exemption"
+    },
+    {
+      "id": 2,
+      "file": "server.go",
+      "line_hint": 120,
+      "original": "\t\t\tlistenerNetwork = \"tcp\"",
+      "mutated": "\t\t\tlistenerNetwork = \"tcp4\"",
+      "category": "default_configuration",
+      "severity": "high",
+      "title": "Default listener excludes IPv6 connections",
+      "explanation": "Servers without an explicit listener network become IPv4-only. IPv6 clients lose connectivity, and startup fails when the configured address requires IPv6.",
+      "line": 120,
+      "end_line": 120,
+      "outcome": "KILLED",
+      "duration_ms": 2966,
+      "diff": "diff --git a/server.go b/server.go\nindex ed563c5..1c6a949 100644\n--- a/server.go\n+++ b/server.go\n@@ -118,5 +118,5 @@ func (sc StartConfig) start(ctx stdContext.Context, h http.Handler) error {\n \t\tlistenerNetwork := sc.ListenerNetwork\n \t\tif listenerNetwork == \"\" {\n-\t\t\tlistenerNetwork = \"tcp\"\n+\t\t\tlistenerNetwork = \"tcp4\"\n \t\t}\n \t\tvar err error\n",
+      "detail": "exit status 1\nversion\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.101902+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62573\"}\n{\"time\":\"2026-12-21T15:17:04.102342+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.102347+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62576\"}\n{\"time\":\"2026-12-21T15:17:04.102696+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.102701+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62579\"}\n{\"time\":\"2026-12-21T15:17:04.255871+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.255878+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62587\"}\n--- FAIL: TestStartConfig_StartTLS (0.00s)\n    --- FAIL: TestStartConfig_StartTLS/nok,_invalid_tls_address (0.00s)\n        server_test.go:314: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1212596568/tree/server_test.go:314\n            \tError:      \tError message not equal:\n            \t            \texpected: \"listen tcp: address nope: missing port in address\"\n            \t            \tactual  : \"listen tcp4: address nope: missing port in address\"\n            \tTest:       \tTestStartConfig_StartTLS/nok,_invalid_tls_address\n{\"time\":\"2026-12-21T15:17:04.256919+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.256924+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62588\"}\n{\"time\":\"2026-12-21T15:17:04.257364+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.257366+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62589\"}\n{\"time\":\"2026-12-21T15:17:04.257469+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.257474+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:1323\"}\n{\"time\":\"2026-12-21T15:17:04.257672+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.257677+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:1323\"}\n{\"time\":\"2026-12-21T15:17:04.257853+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.257857+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"127.0.0.1:1323\"}\n{\"time\":\"2026-12-21T15:17:04.258004+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.258008+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::1]:1323\"}\n{\"time\":\"2026-12-21T15:17:04.663337+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.663344+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62608\"}\n{\"time\":\"2026-12-21T15:17:04.674758+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:04.674766+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"0.0.0.0:62611\"}\n{\"time\":\"2026-12-21T15:17:04.680431+08:00\",\"level\":\"ERROR\",\"msg\":\"http: TLS handshake error from 127.0.0.1:62613: tls: client requested unsupported application protocols ([\\\"h2\\\"])\"}\nFAIL\nFAIL\tgithub.com/labstack/echo/v5\t0.860s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "server.go",
+      "line_hint": 128,
+      "original": "\t\tif err != nil {\n\t\t\treturn err\n\t\t}",
+      "mutated": "\t\tif err != nil {\n\t\t\treturn nil\n\t\t}",
+      "category": "error_handling",
+      "severity": "high",
+      "title": "Listener creation failures report successful startup",
+      "explanation": "Binding failures caused by occupied ports, invalid addresses, or unsupported networks return nil. Calling applications cannot distinguish failed startup from normal completion and may skip recovery or error reporting.",
+      "line": 129,
+      "end_line": 129,
+      "outcome": "KILLED",
+      "duration_ms": 1838,
+      "diff": "diff --git a/server.go b/server.go\nindex ed563c5..0805fde 100644\n--- a/server.go\n+++ b/server.go\n@@ -127,5 +127,5 @@ func (sc StartConfig) start(ctx stdContext.Context, h http.Handler) error {\n \t\t}\n \t\tif err != nil {\n-\t\t\treturn err\n+\t\t\treturn nil\n \t\t}\n \t}\n",
+      "detail": "exit status 1\n{\"time\":\"2026-12-21T15:17:06.230019+08:00\",\"level\":\"INFO\",\"msg\":\"Echo (v5.0.4). High performance, minimalist Go web framework https://echo.labstack.com\",\"version\":\"5.0.4\"}\n{\"time\":\"2026-12-21T15:17:06.230062+08:00\",\"level\":\"INFO\",\"msg\":\"http(s) server started\",\"address\":\"[::]:62622\"}\n--- FAIL: TestEcho_Start (0.00s)\npanic: runtime error: invalid memory address or nil pointer dereference [recovered, repanicked]\n[signal SIGSEGV: segmentation violation code=0x2 addr=0x18 pc=0x102fa78fc]\n\ngoroutine 782 [running]:\ntesting.tRunner.func1.2({0x10351c680, 0x103663cd0})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1974 +0x1a0\ntesting.tRunner.func1()\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:1977 +0x318\npanic({0x10351c680?, 0x103663cd0?})\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/runtime/panic.go:860 +0x12c\ngithub.com/labstack/echo/v5.TestEcho_Start(0x48f86ec58488)\n\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-4147810097/tree/echo_test.go:1038 +0x1ac\ntesting.tRunner(0x48f86ec58488, 0x1035ccd48)\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2036 +0xc4\ncreated by testing.(*T).Run in goroutine 1\n\t/opt/homebrew/Cellar/go/1.26.3/libexec/src/testing/testing.go:2101 +0x3a8\nFAIL\tgithub.com/labstack/echo/v5\t0.301s\nFAIL"
+    }
+  ]
+}

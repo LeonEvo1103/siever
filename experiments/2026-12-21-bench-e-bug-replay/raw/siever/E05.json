@@ -1,0 +1,136 @@
+{
+  "head": "bca1a0113b896ad56199de06374590f18eaa7372",
+  "base": "132fcd996f865deb04a8682e6cc98e5d98b8b880",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 232,
+  "duration_ms": 180864,
+  "usage": {
+    "input_tokens": 105935,
+    "output_tokens": 3023
+  },
+  "filtered": true,
+  "files": [
+    "log/default.go",
+    "middleware/basicauth/basicauth.go",
+    "middleware/csrf/csrf.go"
+  ],
+  "test_cmd": "go test ./log ./middleware/basicauth ./middleware/csrf",
+  "build_cmd": "go test -run=^$ ./log ./middleware/basicauth ./middleware/csrf",
+  "baseline_ms": 8741,
+  "timeout_ms": 43707,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 0,
+    "uncompiled": 0,
+    "rejected": 1,
+    "proven": 2,
+    "valid": 3,
+    "score": 33.333333333333336
+  },
+  "results": [
+    {
+      "id": 3,
+      "file": "log/default.go",
+      "line_hint": 284,
+      "original": "\t\t_, _ = buf.WriteString(\"[ctx-render-error: \") //nolint:errcheck // best-effort marker\n\t\t_, _ = writeSanitizedString(buf, err.Error()) //nolint:errcheck // best-effort marker\n\t\t_, _ = buf.WriteString(\"] \")                  //nolint:errcheck // best-effort marker",
+      "mutated": "\t\t_, _ = buf.WriteString(\"[ctx-render-error] \") //nolint:errcheck // best-effort marker",
+      "category": "error_handling",
+      "severity": "medium",
+      "title": "Suppress context rendering failure details",
+      "explanation": "Replacing the detailed diagnostic with a generic marker makes every rendering failure indistinguishable. Operators can still detect a failure but lose the underlying error needed to identify a broken tag or diagnose malformed context data.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/log/default_test.go b/log/default_test.go\nindex fc93871a..fbb0d3d7 100644\n--- a/log/default_test.go\n+++ b/log/default_test.go\n@@ -126,4 +126,5 @@ func Test_WithContextRenderError(t *testing.T) {\n \tout := string(w.b)\n \trequire.Contains(t, out, \"ctx-render-error\", \"expected render-error marker, got %q\", out)\n+\trequire.Contains(t, out, \"boom\", \"expected sanitized error text, got %q\", out)\n \trequire.Contains(t, out, \"payload\", \"expected payload to still be emitted, got %q\", out)\n \trequire.NotContains(t, out, \"\\r\", \"CR in error message must be sanitized\")\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 284,
+      "end_line": 286,
+      "outcome": "SURVIVED",
+      "duration_ms": 9532,
+      "diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..2a22ed5d 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -282,7 +282,5 @@ func (l *defaultLogger) writeContext(buf Buffer) {\n \t\t// it through the same sanitiser the ${value:KEY} renderer uses so a\n \t\t// misconfigured tag cannot become a log-injection vector.\n-\t\t_, _ = buf.WriteString(\"[ctx-render-error: \") //nolint:errcheck // best-effort marker\n-\t\t_, _ = writeSanitizedString(buf, err.Error()) //nolint:errcheck // best-effort marker\n-\t\t_, _ = buf.WriteString(\"] \")                  //nolint:errcheck // best-effort marker\n+\t\t_, _ = buf.WriteString(\"[ctx-render-error] \") //nolint:errcheck // best-effort marker\n \t\treturn\n \t}\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The patch discards the sanitized error message and emits a generic marker. Test_WithContextRenderError checks the marker, payload and absence of embedded control characters but never verifies that diagnostic text survives.",
+        "trigger": "Configure a custom context tag that returns errors.New(\"boom\") and call WithContext(context.Background()).Info(\"payload\").",
+        "missing_test": "Capture the log output and assert that it contains \"[ctx-render-error: boom] payload\". The patch emits \"[ctx-render-error] payload\" instead."
+      }
+    },
+    {
+      "id": 4,
+      "file": "middleware/csrf/csrf.go",
+      "line_hint": 236,
+      "original": "\t\treturn redact.Prefix(TokenFromContext(ctx))",
+      "mutated": "\t\treturn redact.Prefix(strings.ToLower(TokenFromContext(ctx)))",
+      "category": "data_normalization",
+      "severity": "medium",
+      "title": "Normalize case-sensitive CSRF token prefixes before logging",
+      "explanation": "Lowercasing an opaque token changes its visible prefix whenever that prefix contains uppercase letters. Distinct tokens whose prefixes differ only by case produce identical log values, making correlation with other records unreliable.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/middleware/csrf/csrf_test.go b/middleware/csrf/csrf_test.go\nindex 11daeb06..02630de2 100644\n--- a/middleware/csrf/csrf_test.go\n+++ b/middleware/csrf/csrf_test.go\n@@ -2567,2 +2567,24 @@ func Test_CSRF_Extractors_ErrorTypes(t *testing.T) {\n \t}\n }\n+\n+func TestCSRFLogTokenPreservesPrefixCase(t *testing.T) {\n+\tvar buf bytes.Buffer\n+\tapp := fiber.New()\n+\tapp.Use(New(Config{\n+\t\tKeyGenerator: func() string { return \"AbCd1234567890\" },\n+\t}))\n+\tapp.Use(logger.New(logger.Config{\n+\t\tFormat: \"${csrf-token}\\n\",\n+\t\tStream: &buf,\n+\t}))\n+\tapp.Get(\"/\", func(c fiber.Ctx) error {\n+\t\treturn c.SendStatus(fiber.StatusOK)\n+\t})\n+\n+\tctx := &fasthttp.RequestCtx{}\n+\tctx.Request.Header.SetMethod(fiber.MethodGet)\n+\tctx.Request.SetRequestURI(\"/\")\n+\tapp.Handler()(ctx)\n+\trequire.Equal(t, fiber.StatusOK, ctx.Response.StatusCode())\n+\trequire.Equal(t, \"AbCd****\\n\", buf.String())\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 236,
+      "end_line": 236,
+      "outcome": "SURVIVED",
+      "duration_ms": 7314,
+      "diff": "diff --git a/middleware/csrf/csrf.go b/middleware/csrf/csrf.go\nindex 8482e21e..399cbe46 100644\n--- a/middleware/csrf/csrf.go\n+++ b/middleware/csrf/csrf.go\n@@ -234,5 +234,5 @@ func registerLogContextTags() {\n \t\t// (4-byte clear prefix + \"****\"), so log consumers see a uniform\n \t\t// redaction format across the framework's security-sensitive tags.\n-\t\treturn redact.Prefix(TokenFromContext(ctx))\n+\t\treturn redact.Prefix(strings.ToLower(TokenFromContext(ctx)))\n \t})\n }\n",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "Lowercasing the token before redaction changes the visible four-byte prefix whenever it contains uppercase ASCII letters. Config.KeyGenerator permits a custom token, so lowercase-only inputs cannot establish equivalence.",
+        "trigger": "Configure KeyGenerator to return \"AbCd1234567890\", issue a GET request and render ${csrf-token} from the resulting context.",
+        "missing_test": "Capture the rendered tag and assert that it equals \"AbCd****\". The patch produces \"abcd****\"."
+      }
+    },
+    {
+      "id": 1,
+      "file": "log/default.go",
+      "line_hint": 40,
+      "original": "\tif value == nil {",
+      "mutated": "\tif value == nil || reflect.ValueOf(value).IsZero() {",
+      "category": "boundary_condition",
+      "severity": "medium",
+      "title": "Discard valid zero-valued logging contexts",
+      "explanation": "Extending nil detection to all zero values incorrectly rejects valid contexts such as empty structs, zero integers and empty strings. Context tags that interpret these values never execute, silently removing expected metadata from log entries.",
+      "line": 40,
+      "end_line": 40,
+      "outcome": "REJECTED",
+      "duration_ms": 1,
+      "diff": "--- original (proposed)\n+++ mutated (proposed)\n@@ -1,1 +1,1 @@\n-\tif value == nil {\n+\tif value == nil || reflect.ValueOf(value).IsZero() {\n",
+      "detail": "new &&/|| guard with a comparison, literal or method exemption"
+    },
+    {
+      "id": 2,
+      "file": "log/default.go",
+      "line_hint": 53,
+      "original": "\treturn retainedContext{value: value, ok: true}",
+      "mutated": "\treturn retainedContext{value: &value, ok: true}",
+      "category": "state_representation",
+      "severity": "high",
+      "title": "Retain a pointer to the context interface",
+      "explanation": "Taking the address of the interface changes the dynamic type received by context renderers to *any. Renderers that recognize concrete request or context types can no longer extract their values, causing request identifiers and authenticated usernames to disappear from contextual logs.",
+      "line": 53,
+      "end_line": 53,
+      "outcome": "KILLED",
+      "duration_ms": 8646,
+      "diff": "diff --git a/log/default.go b/log/default.go\nindex 55a81ab4..4c9f13c6 100644\n--- a/log/default.go\n+++ b/log/default.go\n@@ -51,5 +51,5 @@ func newRetainedContext(value any) retainedContext {\n \t\t// fall through to wrap the value as-is.\n \t}\n-\treturn retainedContext{value: value, ok: true}\n+\treturn retainedContext{value: &value, ok: true}\n }\n \n",
+      "detail": "exit status 1\n--- FAIL: Test_WithContextTemplate (0.00s)\n    default_test.go:271: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1997864097/tree/log/default_test.go:271\n        \tError:      \tNot equal: \n        \t            \texpected: \"[Info] [req-42] start\\n\"\n        \t            \tactual  : \"[Info] [] start\\n\"\n        \t            \t\n        \t            \tDiff:\n        \t            \t--- Expected\n        \t            \t+++ Actual\n        \t            \t@@ -1,2 +1,2 @@\n        \t            \t-[Info] [req-42] start\n        \t            \t+[Info] [] start\n        \t            \t \n        \tTest:       \tTest_WithContextTemplate\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/log\t0.963s\n--- FAIL: Test_BasicAuthLogContextTagWritesUsername (0.00s)\n    basicauth_test.go:164: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1997864097/tree/middleware/basicauth/basicauth_test.go:164\n        \tError:      \t\"2026/12/21 15:14:38.876065 basicauth_test.go:155: [Info] username= start\\n\" does not contain \"[Info] username=john start\"\n        \tTest:       \tTest_BasicAuthLogContextTagWritesUsername\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/basicauth\t1.201s\n--- FAIL: Test_CSRFLogContextTagRedactsToken (0.00s)\n    csrf_test.go:680: \n        \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-1997864097/tree/middleware/csrf/csrf_test.go:680\n        \tError:      \tExpect \"2026/12/21 15:14:39.166046 csrf_test.go:673: [Info] csrf-token= start\n        \t            \t\" to match \"\\[Info\\] csrf-token=.{4}\\*\\*\\*\\* start\"\n        \tTest:       \tTest_CSRFLogContextTagRedactsToken\n2026/12/21 15:14:39.167536 config.go:203: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/21 15:14:39.167563 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.168343 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.168362 config.go:203: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/21 15:14:39.169638 config.go:217: [Warn] [CSRF WARNING] Extractor cookie name 'CSRF_' is similar to CSRF cookie 'csrf_' - this may be confusing\n2026/12/21 15:14:39.169966 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.170723 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.170872 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.171000 config.go:203: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/21 15:14:39.171157 config.go:203: [Warn] [CSRF WARNING] Using 4 extractor - URLs may be logged\n2026/12/21 15:14:39.171605 config.go:203: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\n2026/12/21 15:14:39.171636 config.go:203: [Warn] [CSRF WARNING] Using 3 extractor - URLs may be logged\nFAIL\nFAIL\tgithub.com/gofiber/fiber/v3/middleware/csrf\t2.719s\nFAIL"
+    }
+  ]
+}

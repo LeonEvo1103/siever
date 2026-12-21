@@ -1,0 +1,130 @@
+{
+  "head": "0aedf85236a5923a2d9c148c62b63f36bd58e0f2",
+  "base": "b9525e53a895ae24425511eedd6385aa9ba0a4f6",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "lang": "en",
+  "baseline_tests_run": 109,
+  "duration_ms": 420110,
+  "usage": {
+    "input_tokens": 145678,
+    "output_tokens": 2481
+  },
+  "filtered": true,
+  "files": [
+    "pkg/config/dynamic/middlewares.go",
+    "pkg/middlewares/customerrors/custom_errors.go",
+    "pkg/provider/kubernetes/ingress-nginx/annotations.go",
+    "pkg/provider/kubernetes/ingress-nginx/kubernetes.go"
+  ],
+  "test_cmd": "go test ./pkg/config/dynamic ./pkg/middlewares/customerrors ./pkg/provider/kubernetes/ingress-nginx",
+  "build_cmd": "go test -run=^$ ./pkg/config/dynamic ./pkg/middlewares/customerrors ./pkg/provider/kubernetes/ingress-nginx",
+  "baseline_ms": 166505,
+  "timeout_ms": 832525,
+  "requested": 4,
+  "summary": {
+    "total": 4,
+    "killed": 1,
+    "timeout": 0,
+    "survived": 2,
+    "compile_error": 0,
+    "apply_error": 0,
+    "equivalent": 0,
+    "uncovered": 1,
+    "uncompiled": 0,
+    "rejected": 0,
+    "proven": 1,
+    "valid": 3,
+    "score": 33.333333333333336
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 682,
+      "original": "\t\tif (backend.Service.Port.Number == 0 && backend.Service.Port.Name == \"\") ||",
+      "mutated": "\t\tif backend.Service.Port.Number == 0 ||",
+      "category": "boundary_condition",
+      "severity": "high",
+      "title": "Named service ports incorrectly resolve to the first available port",
+      "explanation": "Named backend ports have a zero numeric value. Removing the empty-name check makes every named port reference match the first service port, potentially routing requests to the wrong application endpoint on multi-port services.",
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/get_port_test.go b/pkg/provider/kubernetes/ingress-nginx/get_port_test.go\nnew file mode 100644\nindex 00000000..104946f4\n--- /dev/null\n+++ b/pkg/provider/kubernetes/ingress-nginx/get_port_test.go\n@@ -0,0 +1,26 @@\n+package ingressnginx\n+\n+import (\n+\t\"testing\"\n+\n+\t\"github.com/stretchr/testify/assert\"\n+\tcorev1 \"k8s.io/api/core/v1\"\n+\tnetv1 \"k8s.io/api/networking/v1\"\n+)\n+\n+func TestGetPortNamedBackend(t *testing.T) {\n+\tservice := &corev1.Service{Spec: corev1.ServiceSpec{\n+\t\tPorts: []corev1.ServicePort{\n+\t\t\t{Name: \"http\", Port: 80},\n+\t\t\t{Name: \"https\", Port: 443},\n+\t\t},\n+\t}}\n+\tbackend := netv1.IngressBackend{Service: &netv1.IngressServiceBackend{\n+\t\tPort: netv1.ServiceBackendPort{Name: \"https\"},\n+\t}}\n+\n+\tname, port, match := getPort(service, backend)\n+\tassert.True(t, match)\n+\tassert.Equal(t, \"https\", name)\n+\tassert.Equal(t, int32(443), port.Port)\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      },
+      "line": 682,
+      "end_line": 682,
+      "outcome": "SURVIVED",
+      "duration_ms": 23702,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex f64bbd07..ae8698df 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -680,5 +680,5 @@ func getPort(service *corev1.Service, backend netv1.IngressBackend) (string, cor\n \tfor _, p := range service.Spec.Ports {\n \t\t// A port with number 0 or an empty name is not allowed, this case is there for the default backend service.\n-\t\tif (backend.Service.Port.Number == 0 && backend.Service.Port.Name == \"\") ||\n+\t\tif backend.Service.Port.Number == 0 ||\n \t\t\t(backend.Service.Port.Number == p.Port || (backend.Service.Port.Name == p.Name && len(p.Name) > 0)) {\n \t\t\treturn p.Name, p, true\n",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "Named backend ports have Number == 0. The patch treats every named port as unspecified and selects the first service port, even when a different port name was requested. This changes backend routing and the X-Service-Port header.",
+        "trigger": "A Service exposes http on port 80 followed by https on port 443. The Ingress backend specifies Port.Name = \"https\" and Port.Number = 0.",
+        "missing_test": "Call getPort with this Service and backend. Assert that match is true, the returned name is \"https\", and portSpec.Port is 443. The patch returns \"http\" and 80."
+      }
+    },
+    {
+      "id": 3,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 958,
+      "original": "\tcustomHTTPErrors := ptr.Deref(config.CustomHTTPErrors, p.CustomHTTPErrors)",
+      "mutated": "\tcustomHTTPErrors := slices.Concat(p.CustomHTTPErrors, ptr.Deref(config.CustomHTTPErrors, nil))",
+      "category": "configuration_precedence",
+      "severity": "high",
+      "title": "Ingress error status overrides incorrectly inherit provider defaults",
+      "explanation": "Combining both status lists makes provider-level error interception mandatory even when an Ingress explicitly supplies its own list. Responses excluded by the Ingress configuration can consequently be replaced with custom error pages, including application-specific error bodies.",
+      "line": 958,
+      "end_line": 958,
+      "outcome": "SURVIVED",
+      "duration_ms": 15959,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex f64bbd07..9d3a16c6 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -956,5 +956,5 @@ func (p *Provider) applyMiddlewares(namespace, ingressName, routerKey, rulePath,\n \n func (p *Provider) applyCustomHTTPErrors(namespace, ingressName, routerName string, targetedService *netv1.IngressBackend, config ingressConfig, rt *dynamic.Router, conf *dynamic.Configuration) error {\n-\tcustomHTTPErrors := ptr.Deref(config.CustomHTTPErrors, p.CustomHTTPErrors)\n+\tcustomHTTPErrors := slices.Concat(p.CustomHTTPErrors, ptr.Deref(config.CustomHTTPErrors, nil))\n \tif len(customHTTPErrors) == 0 {\n \t\treturn nil\n",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "The original uses the Ingress-specific CustomHTTPErrors whenever its pointer is non-nil. The patch concatenates provider defaults with the Ingress override, causing additional status codes to trigger custom error pages.",
+        "trigger": "Set p.CustomHTTPErrors to []string{\"500\"} and config.CustomHTTPErrors to ptr.To([]string{\"404\"}) with a valid targeted Service and port. Have the upstream return HTTP 500.",
+        "missing_test": "Call applyCustomHTTPErrors and assert that the generated Errors.Status equals []string{\"404\"}. Verify that an upstream 500 response passes through unchanged without invoking the error backend. The patch produces []string{\"500\", \"404\"} and intercepts the 500."
+      }
+    },
+    {
+      "id": 2,
+      "file": "pkg/provider/kubernetes/ingress-nginx/kubernetes.go",
+      "line_hint": 734,
+      "original": "\tportName, _, match = getPort(serviceDefaultBackend, netv1.IngressBackend{Service: &netv1.IngressServiceBackend{Name: defaultBackend}})",
+      "mutated": "\t_, _, match = getPort(serviceDefaultBackend, netv1.IngressBackend{Service: &netv1.IngressServiceBackend{Name: defaultBackend}})",
+      "category": "state_transition",
+      "severity": "high",
+      "title": "Fallback endpoint discovery retains the primary service port name",
+      "explanation": "The fallback service passes port validation, but endpoint discovery continues using the primary service's port name. When the services use different port names, healthy fallback endpoints are skipped and requests can receive a 503 during a primary service outage.",
+      "line": 734,
+      "end_line": 734,
+      "outcome": "KILLED",
+      "duration_ms": 21161,
+      "diff": "diff --git a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\nindex f64bbd07..6c2b9a5a 100644\n--- a/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n+++ b/pkg/provider/kubernetes/ingress-nginx/kubernetes.go\n@@ -732,5 +732,5 @@ func (p *Provider) getBackendAddresses(namespace string, backend netv1.IngressBa\n \t}\n \n-\tportName, _, match = getPort(serviceDefaultBackend, netv1.IngressBackend{Service: &netv1.IngressServiceBackend{Name: defaultBackend}})\n+\t_, _, match = getPort(serviceDefaultBackend, netv1.IngressBackend{Service: &netv1.IngressServiceBackend{Name: defaultBackend}})\n \tif !match {\n \t\treturn nil, errors.New(\"service port not found\")\n",
+      "detail": "exit status 1\nok  \tgithub.com/traefik/traefik/v3/pkg/config/dynamic\t2.542s\nok  \tgithub.com/traefik/traefik/v3/pkg/middlewares/customerrors\t1.543s\n--- FAIL: TestLoadIngresses (0.00s)\n    --- FAIL: TestLoadIngresses/Default_backend_annotation (0.21s)\n        kubernetes_test.go:3434: \n            \tError Trace:\t/var/folders/8c/vhz0llrx0bb69c1j16jqms6w0000gn/T/siever-3925686622/tree/pkg/provider/kubernetes/ingress-nginx/kubernetes_test.go:3434\n            \tError:      \tNot equal: \n            \t            \texpected: &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x6f6df0912030), TCP:(*dynamic.TCPConfiguration)(0x6f6df0bf1e90), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x6f6df09120c0)}\n            \t            \tactual  : &dynamic.Configuration{HTTP:(*dynamic.HTTPConfiguration)(0x6f6df09b8030), TCP:(*dynamic.TCPConfiguration)(0x6f6df09b89c0), UDP:(*dynamic.UDPConfiguration)(nil), TLS:(*dynamic.TLSConfiguration)(0x6f6df09b9380)}\n            \t            \t\n            \t            \tDiff:\n            \t            \t--- Expected\n            \t            \t+++ Actual\n            \t            \t@@ -28,3 +28,3 @@\n            \t            \t       (dynamic.Server) {\n            \t            \t-       URL: (string) (len=21) \"http://10.10.0.7:8000\",\n            \t            \t+       URL: (string) (len=19) \"http://10.10.0.7:80\",\n            \t            \t        Weight: (*int)(<nil>),\n            \t            \t@@ -36,3 +36,3 @@\n            \t            \t       (dynamic.Server) {\n            \t            \t-       URL: (string) (len=21) \"http://10.10.0.8:8000\",\n            \t            \t+       URL: (string) (len=19) \"http://10.10.0.8:80\",\n            \t            \t        Weight: (*int)(<nil>),\n            \tTest:       \tTestLoadIngresses/Default_backend_annotation\nFAIL\nFAIL\tgithub.com/traefik/traefik/v3/pkg/provider/kubernetes/ingress-nginx\t2.743s\nFAIL"
+    },
+    {
+      "id": 4,
+      "file": "pkg/middlewares/customerrors/custom_errors.go",
+      "line_hint": 154,
+      "original": "\t\tpageReq.Header.Set(\"X-Format\", req.Header.Get(\"Accept\"))",
+      "mutated": "\t\tpageReq.Header.Set(\"X-Format\", req.Header.Get(\"Content-Type\"))",
+      "category": "content_negotiation",
+      "severity": "medium",
+      "title": "Error page format follows the request body type instead of client preferences",
+      "explanation": "The error backend receives the request payload's media type instead of the client's accepted response formats. Requests without a Content-Type header lose their format preference, and clients requesting JSON errors can receive an incompatible error page.",
+      "line": 154,
+      "end_line": 154,
+      "outcome": "UNCOVERED",
+      "duration_ms": 1298,
+      "diff": "diff --git a/pkg/middlewares/customerrors/custom_errors.go b/pkg/middlewares/customerrors/custom_errors.go\nindex f0550edb..43f05b95 100644\n--- a/pkg/middlewares/customerrors/custom_errors.go\n+++ b/pkg/middlewares/customerrors/custom_errors.go\n@@ -152,5 +152,5 @@ func (c *customErrors) ServeHTTP(rw http.ResponseWriter, req *http.Request) {\n \t\tutils.CopyHeaders(pageReq.Header, c.forwardNginxHeaders)\n \t\tpageReq.Header.Set(\"X-Code\", strconv.Itoa(code))\n-\t\tpageReq.Header.Set(\"X-Format\", req.Header.Get(\"Accept\"))\n+\t\tpageReq.Header.Set(\"X-Format\", req.Header.Get(\"Content-Type\"))\n \t\tpageReq.Header.Set(\"X-Original-Uri\", req.URL.RequestURI())\n \t\tif requestID := req.Header.Get(\"X-Request-ID\"); requestID != \"\" {\n",
+      "detail": "no overlapping Go coverage block ran during baseline"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "mode": "direct",
+  "pr_id": "E04",
+  "repo": "XTLS/Xray-core",
+  "number": 6557,
+  "group": "bug_replay",
+  "base": "d7fa2076c3e5401173bf9b58f7b07f9aa5174443",
+  "head": "987290ba480d3bb4cf57454decee3b338b1c8deb",
+  "prod_files": [
+    "common/net/find_process_darwin.go",
+    "common/net/find_process_others.go"
+  ],
+  "test_cmd": "go test ./common/net",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "high",
+  "k": 4,
+  "prove_runs": 3,
+  "proposed_count": 4,
+  "survived_existing": 3,
+  "proven_count": 3,
+  "discovery_ms": 72585,
+  "prove_ms": 220662,
+  "total_ms": 300872,
+  "discovery_usage": {
+    "input_tokens": 30667,
+    "output_tokens": 2633
+  },
+  "prove_usage": {
+    "input_tokens": 78501,
+    "output_tokens": 2466
+  },
+  "results": [
+    {
+      "id": 1,
+      "file": "common/net/find_process_darwin.go",
+      "line": 106,
+      "title": "多个进程具有相同最佳匹配等级时必须拒绝归属",
+      "severity": "high",
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..0d9e6e0a 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -104,5 +104,5 @@ func FindProcess(network, srcIP string, srcPort uint16, destIP string, destPort\n \t\t\tbreak\n \t\t}\n-\t\tif matchLevel \u003e bestLevel {\n+\t\tif matchLevel \u003e= bestLevel {\n \t\t\tbestPID = pid\n \t\t\tbestLevel = matchLevel\n",
+      "status": "PROVEN",
+      "review": {
+        "id": 1,
+        "equivalent": false,
+        "reason": "变异会让后遍历到的同等级进程覆盖先前候选，并清除歧义标记，导致连接被错误归属。所提供的测试片段仅验证单个进程的成功匹配。",
+        "trigger": "两个不同 PID 持有同一个 TCP 监听套接字，查询包含非零目标端口，两个进程均获得 darwinSocketLocalMatch，且不存在精确匹配。",
+        "missing_test": "通过 exec.Cmd.ExtraFiles 将 TCP 监听套接字传给子进程，保持父子进程同时持有该套接字。使用监听地址和一个不同的目标端点调用 FindProcess，断言返回歧义错误、PID 为 0 且名称和路径均为空。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/common/net/find_process_ambiguous_darwin_test.go b/common/net/find_process_ambiguous_darwin_test.go\nnew file mode 100644\nindex 00000000..dfabff14\n--- /dev/null\n+++ b/common/net/find_process_ambiguous_darwin_test.go\n@@ -0,0 +1,45 @@\n+package net\n+\n+import (\n+\tstdnet \"net\"\n+\t\"os\"\n+\t\"os/exec\"\n+\t\"strings\"\n+\t\"testing\"\n+\n+\t\"golang.org/x/sys/unix\"\n+)\n+\n+func TestFindProcessDarwinSharedListener(t *testing.T) {\n+\tif os.Getenv(\"XRAY_TEST_SHARED_LISTENER\") != \"1\" {\n+\t\tlistener, err := stdnet.ListenTCP(\"tcp4\", \u0026stdnet.TCPAddr{IP: stdnet.ParseIP(\"127.0.0.1\")})\n+\t\tif err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t\tdefer listener.Close()\n+\t\tfile, err := listener.File()\n+\t\tif err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t\tdefer file.Close()\n+\n+\t\tcmd := exec.Command(os.Args[0], \"-test.run=^\"+t.Name()+\"$\")\n+\t\tcmd.Env = append(os.Environ(), \"XRAY_TEST_SHARED_LISTENER=1\")\n+\t\tcmd.Stdin = file\n+\t\tif output, err := cmd.CombinedOutput(); err != nil {\n+\t\t\tt.Fatalf(\"child test failed: %v\\n%s\", err, output)\n+\t\t}\n+\t\treturn\n+\t}\n+\n+\t// Both processes hold the listener while the parent waits for this lookup.\n+\taddr, err := unix.Getsockname(0)\n+\tif err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tport := addr.(*unix.SockaddrInet4).Port\n+\tpid, name, path, err := FindProcess(\"tcp\", \"127.0.0.1\", uint16(port), \"203.0.113.10\", 443)\n+\tif err == nil || !strings.Contains(err.Error(), \"ambiguous process match\") || pid != 0 || name != \"\" || path != \"\" {\n+\t\tt.Fatalf(\"expected ambiguous match with empty process details, got pid=%d name=%q path=%q err=%v\", pid, name, path, err)\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 2,
+      "file": "common/net/find_process_darwin.go",
+      "line": 226,
+      "title": "远端地址和端口必须同时匹配才能认定为精确匹配",
+      "severity": "high",
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..54c34903 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -224,5 +224,5 @@ func darwinSocketInfoMatchLevel(info []byte, network string, srcAddr netip.Addr,\n \t}\n \n-\tremoteMatches := darwinPortMatches(foreignPort, dstPort) \u0026\u0026 darwinAddrMatches(foreignAddrRaw, dstAddr)\n+\tremoteMatches := darwinPortMatches(foreignPort, dstPort) || darwinAddrMatches(foreignAddrRaw, dstAddr)\n \tif network == \"udp\" \u0026\u0026 darwinEndpointIsZero(foreignAddrRaw, foreignPort) \u0026\u0026 localAddrMatches {\n \t\treturn darwinSocketExactMatch\n",
+      "status": "KILLED_BY_EXISTING",
+      "status_detail": "killed by existing tests: --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks (0.00s)\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/local_match_with_different_remote (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 4, want 3\n    --- FAIL: TestDarwinSocketInfoMatchLevelFallbacks/port_only_with_destination (0.00s)\n        find_process_darwin_test.go:261: unexpected match level: got 2, want 1\nFAIL\nFAIL\tgithub.com/xtls/xray-core/common/net\t0.550s\nFAIL",
+      "review": {
+        "id": 2,
+        "equivalent": false,
+        "reason": "变异会将仅远端 IP 或端口相同的连接提升为精确匹配，提前结束进程搜索。现有 TCP 集成测试只检查最终 PID，即使匹配等级错误，单一候选仍可能返回正确 PID。",
+        "trigger": "本地地址和端口完全匹配，实际远端为 192.0.2.10:443，查询远端为 192.0.2.10:8443 或 192.0.2.11:443。",
+        "missing_test": "构造有效的 IPv4 TCP socket 信息，使用表驱动测试调用 darwinSocketInfoMatchLevel。分别覆盖仅远端地址相同、仅远端端口相同和两者均相同，断言前两种返回 darwinSocketLocalMatch，最后一种返回 darwinSocketExactMatch。"
+      }
+    },
+    {
+      "id": 3,
+      "file": "common/net/find_process_darwin.go",
+      "line": 257,
+      "title": "IPv6 地址匹配必须比较完整的 128 位地址",
+      "severity": "high",
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..0a2ac04e 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -255,5 +255,5 @@ func darwinAddrMatches(raw []byte, addr netip.Addr) bool {\n \t}\n \tip := addr.As16()\n-\treturn bytes.Equal(raw, ip[:])\n+\treturn bytes.Equal(raw[:8], ip[:8])\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 3,
+        "equivalent": false,
+        "reason": "变异会将同一 /64 前缀下的不同 IPv6 地址视为相同地址，可能错误识别套接字所属进程。所展示的进程查找集成测试均使用 IPv4 回环地址，普通地址转换测试也未调用该匹配逻辑。",
+        "trigger": "IPv6 套接字绑定 2001:db8:1:2::1，查询源地址为 2001:db8:1:2::2，源端口相同且未提供目标端点。",
+        "missing_test": "构造具有 AF_INET6、IPv6 vflag 和有效 TCP 元数据的 socket 信息，设置非通配本地 IPv6 地址。调用 darwinSocketInfoMatchLevel，断言相同 /64 前缀但主机部分不同的地址返回 darwinSocketNoMatch，完整地址相同时返回 darwinSocketExactMatch。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/common/net/find_process_darwin_test.go b/common/net/find_process_darwin_test.go\nindex 7eb8eb34..82cf7713 100644\n--- a/common/net/find_process_darwin_test.go\n+++ b/common/net/find_process_darwin_test.go\n@@ -292,2 +292,13 @@ func copyDarwinIPv4(dst []byte, addr netip.Addr) {\n \tcopy(dst[12:16], ip[:])\n }\n+\n+func TestDarwinAddrMatchesIPv6(t *testing.T) {\n+\tlocal := netip.MustParseAddr(\"2001:db8:1:2::1\")\n+\tother := netip.MustParseAddr(\"2001:db8:1:2::2\")\n+\tif !darwinAddrMatches(local.AsSlice(), local) {\n+\t\tt.Fatal(\"identical IPv6 addresses should match\")\n+\t}\n+\tif darwinAddrMatches(local.AsSlice(), other) {\n+\t\tt.Fatal(\"distinct IPv6 addresses sharing a /64 prefix should not match\")\n+\t}\n+}\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    },
+    {
+      "id": 4,
+      "file": "common/net/find_process_darwin.go",
+      "line": 130,
+      "title": "进程名称必须返回可执行文件的基本名称",
+      "severity": "medium",
+      "diff": "diff --git a/common/net/find_process_darwin.go b/common/net/find_process_darwin.go\nindex dc0593c2..bf76a155 100644\n--- a/common/net/find_process_darwin.go\n+++ b/common/net/find_process_darwin.go\n@@ -128,5 +128,5 @@ func FindProcess(network, srcIP string, srcPort uint16, destIP string, destPort\n \n \tabsPath = filepath.ToSlash(absPath)\n-\treturn int(bestPID), filepath.Base(absPath), absPath, nil\n+\treturn int(bestPID), absPath, absPath, nil\n }\n \n",
+      "status": "PROVEN",
+      "review": {
+        "id": 4,
+        "equivalent": false,
+        "reason": "变异会将完整路径同时作为进程名称和绝对路径返回，导致按进程名称进行的匹配失效。现有 assertCurrentProcess 仅检查名称非空，并通过 os.SameFile 验证路径，因此无法发现该回归。",
+        "trigger": "成功查找到可执行文件位于非根目录的进程，例如路径为 /tmp/example.test 时，名称错误地返回 /tmp/example.test。",
+        "missing_test": "扩展 assertCurrentProcess，在现有 PID 和路径校验之外断言 name == filepath.Base(path)，并确保已有 TCP 和 UDP 成功查找用例均执行该断言。"
+      },
+      "proof": {
+        "status": "PROVEN",
+        "diff": "diff --git a/common/net/find_process_darwin_test.go b/common/net/find_process_darwin_test.go\nindex 7eb8eb34..d9d52ff6 100644\n--- a/common/net/find_process_darwin_test.go\n+++ b/common/net/find_process_darwin_test.go\n@@ -100,4 +100,11 @@ func assertCurrentProcess(t *testing.T, pid int, name string, path string) {\n \t\tt.Fatalf(\"expected process path and name, got name=%q path=%q\", name, path)\n \t}\n+\tstart := len(path)\n+\tfor start \u003e 0 \u0026\u0026 path[start-1] != '/' {\n+\t\tstart--\n+\t}\n+\tif want := path[start:]; name != want {\n+\t\tt.Fatalf(\"expected process name %q, got %q\", want, name)\n+\t}\n \tif sameFile(executable, path) {\n \t\treturn\n",
+        "detail": "test passed 3/3 on HEAD and failed 3/3 on mutant",
+        "green_runs": 3,
+        "red_runs": 3
+      }
+    }
+  ]
+}
