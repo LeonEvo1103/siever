@@ -23,6 +23,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
   # Uncomment below only if you enable the optional GitHub Issue step:
   # issues: write
 
@@ -35,28 +36,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      GH_TOKEN: ${{ github.token }}
       AUDIT_DAYS: ${{ inputs.days || '7' }}
       AUDIT_LANG: ${{ inputs.lang || 'en' }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      SIEVER_CI_MODEL: ${{ vars.SIEVER_CI_MODEL }}
+      # Pin siever to an exact reviewed 40-char commit SHA (never track mutable main)
+      SIEVER_REF: '68d4805af1ec768205a1acb0e1a2798e9a12f897'
     steps:
       - uses: actions/checkout@v6
         with:
           # Fetch recent history so ci_report.py can identify high-churn & fix: hotspots
           fetch-depth: 40
+          persist-credentials: false
 
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
-      - name: Fetch siever-ci scripts
+      - name: Fetch pinned siever-ci scripts
         run: |
-          git clone --depth 1 https://github.com/LeonEvo1103/siever.git "$RUNNER_TEMP/siever"
+          mkdir -p "$RUNNER_TEMP/siever"
+          git -C "$RUNNER_TEMP/siever" init
+          git -C "$RUNNER_TEMP/siever" remote add origin https://github.com/LeonEvo1103/siever.git
+          git -C "$RUNNER_TEMP/siever" fetch --depth 1 origin "$SIEVER_REF"
+          git -C "$RUNNER_TEMP/siever" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/siever" rev-parse HEAD)" = "$SIEVER_REF"
 
       - name: Collect objective CI & test-smell snapshot (Tier 1)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 "$RUNNER_TEMP/siever/skills/siever-ci/scripts/ci_snapshot.py" \
             --repo-dir . \
@@ -64,8 +70,18 @@ jobs:
             --out "$RUNNER_TEMP/ci_snapshot.json"
 
       - name: Generate periodic AI audit digest via API (Tier 2, optional)
-        if: env.OPENAI_API_KEY != '' || env.ANTHROPIC_API_KEY != ''
+        # API keys are scoped strictly to this single step (never exposed to job-level env)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SIEVER_CI_MODEL: ${{ vars.SIEVER_CI_MODEL }}
         run: |
+          if [ -z "${OPENAI_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "No OPENAI_API_KEY or ANTHROPIC_API_KEY configured; skipping Tier 2 AI digest."
+            exit 0
+          fi
           # Add `--include-test-snippets` to opt in to sending up to 5 bounded (+-25 line)
           # prioritized test-smell snippets for deeper fake-green triage (single read-only call).
           python3 "$RUNNER_TEMP/siever/skills/siever-ci/scripts/ci_report.py" \
@@ -91,8 +107,11 @@ jobs:
 
       # Optional: open a GitHub Issue with the digest (requires `issues: write` above)
       # - name: Open audit issue
-      #   if: env.OPENAI_API_KEY != '' || env.ANTHROPIC_API_KEY != ''
+      #   env:
+      #     GH_TOKEN: ${{ github.token }}
       #   run: |
-      #     gh issue create \
-      #       --title "Periodic CI Audit (${AUDIT_DAYS}d) — $(date -u +%Y-%m-%d)" \
-      #       --body-file "$RUNNER_TEMP/ci_audit_report.md"
+      #     if [ -s "$RUNNER_TEMP/ci_audit_report.md" ]; then
+      #       gh issue create \
+      #         --title "Periodic CI Audit (${AUDIT_DAYS}d) — $(date -u +%Y-%m-%d)" \
+      #         --body-file "$RUNNER_TEMP/ci_audit_report.md"
+      #     fi
