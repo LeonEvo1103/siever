@@ -593,6 +593,7 @@ def build_prompt(
     git_hotspots: dict | None = None,
     recent_prs: dict | None = None,
     repo_sync: dict | None = None,
+    max_items: int = 5,
 ) -> tuple[str, str]:
     if len(snapshot_text) > MAX_SNAPSHOT_BYTES:
         # Caller passed pre-serialized oversized text; re-compact structurally instead of slicing JSON
@@ -632,7 +633,9 @@ def build_prompt(
         + labels_rule
         + "\nIn headless API mode you have NOT reverted fixes, executed tests, or injected faults: "
         "NEVER rank unverified `fix:` commits as 'recommend adding tests' or assign priority—label any unexecuted check strictly as `待查` / `UNVERIFIED`.\n"
-        "KEEP THE REPORT SHORT AND ACTIONABLE: include AT MOST 5 actionable items total that a maintainer would actually act on.\n"
+        "KEEP THE REPORT SHORT AND ACTIONABLE: include AT MOST "
+        f"{max_items} actionable items total that a maintainer would actually act on "
+        "(collapse repetitive same-class low-severity findings such as unpinned action tags into a single grouped item).\n"
         f"Write the final report in {'concise Chinese' if lang == 'zh' else 'concise English'} Markdown."
     )
     user_parts = [
@@ -655,14 +658,14 @@ def build_prompt(
     if git_hotspots and git_hotspots.get("available"):
         user_parts.append("## Recent Git Churn & `fix:` Commits\n```json\n" + json.dumps(git_hotspots, indent=2, ensure_ascii=False) + "\n```")
     user_parts.append(
-        "## Task\nProduce a concise, maintainer-actionable periodic CI audit digest (HARD CAP: **at most 5 actionable items total** across the whole report—drop low-value filler):\n"
+        f"## Task\nProduce a concise, maintainer-actionable periodic CI audit digest (HARD CAP: **at most {max_items} actionable items total** across the whole report—drop low-value filler and collapse repetitive same-class low-severity findings into 1 grouped item):\n"
         "0. If `repo_sync.is_stale` is true, start line 1 with `⚠️ 本地代码落后远端 ...` (or English equivalent) and make zero 'not implemented / conflicting' claims against merged PRs.\n"
         "1. **CI Snapshot & Attribution (Brief)**: sampling status, `sampled_total_job_sec`, exact pre-computed `sampled_job_sec_by_workflow` (do NOT mis-sum in your head), reconciliation gaps, and `other/mixed` share.\n"
         "2. **What CI Guards vs. Blind Spots**:\n"
         "   - Explicitly list candidate test files/directories in `test_inventory.unreferenced_by_ci_groups` (describe strictly as '静态未发现 CI 引用' / 'no static CI reference found', NOT absolute 'NO CI job runs') with exact paths & counts.\n"
         "   - Cite evidence (`PR #N`, `file:line`, job name) and one of the 3 labels (`有测试证据` / `没找到测试` / `需要人确认` for zh; `TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION` for en) for key open/merged PRs and env-gated suites.\n"
-        "3. **Actionable Findings (MAX 5 ITEMS TOTAL — ONLY items worth acting on)**:\n"
-        "   - Combine workflow fixes (PR 1, incl. zizmor/actionlint) and concrete CI-executed test issues (e.g. hardcoded sleeps, unguarded skips) into ONE prioritized list of **at most 5 items**.\n"
+        f"3. **Actionable Findings (MAX {max_items} ITEMS TOTAL — ONLY items worth acting on)**:\n"
+        f"   - Combine workflow fixes (PR 1, incl. zizmor/actionlint) and concrete CI-executed test issues (e.g. hardcoded sleeps, unguarded skips) into ONE prioritized list of **at most {max_items} items**.\n"
         "   - Do NOT recommend already-implemented changes. Do NOT assign priority or '建议补测试' to unverified `fix:` commits (if noted at all, place in a separate 1–2 line `待查 / UNVERIFIED` note stating fix-revert was not run)."
     )
     return system, "\n\n".join(user_parts)
@@ -826,6 +829,7 @@ def main() -> int:
     ap.add_argument("--provider", default="auto", choices=("auto", "openai", "anthropic"), help="API provider")
     ap.add_argument("--model", default="", help="Model override (or set SIEVER_CI_MODEL)")
     ap.add_argument("--lang", default="en", choices=("en", "zh"), help="Output report language")
+    ap.add_argument("--max-items", type=int, default=5, help="Max actionable findings in the digest (default 5 for weekly triage; e.g. 12-15 for initial deep repo sweeps)")
     ap.add_argument("--timeout", type=int, default=120, help="HTTP timeout in seconds")
     ap.add_argument("--out", default="", help="Optional output markdown file path")
     ap.add_argument("--dry-run", action="store_true", help="Validate inputs and print prompt stats without calling an API")
@@ -842,7 +846,8 @@ def main() -> int:
     git_hotspots = load_recent_git_hotspots(repo_path) if repo_path else None
     recent_prs = load_recent_prs(repo_path, repo_slug=repo_slug, offline=args.offline)
     repo_sync = check_repo_sync(repo_path, repo_slug=repo_slug, offline=args.offline)
-    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots, recent_prs, repo_sync)
+    max_items = max(1, min(30, int(args.max_items)))
+    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots, recent_prs, repo_sync, max_items=max_items)
 
     if args.dry_run:
         print(json.dumps({

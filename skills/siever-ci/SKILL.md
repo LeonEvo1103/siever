@@ -76,14 +76,14 @@ Verify every workflow smell in source before recommending changes (reject false 
 
 ## Stage 5: Audit Deliverable
 
-Output one concise periodic digest (**HARD CAP: at most 5 actionable items total**—only keep items a maintainer would actually act on):
+Output one concise periodic digest (default cap: **5 actionable items** for routine periodic runs, configurable via `--max-items`, e.g. **10–15 items** for an initial full-repo governance sweep; always collapse repetitive same-class low-severity findings such as unpinned action tags into 1 grouped item):
 0. **Freshness check (mandatory):** before auditing, compare local `HEAD` against the remote default branch. Switch to the latest default branch if behind; otherwise state `代码落后 N 个提交` / `checkout is N commits behind` on line 1 and make zero "not implemented / conflicting" claims against merged PRs.
 1. **Sampled CI time and coverage** — include sampling status, truncation, reconciliation gaps, exact pre-computed per-workflow job seconds (`sampled_job_sec_by_workflow`), attributed subtotals, `other/mixed` share, and sub-tag dictionary updates.
 2. **CI Protection & Contract Map (What's Pinned, What's Unreferenced, What's Pending):**
    - **Strict evidence rule:** every item MUST cite concrete evidence (`PR #N`, `file:line`, workflow/job name, or commit SHA) and be tagged with exactly one of 3 labels: **`TEST_EVIDENCE` (`有测试证据`)**, **`NO_TEST_FOUND` (`没找到测试`)**, or **`NEEDS_HUMAN_CONFIRMATION` (`需要人确认`)**. Omit anything without evidence. Never equate "touched a test file" (`touches_test: true`) with "behavior is proven locked". If PR metadata could not be fetched, report `"PR data unavailable"` (`未获取`) explicitly—never guess PRs.
    - **What CI runs vs. unreferenced candidate test files:** explicitly list candidate test files/directories with **no static CI workflow/script reference found** (`test_inventory.unreferenced_by_ci_groups`, stating it as a static heuristic rather than absolute runtime proof) alongside active workflow jobs/commands and env-gated suites. Never claim an unreferenced test file flakes under CI load.
    - **Open & recently merged PR behaviors:** open and merged PRs (merged sorted by `updatedAt`/`mergedAt` desc) whose edge cases need human contract sign-off *before* adding a regression lock.
-3. **Actionable Findings (Max 5 items total):** verified workflow bugs/redundancies (PR 1), real CI-executed fake-green/sleep candidates, or revert-verified test gaps (PR 2). Drop anything already fixed or unverified (unexecuted `fix:` checks go only in a brief unranked `待查 / UNVERIFIED` note).
+3. **Actionable Findings (up to `--max-items`, default 5 for routine triage / 10–15 for initial deep sweeps):** verified workflow bugs/redundancies (PR 1), real CI-executed fake-green/sleep candidates, or revert-verified test gaps (PR 2). Drop anything already fixed or unverified (unexecuted `fix:` checks go only in a brief unranked `待查 / UNVERIFIED` note).
 
 ## Recommended Operating Model (Two-Tier Pairing)
 

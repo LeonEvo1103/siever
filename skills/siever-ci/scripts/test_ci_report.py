@@ -74,10 +74,13 @@ class TestCIReport(unittest.TestCase):
             (wf_dir / "ci.yml").write_text("name: CI\non: [push]\n")
             snips = rep.load_workflow_snippets(Path(td))
             self.assertIn(".github/workflows/ci.yml", snips)
-            sys_p, usr_p = rep.build_prompt("# Skill", '{"ok":true}', snips, "zh")
+            sys_p, usr_p = rep.build_prompt("# Skill", '{"ok":true}', snips, "zh", max_items=12)
             self.assertIn("Chinese", sys_p)
             self.assertIn("UNVERIFIED", sys_p)
             self.assertIn("有测试证据", sys_p)
+            self.assertIn("AT MOST 12 actionable items", sys_p)
+            self.assertIn("MAX 12 ITEMS TOTAL", usr_p)
+            self.assertIn("at most 12 items", usr_p)
             self.assertIn(".github/workflows/ci.yml", usr_p)
 
     def test_test_snippets_prioritize_swallows_dedupe_and_block_traversal(self) -> None:
