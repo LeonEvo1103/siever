@@ -52,3 +52,34 @@ jobs:
             org.opencontainers.image.description=Siever thin stdio MCP server (siever_ci_snapshot, siever_prove_gap, siever_audit_diff)
             org.opencontainers.image.licenses=MIT
             io.modelcontextprotocol.server.name=io.github.LeonEvo1103/siever
+
+  publish-mcp-registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          curl --fail --location --silent --show-error \
+            -o "$RUNNER_TEMP/${archive}" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${archive}"
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/mcp-publisher" --version
+
+      - name: Validate and publish to Official MCP Registry via GitHub OIDC
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json
