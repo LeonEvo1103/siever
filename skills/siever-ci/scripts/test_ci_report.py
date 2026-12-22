@@ -120,6 +120,42 @@ class TestCIReport(unittest.TestCase):
         self.assertEqual(len(res["recent_fix_commits"]), 1)
         self.assertEqual(res["recent_fix_commits"][0]["sha"], "abc123")
 
+    def test_sse_streaming_and_compact_snapshot(self) -> None:
+        class _FakeSSE:
+            headers = {"Content-Type": "text/event-stream"}
+
+            def __iter__(self):
+                return iter([
+                    b'data: {"choices":[{"delta":{"reasoning_content":"thinking"}}]}\n',
+                    b'data: {"choices":[{"delta":{"content":"# Audit "}}]}\n',
+                    b'data: {"choices":[{"delta":{"content":"Done"}}]}\n',
+                    b"data: [DONE]\n",
+                ])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        env = {"OPENAI_API_KEY": "sk-test"}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch("urllib.request.urlopen", return_value=_FakeSSE()):
+            out = rep.call_openai("sys", "usr", "step-5", 30)
+        self.assertEqual(out, "# Audit Done")
+
+        compact = json.loads(rep.compact_snapshot_for_prompt({
+            "actions_telemetry": {
+                "job_details": [
+                    {"status": "completed", "job": "ok1"},
+                    {"status": "completed", "job": "ok2"},
+                    {"status": "in_progress", "job": "running"},
+                ]
+            }
+        }))
+        self.assertEqual(compact["actions_telemetry"]["job_details_omitted_reconciled_count"], 2)
+        self.assertEqual(len(compact["actions_telemetry"]["job_details"]), 1)
+        self.assertEqual(compact["actions_telemetry"]["job_details"][0]["status"], "in_progress")
+
 
 if __name__ == "__main__":
     unittest.main()

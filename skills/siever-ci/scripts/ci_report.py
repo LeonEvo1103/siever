@@ -11,6 +11,7 @@ Uses Python stdlib only (`urllib.request`). Never fabricates output on failure.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -25,12 +26,29 @@ DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
 DEFAULT_OPENAI_MODEL = "gpt-5.4-mini"
 DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5"
-MAX_WORKFLOW_BYTES = 40_000
-MAX_SNAPSHOT_BYTES = 120_000
+MAX_WORKFLOW_BYTES = 32_000
+MAX_SNAPSHOT_BYTES = 60_000
 MAX_TEST_SNIPPET_BYTES = 16_000
 MAX_TEST_SNIPPETS = 5
 TEST_SNIPPET_RADIUS = 25
 FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
+
+
+def compact_snapshot_for_prompt(snapshot_obj: dict) -> str:
+    """Keep 100% of aggregates, sampling, reconciliation, smells, and unreconciled rows while trimming bulky reconciled job_details."""
+    compact = json.loads(json.dumps(snapshot_obj))
+    at = compact.get("actions_telemetry")
+    if isinstance(at, dict) and isinstance(at.get("job_details"), list):
+        details = at["job_details"]
+        unreconciled = [d for d in details if isinstance(d, dict) and d.get("status") != "completed"]
+        at["job_details_omitted_reconciled_count"] = len(details) - len(unreconciled)
+        at["job_details"] = unreconciled[:15]
+    text = json.dumps(compact, indent=2, ensure_ascii=False)
+    if len(text) > MAX_SNAPSHOT_BYTES:
+        text = json.dumps(compact, separators=(",", ":"), ensure_ascii=False)
+    if len(text) > MAX_SNAPSHOT_BYTES:
+        text = text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
+    return text
 
 
 def load_workflow_snippets(repo_dir: Path | None) -> dict[str, str]:
@@ -218,6 +236,7 @@ def call_openai(system: str, user: str, model: str, timeout: int) -> str:
     payload = {
         "model": model or os.environ.get("SIEVER_CI_MODEL") or DEFAULT_OPENAI_MODEL,
         "temperature": 0.1,
+        "stream": True,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -230,7 +249,55 @@ def call_openai(system: str, user: str, model: str, timeout: int) -> str:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+        ctype = (getattr(resp, "headers", None) or {}).get("Content-Type", "")
+        if "text/event-stream" in ctype.lower():
+            chunks: list[str] = []
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                body = line[5:].strip()
+                if not body or body == "[DONE]":
+                    continue
+                try:
+                    ev = json.loads(body)
+                except json.JSONDecodeError:
+                    continue
+                for ch in ev.get("choices") or []:
+                    delta = ch.get("delta") or {}
+                    piece = delta.get("content")
+                    if isinstance(piece, str) and piece:
+                        chunks.append(piece)
+            content = "".join(chunks).strip()
+            if not content:
+                raise RuntimeError("OpenAI-compatible SSE stream returned empty content")
+            return content
+
+        raw_body = resp.read().decode("utf-8")
+        # Some gateways stream SSE without setting text/event-stream header
+        if raw_body.lstrip().startswith("data:"):
+            chunks = []
+            for line in raw_body.splitlines():
+                line = line.strip()
+                if not line.startswith("data:"):
+                    continue
+                body = line[5:].strip()
+                if not body or body == "[DONE]":
+                    continue
+                try:
+                    ev = json.loads(body)
+                except json.JSONDecodeError:
+                    continue
+                for ch in ev.get("choices") or []:
+                    piece = (ch.get("delta") or {}).get("content")
+                    if isinstance(piece, str) and piece:
+                        chunks.append(piece)
+            content = "".join(chunks).strip()
+            if not content:
+                raise RuntimeError("OpenAI-compatible stream returned empty content")
+            return content
+
+        data = json.loads(raw_body)
     choices = data.get("choices") or []
     if not choices or not isinstance(choices[0], dict):
         raise RuntimeError(f"Unexpected OpenAI-compatible response shape: {list(data.keys())}")
@@ -287,12 +354,13 @@ def main() -> int:
 
     snapshot_text = Path(args.snapshot).read_text(encoding="utf-8")
     snapshot_obj = json.loads(snapshot_text)  # validate JSON early
+    compact_text = compact_snapshot_for_prompt(snapshot_obj)
     skill_text = Path(args.skill).read_text(encoding="utf-8")
     repo_path = Path(args.repo_dir).resolve() if args.repo_dir else None
     workflows = load_workflow_snippets(repo_path)
     test_snippets = load_test_snippets(repo_path, snapshot_obj) if (args.include_test_snippets and repo_path) else []
     git_hotspots = load_recent_git_hotspots(repo_path) if repo_path else None
-    system, user = build_prompt(skill_text, snapshot_text, workflows, args.lang, test_snippets, git_hotspots)
+    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots)
 
     if args.dry_run:
         print(json.dumps({
@@ -300,6 +368,7 @@ def main() -> int:
             "workflows_included": sorted(workflows.keys()),
             "test_snippets_included": [f"{s['file']}:{s['line']} ({s['kind']})" for s in test_snippets],
             "git_hotspots_available": bool(git_hotspots and git_hotspots.get("available")),
+            "compact_snapshot_chars": len(compact_text),
             "system_chars": len(system),
             "user_chars": len(user),
         }, indent=2))
@@ -311,7 +380,7 @@ def main() -> int:
             report = call_openai(system, user, args.model, args.timeout)
         else:
             report = call_anthropic(system, user, args.model, args.timeout)
-    except (RuntimeError, urllib.error.URLError, json.JSONDecodeError) as exc:
+    except (RuntimeError, urllib.error.URLError, http.client.HTTPException, OSError, json.JSONDecodeError) as exc:
         print(f"ci_report error: {exc}", file=sys.stderr)
         return 1
 
