@@ -4,15 +4,18 @@
 [![CI](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml/badge.svg)](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml)
 [![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Agent Skill: siever-ci](https://img.shields.io/badge/Agent%20Skill-siever--ci-7c5cff)](skills/siever-ci/SKILL.md)
+[![MCP Server](https://img.shields.io/badge/MCP-3%20tools%20stdio-10b981)](mcp/siever_mcp.py)
 
-**Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`), empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
+**Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`), thin stdio MCP server, empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
 
-[Empirical Post-Mortem](POSTMORTEM.md) ·
+[Empirical Study Blog](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html) ·
+[Post-Mortem](POSTMORTEM.md) ·
 [Periodic CI Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
+[Thin MCP Server](mcp/siever_mcp.py) ·
 [Fake-Green Case Study](examples/fake-green-poll-dedup/README.md) ·
 [Experiments Archive](experiments/) ·
-[Machine-Readable Index (`llms.txt`)](llms.txt) ·
-[Companion E2E Framework: SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)
+[llms.txt](llms.txt) ·
+[Companion E2E: SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)
 
 > **Status: Mutation CLI frozen at `v0.2`; active asset is `skills/siever-ci/`.**
 > In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and extracted what actually works in practice: periodic CI waste/redundancy auditing, fake-green test triage, and deterministic 3× Red-Green regression locking for already-trusted code.
@@ -21,8 +24,9 @@
 
 | Component | Status | Purpose |
 | --- | --- | --- |
-| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + 24 unit tests) |
-| [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E (zero spin, all raw JSON archived) |
+| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + `ci_report.py` + 31 unit tests) |
+| [`mcp/siever_mcp.py`](mcp/siever_mcp.py) | **Active** | Zero-dependency thin stdio MCP server exposing `siever_ci_snapshot`, `siever_prove_gap`, and `siever_audit_diff` (`Dockerfile`, `server.json`, `glama.json` included) |
+| [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E ([full illustrated blog post](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html); all raw JSON archived) |
 | [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
 | [`cmd/siever`](cmd/siever/) (`v0.2`) | **Frozen** | Zero-cgo Go stdlib mutation & 3× Red-Green `--prove` CLI for locking regression coverage on already-trusted Go code |
 
@@ -47,6 +51,45 @@ python3 skills/siever-ci/scripts/ci_report.py --snapshot /tmp/ci_snapshot.json -
 ```
 
 `ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.
+
+## Thin MCP Server (3 Tools, Zero Dependencies)
+
+Run `siever` directly as a stdio MCP server in Claude Code, Codex, or Cursor:
+
+```json
+{
+  "mcpServers": {
+    "siever": {
+      "command": "python3",
+      "args": ["/path/to/siever/mcp/siever_mcp.py"]
+    }
+  }
+}
+```
+
+| Tool | Read-Only | What it wraps |
+| --- | --- | --- |
+| `siever_ci_snapshot` | Yes | `skills/siever-ci/scripts/ci_snapshot.py` — objective GitHub Actions job/step timing + static workflow/test smells |
+| `siever_prove_gap` | Yes (disposable worktrees) | `siever challenge --prove --format json` — 3× Red-Green regression gap proofs on trusted files |
+| `siever_audit_diff` | Yes (disposable worktrees) | `siever diff --prove --format json` — diff-scoped 3× Red-Green mutation proofs on `base...head` |
+
+## How `siever` compares to adjacent tools
+
+| Tool | Primary strength | Where `siever` differs |
+| --- | --- | --- |
+| **Gremlins** (`go` syntax mutator) | Exhaustive deterministic Go AST/syntax mutation scanning | `siever` adds a 3× Red-Green `--prove` test-patch gate; in Experiment B they had **0 / 22 overlap** (complementary, not replacements) |
+| **actionlint** | Authoritative static syntax & expression linting for GitHub Actions YAML | `siever-ci` invokes `actionlint` automatically when installed instead of reinventing it, and pairs it with live step-timing attribution + fake-green test triage |
+| **Datadog CI Visibility** | Continuous SaaS dashboards, billing analytics, and flaky-test tracking | `siever-ci` is zero-SaaS, local/Actions-native, and inspects whether passing tests actually protect business invariants (fake-green detection) |
+| **[SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)** | Deterministic E2E verification for AI agents across browser & native desktop (UI + tool ledger + independent side-effect probe) | `siever-ci` audits repository-wide CI & unit/integration trustworthiness and hands off agent/UI side-effect E2E gaps to SurfaceLoom |
+
+## Empirical Benchmark Summary (Experiments B–E)
+
+| Experiment | Scope | Headline Measured Result |
+| --- | --- | --- |
+| **B** | 5 unseen Go repos (`siever` ×3 vs `gremlins + LLM`) | `gremlins + LLM` led `12 vs 8` proven (`9 vs 6` Grade A) on 4 completed repos with `0 / 22` overlap; `siever` finished `doublestar` in 129s where `gremlins` timed out at 600s |
+| **C** | 30 merged Go PRs (15 AI-tagged, 15 human, 8 repos) | Direct PR review → `--prove` produced `47` proven (`29` Grade A) vs `siever` `29` (`17` Grade A) and `gremlins` `13` (`7` Grade A); AI vs human difference lacked power (`n = 15`, `p = 1.0`) |
+| **D** | 57 new tests across 30 PRs (mechanical "water test" audit) | ~`81%` false alarms (`17 / 21`) — confirmed why `siever-ci` never auto-deletes unit tests |
+| **E** | 12 historical Go bug fixes across 7 repos (preregistered 10% stop line) | **1 / 12 (`8.33%`)** strict mechanical hit rate (`40` proven patches total), and the single hit (`E02`) cemented the buggy behavior → triggered STOP on standalone CLI |
 
 ## FAQ & Key Takeaways
 

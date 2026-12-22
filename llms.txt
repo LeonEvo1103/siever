@@ -14,8 +14,10 @@ npx skills add LeonEvo1103/siever
 
 ## Primary Documents
 
-- [README](https://github.com/LeonEvo1103/siever/blob/main/README.md): Overview, quick start for `siever-ci`, FAQ, and frozen Go CLI reference.
-- [Empirical Post-Mortem](https://github.com/LeonEvo1103/siever/blob/main/POSTMORTEM.md): Full analysis of Experiments B, C, D, and E, including why two Experiment C Grade-A tests (`C056`, `C057`) turned out to lock a real production bug (`E02`).
+- [README](https://github.com/LeonEvo1103/siever/blob/main/README.md): Overview, quick start for `siever-ci`, 3-tool MCP server, tool comparisons, FAQ, and frozen Go CLI reference.
+- [Empirical Study Blog Post](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html): Illustrated write-up of Experiments B–E and why we froze the mutation CLI.
+- [Empirical Post-Mortem](https://github.com/LeonEvo1103/siever/blob/main/POSTMORTEM.md): Repository post-mortem of Experiments B, C, D, and E, including why two Experiment C Grade-A tests (`C056`, `C057`) shared the `E02` buggy requirement (`dc6d5453`).
+- [Thin Stdio MCP Server (`mcp/siever_mcp.py`)](https://github.com/LeonEvo1103/siever/blob/main/mcp/siever_mcp.py): Zero-dependency MCP server exposing `siever_ci_snapshot`, `siever_prove_gap`, and `siever_audit_diff` (`server.json`, `glama.json`, `Dockerfile`).
 - [Periodic CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Agent skill specification compatible with Claude Code, Codex, Cursor, and Antigravity.
 - [Snapshot Script (`ci_snapshot.py`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/scripts/ci_snapshot.py): Zero-dependency Python 3 read-only telemetry & static audit collector (`schema_version: siever-ci-snapshot-v3`, 24 unit tests).
 - [Headless API Reporter (`ci_report.py`) & CI Workflow Template](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/examples/siever-ci-audit.yml): Copy-paste scheduled GitHub Actions workflow supporting OpenAI/OpenAI-compatible APIs (`OPENAI_BASE_URL`), Anthropic API, Claude Code Action, or Codex CLI.

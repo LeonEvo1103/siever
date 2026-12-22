@@ -25,3 +25,5 @@ jobs:
       - run: go test -race -count=1 ./...
       - run: python3 -m unittest -v
         working-directory: skills/siever-ci/scripts
+      - run: python3 -m unittest -v
+        working-directory: mcp

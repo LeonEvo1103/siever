@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LeonEvo1103/siever",
+  "title": "Siever",
+  "description": "Thin stdio MCP server for periodic GitHub Actions CI & fake-green test snapshots plus isolated 3x Red-Green Go regression proofs.",
+  "version": "0.2.0",
+  "websiteUrl": "https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html",
+  "repository": {
+    "url": "https://github.com/LeonEvo1103/siever",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/leonevo1103/siever:0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
