@@ -11,10 +11,11 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-E2E_RE = re.compile(r"(e2e|playwright|cypress|surfaceloom|browser|desktop|fixture|integration|smoke)", re.I)
+E2E_RE = re.compile(r"(e2e|playwright|cypress|surfaceloom|browser|desktop|fixture|integration|smoke|kind|recovery|selenium|puppeteer)", re.I)
 SKIP_RE = re.compile(r"\b(t\.Skip|test\.skip|it\.skip|describe\.skip|pytest\.mark\.skip|pytest\.skip|xit\(|xdescribe\()")
 SLEEP_RE = re.compile(r"(waitForTimeout\s*\(|time\.Sleep\s*\(|time\.sleep\s*\(|setTimeout\s*\([^,]+,\s*\d{3,})")
 EMPTY_CATCH_RE = re.compile(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}")
+GO_SWALLOW_RE = re.compile(r"^\s*_\s*=\s*(json\.(?:Unmarshal|NewDecoder)|yaml\.Unmarshal|strconv\.|os\.(?:WriteFile|Mkdir|Remove)|exec\.Command|db\.|tx\.)")
 TEST_FILE_RE = re.compile(r"(_test\.go$|\.(test|spec)\.(ts|tsx|js|jsx|mjs)$|(^|/)test_[^/]+\.py$|_test\.py$)")
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".next", "coverage", "__pycache__", ".venv"}
 
@@ -82,7 +83,7 @@ def audit_workflows(repo_dir: Path) -> tuple[list[dict], dict[str, list[str]]]:
 
 
 def scan_test_smells(repo_dir: Path) -> dict:
-    skips, sleeps, empty_catches = [], [], []
+    skips, sleeps, empty_catches, go_swallows = [], [], [], []
     scanned = 0
     for path in repo_dir.rglob("*"):
         if any(part in SKIP_DIRS for part in path.parts):
@@ -92,6 +93,7 @@ def scan_test_smells(repo_dir: Path) -> dict:
         scanned += 1
         rel = str(path.relative_to(repo_dir))
         is_e2e = bool(E2E_RE.search(rel))
+        is_go_test = rel.endswith("_test.go")
         try:
             text = path.read_text(errors="replace")
         except Exception:
@@ -102,6 +104,8 @@ def scan_test_smells(repo_dir: Path) -> dict:
                 skips.append({"file": rel, "line": idx, "is_e2e": is_e2e, "conditional": is_cond, "text": line.strip()[:120]})
             if SLEEP_RE.search(line):
                 sleeps.append({"file": rel, "line": idx, "is_e2e": is_e2e, "text": line.strip()[:120]})
+            if is_go_test and GO_SWALLOW_RE.search(line):
+                go_swallows.append({"file": rel, "line": idx, "is_e2e": is_e2e, "text": line.strip()[:120]})
         for m in EMPTY_CATCH_RE.finditer(text):
             ln = text.count("\n", 0, m.start()) + 1
             empty_catches.append({"file": rel, "line": ln, "is_e2e": is_e2e})
@@ -110,6 +114,7 @@ def scan_test_smells(repo_dir: Path) -> dict:
         "skipped_count": len(skips), "skipped_samples": skips[:25],
         "hardcoded_sleep_count": len(sleeps), "hardcoded_sleep_samples": sleeps[:25],
         "empty_catch_count": len(empty_catches), "empty_catch_samples": empty_catches[:25],
+        "go_swallowed_err_count": len(go_swallows), "go_swallowed_err_samples": go_swallows[:25],
     }
 
 
