@@ -146,6 +146,10 @@ class TestCIReport(unittest.TestCase):
             self.assertEqual(merge_entry["prod_file_count"], 7)
             self.assertEqual(len(res["recent_fix_commits"]), 1)
             self.assertTrue(res["recent_fix_commits"][0]["touches_test"])
+            # Package paths like packages/test/src/foo.ts are prod files, not test files
+            self.assertFalse(rep.is_test_file("packages/test/src/assertion.ts"))
+            self.assertTrue(rep.is_test_file("packages/test/tests/assertion.test.ts"))
+            self.assertTrue(rep.is_test_file("src/test/java/Foo.java"))
 
     def test_load_recent_prs_open_merged_and_unavailable(self) -> None:
         open_payload = [{

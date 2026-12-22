@@ -38,7 +38,7 @@ MAX_PR_FILES_DISPLAY = 10
 MAX_COMMIT_FILES_DISPLAY = 6
 FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
 TEST_FILE_RE = re.compile(
-    r"(_test\.go$|\.(test|spec)\.[^/]+$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|(^|/)(__tests__|tests?)/)",
+    r"(_test\.go$|\.(test|spec)\.[^/]+$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|(^|/)(__tests__|tests|src/test)/)",
     re.I,
 )
 
