@@ -32,7 +32,19 @@ MAX_STATIC_LINTER_BYTES = 6_000
 MAX_TEST_SNIPPET_BYTES = 16_000
 MAX_TEST_SNIPPETS = 5
 TEST_SNIPPET_RADIUS = 25
+MAX_PR_BYTES = 14_000
+MAX_PR_BODY_CHARS = 500
+MAX_PR_FILES_DISPLAY = 10
+MAX_COMMIT_FILES_DISPLAY = 6
 FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
+TEST_FILE_RE = re.compile(
+    r"(_test\.go$|\.(test|spec)\.[^/]+$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|(^|/)(__tests__|tests?)/)",
+    re.I,
+)
+
+
+def is_test_file(path: str) -> bool:
+    return bool(TEST_FILE_RE.search(path))
 
 
 def _cap_static_linters(compact: dict, budget: int = MAX_STATIC_LINTER_BYTES) -> None:
@@ -151,12 +163,26 @@ def load_test_snippets(
     return out
 
 
+def _summarize_files(files: list[str], display_limit: int) -> dict:
+    """Compute test/prod flags over the FULL file list before truncating display files."""
+    deduped = list(dict.fromkeys(f for f in files if f))
+    test_count = sum(1 for f in deduped if is_test_file(f))
+    return {
+        "touches_test": test_count > 0,
+        "test_file_count": test_count,
+        "prod_file_count": len(deduped) - test_count,
+        "total_files": len(deduped),
+        "files": deduped[:display_limit],
+        "files_truncated": max(0, len(deduped) - display_limit),
+    }
+
+
 def load_recent_git_hotspots(repo_dir: Path | None, limit: int = 40) -> dict:
     if not repo_dir:
         return {"available": False, "note": "repo_dir not provided"}
     try:
         p = subprocess.run(
-            ["git", "log", f"-n{limit}", "--name-only", "--format=COMMIT\t%h\t%s"],
+            ["git", "log", "--first-parent", "-m", f"-n{limit}", "--name-only", "--format=COMMIT\t%h\t%s"],
             cwd=repo_dir, capture_output=True, text=True, timeout=10,
         )
     except Exception as exc:
@@ -164,36 +190,179 @@ def load_recent_git_hotspots(repo_dir: Path | None, limit: int = 40) -> dict:
     if p.returncode != 0 or not p.stdout.strip():
         return {"available": False, "note": (p.stderr.strip() or "git log empty")[:120]}
 
-    commits = []
-    cur = None
+    commits: list[dict] = []
+    by_sha: dict[str, dict] = {}
+    cur: dict | None = None
     for raw_line in p.stdout.splitlines():
         if raw_line.startswith("COMMIT\t"):
-            if cur:
-                commits.append(cur)
             parts = raw_line.split("\t", 2)
-            cur = {"sha": parts[1], "subject": parts[2] if len(parts) > 2 else "", "files": []}
-        elif cur and raw_line.strip():
-            cur["files"].append(raw_line.strip())
-    if cur:
-        commits.append(cur)
+            sha = parts[1]
+            subj = parts[2] if len(parts) > 2 else ""
+            if sha in by_sha:
+                cur = by_sha[sha]
+            else:
+                cur = {"sha": sha, "subject": subj, "files": []}
+                by_sha[sha] = cur
+                commits.append(cur)
+        elif cur is not None and raw_line.strip():
+            f = raw_line.strip()
+            if f not in cur["files"]:
+                cur["files"].append(f)
 
     churn: Counter[str] = Counter()
     recent_fixes = []
-    for c in commits:
+    recent_commits = []
+    for idx, c in enumerate(commits):
         for f in c["files"]:
-            if not re.search(r"(_test\.go$|\.(test|spec)\.|test_[^/]+\.py$)", f):
+            if not is_test_file(f):
                 churn[f] += 1
+        entry = {"sha": c["sha"], "subject": c["subject"][:100], **_summarize_files(c["files"], MAX_COMMIT_FILES_DISPLAY)}
+        if idx < 10:
+            recent_commits.append(entry)
         if FIX_SUBJ_RE.search(c["subject"]) and len(recent_fixes) < 10:
-            recent_fixes.append({"sha": c["sha"], "subject": c["subject"][:100], "files": c["files"][:6]})
+            recent_fixes.append(entry)
 
     return {
         "available": True,
         "commits_inspected": len(commits),
         "shallow_note": "limited git history (<10 commits; fetch-depth may be shallow)" if len(commits) < 10 else "",
         "top_churn_files": [{"file": f, "touches": n} for f, n in churn.most_common(10)],
-        "recent_commits": [{"sha": c["sha"], "subject": c["subject"][:100], "files": c["files"][:6]} for c in commits[:10]],
+        "recent_commits": recent_commits,
         "recent_fix_commits": recent_fixes,
     }
+
+
+def _clean_pr_body(body: str | None, max_chars: int = MAX_PR_BODY_CHARS) -> str:
+    if not body:
+        return ""
+    compact = re.sub(r"\r\n?", "\n", body).strip()
+    compact = re.sub(r"\n{3,}", "\n\n", compact)
+    if len(compact) > max_chars:
+        return compact[:max_chars].rstrip() + " ... [truncated]"
+    return compact
+
+
+def _trim_prs_to_budget(payload: dict, budget: int = MAX_PR_BYTES) -> dict:
+    """Keep open & merged PR metadata under budget by shortening bodies or dropping oldest merged PRs first."""
+    def size_of() -> int:
+        return len(json.dumps(payload, ensure_ascii=False))
+
+    if size_of() <= budget:
+        return payload
+    for key in ("merged_prs", "open_prs"):
+        for pr in payload.get(key) or []:
+            if len(pr.get("body") or "") > 180:
+                pr["body"] = pr["body"][:180].rstrip() + " ... [truncated]"
+                if size_of() <= budget:
+                    return payload
+    for key in ("merged_prs", "open_prs"):
+        items = payload.get(key) or []
+        while items and size_of() > budget:
+            items.pop()
+            payload["truncated_prs_count"] = int(payload.get("truncated_prs_count") or 0) + 1
+    return payload
+
+
+def load_recent_prs(
+    repo_dir: Path | None,
+    repo_slug: str = "",
+    open_limit: int = 10,
+    merged_limit: int = 10,
+    offline: bool = False,
+) -> dict:
+    if offline:
+        return {
+            "available": False,
+            "status": "offline",
+            "note": "PR data not fetched (offline mode); write 'PR 数据未获取' / 'PR data unavailable' and do NOT guess PRs.",
+            "open_prs": [],
+            "merged_prs": [],
+            "errors": [],
+        }
+    if not repo_dir and not repo_slug:
+        return {
+            "available": False,
+            "status": "unavailable",
+            "note": "PR data not fetched (neither repo_dir nor repo_slug provided); do NOT guess PRs.",
+            "open_prs": [],
+            "merged_prs": [],
+            "errors": ["repo_dir and repo_slug missing"],
+        }
+
+    fields = "number,title,state,url,body,files,headRefName,updatedAt"
+    results: dict[str, list[dict]] = {"open": [], "merged": []}
+    ok_map: dict[str, bool] = {"open": False, "merged": False}
+    errors: list[str] = []
+
+    for state, lim in (("open", open_limit), ("merged", merged_limit)):
+        cmd = ["gh", "pr", "list", "--state", state, "--limit", str(lim), "--json", fields]
+        if repo_slug:
+            cmd.extend(["-R", repo_slug])
+        try:
+            p = subprocess.run(cmd, cwd=repo_dir if repo_dir else None, capture_output=True, text=True, timeout=20)
+        except Exception as exc:
+            errors.append(f"{state}: {str(exc)[:140]}")
+            continue
+        if p.returncode != 0:
+            err = (p.stderr or p.stdout or f"exit {p.returncode}").strip().splitlines()[0]
+            errors.append(f"{state}: {err[:140]}")
+            continue
+        try:
+            raw_items = json.loads(p.stdout or "[]")
+        except json.JSONDecodeError as exc:
+            errors.append(f"{state}: invalid json ({exc})")
+            continue
+        if not isinstance(raw_items, list):
+            errors.append(f"{state}: unexpected JSON type")
+            continue
+
+        ok_map[state] = True
+        parsed: list[dict] = []
+        for item in raw_items:
+            if not isinstance(item, dict):
+                continue
+            file_paths = [
+                str(f.get("path"))
+                for f in (item.get("files") or [])
+                if isinstance(f, dict) and f.get("path")
+            ]
+            parsed.append({
+                "number": item.get("number"),
+                "title": str(item.get("title") or "")[:140],
+                "state": str(item.get("state") or state.upper()),
+                "head_ref": str(item.get("headRefName") or ""),
+                "updated_at": str(item.get("updatedAt") or ""),
+                "url": str(item.get("url") or ""),
+                "body": _clean_pr_body(item.get("body")),
+                **_summarize_files(file_paths, MAX_PR_FILES_DISPLAY),
+            })
+        results[state] = parsed
+
+    if ok_map["open"] and ok_map["merged"]:
+        status, available, note = "ok", True, ""
+    elif ok_map["open"] or ok_map["merged"]:
+        missing = "merged" if not ok_map["merged"] else "open"
+        status = "partial"
+        available = True
+        note = f"{missing} PRs unavailable ({'; '.join(errors)}); report unavailable and do NOT guess missing PRs."
+    else:
+        status = "unavailable"
+        available = False
+        note = f"PR data unavailable ({'; '.join(errors)}); explicitly write 'PR 数据未获取' / 'PR data unavailable' and do NOT guess PRs."
+
+    payload = {
+        "available": available,
+        "status": status,
+        "repo": repo_slug or None,
+        "open_count": len(results["open"]) if ok_map["open"] else None,
+        "merged_count": len(results["merged"]) if ok_map["merged"] else None,
+        "open_prs": results["open"],
+        "merged_prs": results["merged"],
+        "truncated_prs_count": 0,
+        "errors": errors,
+        "note": note,
+    }
+    return _trim_prs_to_budget(payload)
 
 
 def build_prompt(
@@ -203,14 +372,28 @@ def build_prompt(
     lang: str,
     test_snippets: list[dict] | None = None,
     git_hotspots: dict | None = None,
+    recent_prs: dict | None = None,
 ) -> tuple[str, str]:
     if len(snapshot_text) > MAX_SNAPSHOT_BYTES:
         snapshot_text = snapshot_text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
+    labels_rule = (
+        "Every entry in the CI Protection & Contract Map MUST cite concrete evidence "
+        "(PR #N, `file:line`, workflow/job name, or commit SHA) and carry EXACTLY ONE of these 3 labels: "
+        "`有测试证据` / `没找到测试` / `需要人确认`. "
+        if lang == "zh"
+        else "Every entry in the CI Protection & Contract Map MUST cite concrete evidence "
+        "(PR #N, `file:line`, workflow/job name, or commit SHA) and carry EXACTLY ONE of these 3 labels: "
+        "`TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION`. "
+    )
     system = (
         "You are a strict, read-only CI & test-trustworthiness auditor following siever-ci.\n"
         "Never fabricate numbers, never claim 100% coverage when sampling is partial/truncated, "
         "never call workflow reruns proven flaky tests, and never recommend auto-deleting unit tests.\n"
-        "In headless API mode you have NOT executed tests or injected faults: label every fake-green "
+        "If PR data is unavailable or partial, explicitly report it ('PR 数据未获取' / 'PR data unavailable') and NEVER guess PRs.\n"
+        "Strict evidence discipline: if you do not have concrete evidence from the supplied JSON/workflows/snippets/PRs, DO NOT write the claim. "
+        "Touching a test file (`touches_test: true`) does NOT prove a behavior is locked—it only shows test files were edited.\n"
+        + labels_rule
+        + "\nIn headless API mode you have NOT executed tests or injected faults: label every fake-green "
         "or hotspot finding strictly as a high-priority candidate requiring human or local coding-agent 3x Red-Green proof.\n"
         f"Write the final report in {'concise Chinese' if lang == 'zh' else 'concise English'} Markdown."
     )
@@ -227,15 +410,17 @@ def build_prompt(
             for s in test_snippets
         ]
         user_parts.append("## Prioritized Test Smell Snippets (Bounded Context)\n" + "\n\n".join(snip_blocks))
+    if recent_prs is not None:
+        user_parts.append("## Recent Pull Requests (Open & Merged)\n```json\n" + json.dumps(recent_prs, indent=2, ensure_ascii=False) + "\n```")
     if git_hotspots and git_hotspots.get("available"):
         user_parts.append("## Recent Git Churn & `fix:` Commits\n```json\n" + json.dumps(git_hotspots, indent=2, ensure_ascii=False) + "\n```")
     user_parts.append(
         "## Task\nProduce a concise periodic CI & test-trustworthiness audit digest covering:\n"
         "1. Sampled CI time, coverage/truncation state, and Step-level bucket attribution (`e2e`, `integration`, `unit`, `build_release`, `static_policy`, `other`, using `other/mixed` whenever inseparable).\n"
-        "2. **CI Protection & Contract Map**:\n"
-        "   - What CI currently pins (concrete active checks vs. skipped/unobserved blind spots).\n"
-        "   - Recent PRs/commits with behaviors still unpinned or needing human contract sign-off *before* locking with tests.\n"
-        "   - Cross-links & coupling between workflows, path/env gates, recent PRs, and test suites.\n"
+        "2. **CI Protection & Contract Map** — EVERY item MUST cite concrete evidence (`PR #N`, `file:line`, workflow/job name, or commit SHA) and be tagged with one of the 3 labels (`有测试证据` / `没找到测试` / `需要人确认` for zh, or `TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION` for en). Omit anything lacking evidence. Never equate `touches_test: true` with 'behavior proven locked':\n"
+        "   - What CI currently runs/guards (exact workflow jobs & commands vs. skipped/unobserved blind spots; note that without reading full test code, CI command presence != behavior lock).\n"
+        "   - Open & recently merged PRs (citing PR #N, status, description intent, and full-file `touches_test` status; if PR data is unavailable, state 'PR 数据未获取' / 'PR data unavailable' and do not guess) whose behaviors are unpinned or need human contract sign-off *before* locking with tests.\n"
+        "   - Evidence-backed cross-links between workflows, triggers/path filters, env flags, PRs, and test suites.\n"
         "3. Verified workflow issues & redundancy candidates for PR 1 (CI Slimming) with exact file/line references and rejected false positives.\n"
         "4. High-priority fake-green / skipped / sleep-based test candidates for human or local-agent verification (never claim runtime-proven, never auto-delete).\n"
         "5. Top 3–5 concrete core hardening or E2E handoff candidates for PR 2 (state the contract to confirm with a human before adding any regression lock)."
@@ -368,7 +553,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Generate a periodic siever-ci audit digest via OpenAI-compatible or Anthropic API.")
     ap.add_argument("--snapshot", required=True, help="Path to ci_snapshot.py JSON output")
     ap.add_argument("--skill", default=str(Path(__file__).resolve().parent.parent / "SKILL.md"), help="Path to SKILL.md")
-    ap.add_argument("--repo-dir", default="", help="Optional repository dir to include .github/workflows/*.yml and recent git hotspots")
+    ap.add_argument("--repo-dir", default="", help="Optional repository dir to include .github/workflows/*.yml, recent git hotspots, and PRs")
+    ap.add_argument("--repo", default="", help="Optional owner/repo slug for gh pr list (defaults to snapshot repo_slug)")
+    ap.add_argument("--offline", action="store_true", help="Skip live gh pr list lookup and mark PR data as unavailable")
     ap.add_argument("--include-test-snippets", action="store_true", help="Opt-in: attach up to 5 bounded (+-25 line) test code snippets around top test smells")
     ap.add_argument("--provider", default="auto", choices=("auto", "openai", "anthropic"), help="API provider")
     ap.add_argument("--model", default="", help="Model override (or set SIEVER_CI_MODEL)")
@@ -383,10 +570,12 @@ def main() -> int:
     compact_text = compact_snapshot_for_prompt(snapshot_obj)
     skill_text = Path(args.skill).read_text(encoding="utf-8")
     repo_path = Path(args.repo_dir).resolve() if args.repo_dir else None
+    repo_slug = str(args.repo or snapshot_obj.get("repo_slug") or "")
     workflows = load_workflow_snippets(repo_path)
     test_snippets = load_test_snippets(repo_path, snapshot_obj) if (args.include_test_snippets and repo_path) else []
     git_hotspots = load_recent_git_hotspots(repo_path) if repo_path else None
-    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots)
+    recent_prs = load_recent_prs(repo_path, repo_slug=repo_slug, offline=args.offline)
+    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots, recent_prs)
 
     if args.dry_run:
         print(json.dumps({
@@ -394,6 +583,9 @@ def main() -> int:
             "workflows_included": sorted(workflows.keys()),
             "test_snippets_included": [f"{s['file']}:{s['line']} ({s['kind']})" for s in test_snippets],
             "git_hotspots_available": bool(git_hotspots and git_hotspots.get("available")),
+            "recent_prs_status": recent_prs.get("status"),
+            "recent_prs_open_count": recent_prs.get("open_count"),
+            "recent_prs_merged_count": recent_prs.get("merged_count"),
             "compact_snapshot_chars": len(compact_text),
             "system_chars": len(system),
             "user_chars": len(user),

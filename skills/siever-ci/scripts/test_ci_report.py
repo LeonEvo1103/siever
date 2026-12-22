@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -105,23 +106,113 @@ class TestCIReport(unittest.TestCase):
             ])
             self.assertIn("  30: line 30", snips[0]["code"])
 
-    def test_recent_git_hotspots_graceful_degrade_and_parse(self) -> None:
+    def test_recent_git_hotspots_merge_commits_and_full_test_flag(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            res = rep.load_recent_git_hotspots(Path(td))
-            self.assertFalse(res["available"])
+            root = Path(td)
+            self.assertFalse(rep.load_recent_git_hotspots(root)["available"])
 
-        fake_log = "COMMIT\tabc123\tfix(poll): dedup merged\nserver/poll.go\nserver/poll_test.go\nCOMMIT\tdef456\tfeat: add metric\nserver/poll.go\n"
-        fake_proc = mock.Mock(returncode=0, stdout=fake_log, stderr="")
-        with mock.patch("subprocess.run", return_value=fake_proc):
-            res = rep.load_recent_git_hotspots(Path("."))
-        self.assertTrue(res["available"])
-        self.assertEqual(res["commits_inspected"], 2)
-        self.assertEqual(res["top_churn_files"][0], {"file": "server/poll.go", "touches": 2})
-        self.assertEqual(len(res["recent_commits"]), 2)
-        self.assertEqual(len(res["recent_fix_commits"]), 1)
-        self.assertEqual(res["recent_fix_commits"][0]["sha"], "abc123")
-        _, usr_p = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, res)
-        self.assertIn("CI Protection & Contract Map", usr_p)
+            def run_git(*args: str) -> None:
+                subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+
+            run_git("init", "-b", "main")
+            run_git("config", "user.email", "test@example.com")
+            run_git("config", "user.name", "Tester")
+            (root / "base.go").write_text("package main\n")
+            run_git("add", "base.go")
+            run_git("commit", "-m", "chore: init")
+
+            # Create a real merge commit touching 7 prod files + 1 test file (index > 6 display cap)
+            run_git("checkout", "-b", "feat/merge-test")
+            for i in range(1, 8):
+                (root / f"a{i}.go").write_text(f"package main\n// {i}\n")
+            (root / "z_extra_test.go").write_text("package main\n")
+            run_git("add", ".")
+            run_git("commit", "-m", "fix(core): harden handler")
+            run_git("checkout", "main")
+            run_git("merge", "--no-ff", "feat/merge-test", "-m", "Merge pull request #42: fix core")
+
+            res = rep.load_recent_git_hotspots(root)
+            self.assertTrue(res["available"])
+            merge_entry = res["recent_commits"][0]
+            self.assertIn("Merge pull request #42", merge_entry["subject"])
+            # Merge commit must NOT have an empty file list
+            self.assertEqual(merge_entry["total_files"], 8)
+            self.assertEqual(len(merge_entry["files"]), rep.MAX_COMMIT_FILES_DISPLAY)
+            self.assertEqual(merge_entry["files_truncated"], 2)
+            # Test file is past index 6, yet touches_test must still be True
+            self.assertNotIn("z_extra_test.go", merge_entry["files"])
+            self.assertTrue(merge_entry["touches_test"])
+            self.assertEqual(merge_entry["test_file_count"], 1)
+            self.assertEqual(merge_entry["prod_file_count"], 7)
+            self.assertEqual(len(res["recent_fix_commits"]), 1)
+            self.assertTrue(res["recent_fix_commits"][0]["touches_test"])
+
+    def test_load_recent_prs_open_merged_and_unavailable(self) -> None:
+        open_payload = [{
+            "number": 93,
+            "title": "docs(blog): add bad cases",
+            "state": "OPEN",
+            "headRefName": "docs/badcases",
+            "updatedAt": "2026-12-22T08:00:00Z",
+            "url": "https://github.com/org/repo/pull/93",
+            "body": "Adds concrete public bad cases for human verification.",
+            "files": [{"path": f"src/f{i:02d}.ts"} for i in range(1, 12)] + [{"path": "tests/z_case.test.ts"}],
+        }]
+        merged_payload = [{
+            "number": 90,
+            "title": "fix(ci): pin sha",
+            "state": "MERGED",
+            "headRefName": "fix/pin",
+            "updatedAt": "2026-12-21T08:00:00Z",
+            "url": "https://github.com/org/repo/pull/90",
+            "body": "Pins action checkout SHA.",
+            "files": [{"path": ".github/workflows/ci.yml"}],
+        }]
+
+        def fake_gh(cmd, **kwargs):
+            state = cmd[cmd.index("--state") + 1]
+            data = open_payload if state == "open" else merged_payload
+            return mock.Mock(returncode=0, stdout=json.dumps(data), stderr="")
+
+        with mock.patch("subprocess.run", side_effect=fake_gh):
+            prs = rep.load_recent_prs(Path("."), repo_slug="org/repo")
+
+        self.assertTrue(prs["available"])
+        self.assertEqual(prs["status"], "ok")
+        self.assertEqual(prs["open_count"], 1)
+        self.assertEqual(prs["merged_count"], 1)
+        pr93 = prs["open_prs"][0]
+        self.assertEqual(pr93["number"], 93)
+        self.assertIn("concrete public bad cases", pr93["body"])
+        # Test file is at index 11 (> 10 display cap), yet touches_test must be True
+        self.assertEqual(pr93["total_files"], 12)
+        self.assertEqual(len(pr93["files"]), rep.MAX_PR_FILES_DISPLAY)
+        self.assertEqual(pr93["files_truncated"], 2)
+        self.assertTrue(pr93["touches_test"])
+        self.assertEqual(pr93["test_file_count"], 1)
+        self.assertFalse(prs["merged_prs"][0]["touches_test"])
+
+        _, usr_p = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, None, prs)
+        self.assertIn('"number": 93', usr_p)
+        self.assertIn("concrete public bad cases", usr_p)
+
+        # Failure must explicitly report unavailable, never pretend 0 PRs
+        fail_proc = mock.Mock(returncode=1, stdout="", stderr="gh: auth required")
+        with mock.patch("subprocess.run", return_value=fail_proc):
+            failed = rep.load_recent_prs(Path("."), repo_slug="org/repo")
+        self.assertFalse(failed["available"])
+        self.assertEqual(failed["status"], "unavailable")
+        self.assertIsNone(failed["open_count"])
+        self.assertEqual(len(failed["errors"]), 2)
+        _, usr_fail = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, None, failed)
+        self.assertIn('"status": "unavailable"', usr_fail)
+        self.assertIn("gh: auth required", usr_fail)
+
+        # Offline mode must never invoke subprocess and must report offline status
+        with mock.patch("subprocess.run", side_effect=AssertionError("should not run gh in offline mode")):
+            off = rep.load_recent_prs(Path("."), repo_slug="org/repo", offline=True)
+        self.assertFalse(off["available"])
+        self.assertEqual(off["status"], "offline")
 
     def test_sse_streaming_and_compact_snapshot(self) -> None:
         class _FakeSSE:
