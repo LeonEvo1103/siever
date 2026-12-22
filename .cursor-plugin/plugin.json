@@ -2,7 +2,7 @@
   "name": "siever",
   "displayName": "Siever CI",
   "version": "0.2.0",
-  "description": "Weekly GitHub Actions CI & test-trustworthiness audit skill (siever-ci) pairing an objective step-level snapshot script with LLM semantic classification and 3x Red-Green proofs.",
+  "description": "Periodic GitHub Actions CI & test-trustworthiness audit skill (siever-ci) pairing an objective step-level snapshot script with LLM semantic classification and 3x Red-Green proofs.",
   "author": {
     "name": "LeonEvo1103",
     "url": "https://github.com/LeonEvo1103"

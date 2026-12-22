@@ -5,28 +5,28 @@
 [![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Agent Skill: siever-ci](https://img.shields.io/badge/Agent%20Skill-siever--ci-7c5cff)](skills/siever-ci/SKILL.md)
 
-**Weekly GitHub Actions CI & fake-green test audit skill (`siever-ci`), empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
+**Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`), empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
 
 [Empirical Post-Mortem](POSTMORTEM.md) ·
-[Weekly CI Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
+[Periodic CI Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
 [Fake-Green Case Study](examples/fake-green-poll-dedup/README.md) ·
 [Experiments Archive](experiments/) ·
 [Machine-Readable Index (`llms.txt`)](llms.txt) ·
 [Companion E2E Framework: SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)
 
 > **Status: Mutation CLI frozen at `v0.2`; active asset is `skills/siever-ci/`.**
-> In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and extracted what actually works in practice: weekly CI waste/redundancy auditing, fake-green test triage, and deterministic 3× Red-Green regression locking for already-trusted code.
+> In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and extracted what actually works in practice: periodic CI waste/redundancy auditing, fake-green test triage, and deterministic 3× Red-Green regression locking for already-trusted code.
 
 ## What's in this repository
 
 | Component | Status | Purpose |
 | --- | --- | --- |
-| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Weekly GitHub Actions CI & test-trustworthiness audit skill for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + 24 unit tests) |
+| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + 24 unit tests) |
 | [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E (zero spin, all raw JSON archived) |
 | [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
 | [`cmd/siever`](cmd/siever/) (`v0.2`) | **Frozen** | Zero-cgo Go stdlib mutation & 3× Red-Green `--prove` CLI for locking regression coverage on already-trusted Go code |
 
-## Quick start: Weekly CI & Fake-Green Audit (`siever-ci`)
+## Quick start: Periodic CI & Fake-Green Audit (`siever-ci`)
 
 Install the skill in Claude Code, Codex, Cursor, or Antigravity:
 
@@ -34,10 +34,10 @@ Install the skill in Claude Code, Codex, Cursor, or Antigravity:
 npx skills add LeonEvo1103/siever
 ```
 
-Or run the read-only GitHub Actions & test-smell snapshot directly on any repository (requires Python 3.9+ and `gh` CLI; add `--offline` for static-only audits):
+Or run the read-only GitHub Actions & test-smell snapshot directly on any repository with your preferred window (`--days 1` daily, `--days 7` weekly, `--days 30` monthly; add `--offline` for static-only audits):
 
 ```bash
-python3 skills/siever-ci/scripts/ci_snapshot.py --repo-dir /path/to/repo --days 30 --out /tmp/ci_snapshot.json
+python3 skills/siever-ci/scripts/ci_snapshot.py --repo-dir /path/to/repo --days 7 --out /tmp/ci_snapshot.json
 ```
 
 `ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your host LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.

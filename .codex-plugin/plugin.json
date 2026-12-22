@@ -1,7 +1,7 @@
 {
   "name": "siever",
   "version": "0.2.0",
-  "description": "Weekly GitHub Actions CI & test-trustworthiness audit skill (siever-ci) pairing an objective step-level snapshot script with LLM semantic classification and 3x Red-Green proofs.",
+  "description": "Periodic GitHub Actions CI & test-trustworthiness audit skill (siever-ci) pairing an objective step-level snapshot script with LLM semantic classification and 3x Red-Green proofs.",
   "author": {
     "name": "LeonEvo1103",
     "url": "https://github.com/LeonEvo1103"
@@ -20,7 +20,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Siever CI",
-    "shortDescription": "Weekly GitHub Actions CI & fake-green test audit skill",
+    "shortDescription": "Periodic GitHub Actions CI & fake-green test audit skill",
     "longDescription": "Combine an objective GitHub Actions job/step timing snapshot with host-LLM semantic attribution to cut useless or redundant CI, expose fake-green tests and silent skips, and harden critical paths with 3x Red-Green proofs (with pluggable E2E handoff to SurfaceLoom or native E2E runners).",
     "developerName": "LeonEvo1103",
     "category": "Testing & Verification",
@@ -29,7 +29,7 @@
       "Read",
       "Write"
     ],
-    "defaultPrompt": "Use siever-ci to run a read-only weekly CI and fake-green test audit on this repository.",
+    "defaultPrompt": "Use siever-ci to run a read-only periodic CI and fake-green test audit on this repository.",
     "websiteURL": "https://github.com/LeonEvo1103/siever"
   }
 }

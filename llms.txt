@@ -1,6 +1,6 @@
 # siever
 
-> Weekly GitHub Actions CI & fake-green test audit skill (`siever-ci`), empirical post-mortem on LLM mutation testing (Experiments B–E), reproducible Go fake-green case study, and frozen v0.2 zero-cgo Go `--prove` CLI. MIT licensed.
+> Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`, daily/weekly/on-demand), empirical post-mortem on LLM mutation testing (Experiments B–E), reproducible Go fake-green case study, and frozen v0.2 zero-cgo Go `--prove` CLI. MIT licensed.
 
 ```bash
 npx skills add LeonEvo1103/siever
@@ -10,13 +10,13 @@ npx skills add LeonEvo1103/siever
 
 - **Why we froze the mutation CLI at v0.2:** In a preregistered historical real-bug replay across 12 Go bug fixes from 7 repositories (`traefik`, `cli`, `Xray-core`, `fiber`, `github-mcp-server`, `echo`, `d2`), `direct_review -> --prove` and `siever diff --prove` together produced 40 proven test patches but hit only **1 / 12 cases (8.33%)**, below our preregistered 10% stop line—and both hit patches (`E02`) cemented the buggy requirement rather than catching it.
 - **Structural insight:** Mutation testing with a green-on-current-code gate is a **regression-locking tool** for already-trusted code, not a PR bug-catching tool. Catching new bugs in a PR requires flipping the oracle to a **FAIL-before** reproduction test.
-- **What survived:** `skills/siever-ci/`—a lightweight weekly CI governance skill combining an objective GitHub Actions job/step timing snapshot (`ci_snapshot.py`, microsecond-reconciled, explicit failure/truncation states, optional `actionlint`) with host-LLM semantic classification, fake-green test triage, and pluggable E2E handoff.
+- **What survived:** `skills/siever-ci/`—a lightweight periodic CI governance skill (configurable `--days` cadence) combining an objective GitHub Actions job/step timing snapshot (`ci_snapshot.py`, microsecond-reconciled, explicit failure/truncation states, optional `actionlint`) with host-LLM semantic classification, fake-green test triage, and pluggable E2E handoff.
 
 ## Primary Documents
 
 - [README](https://github.com/LeonEvo1103/siever/blob/main/README.md): Overview, quick start for `siever-ci`, FAQ, and frozen Go CLI reference.
 - [Empirical Post-Mortem](https://github.com/LeonEvo1103/siever/blob/main/POSTMORTEM.md): Full analysis of Experiments B, C, D, and E, including why two Experiment C Grade-A tests (`C056`, `C057`) turned out to lock a real production bug (`E02`).
-- [Weekly CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Agent skill specification compatible with Claude Code, Codex, Cursor, and Antigravity.
+- [Periodic CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Agent skill specification compatible with Claude Code, Codex, Cursor, and Antigravity.
 - [Snapshot Script (`ci_snapshot.py`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/scripts/ci_snapshot.py): Zero-dependency Python 3 read-only telemetry & static audit collector (`schema_version: siever-ci-snapshot-v3`, 24 unit tests).
 - [Fake-Green Poll-Dedup Case Study](https://github.com/LeonEvo1103/siever/blob/main/examples/fake-green-poll-dedup/README.md): Self-contained Go example proving how an early-exit polling test stays 3/3 green when deduplication is deleted, and how a deterministic barrier catches it 3/3 red.
 - [Raw Experiment Archives (B–E)](https://github.com/LeonEvo1103/siever/tree/main/experiments): Preregistrations, manifests, raw JSON outputs, and ground-truth replay logs.

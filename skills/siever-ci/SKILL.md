@@ -1,6 +1,6 @@
 ---
 name: siever-ci
-description: "Weekly repository CI & test-trustworthiness audit: combine an objective GitHub Actions job/step snapshot with LLM semantic classification to remove useless or redundant CI, surface fake-green tests and silent skips, and harden effective CI with 3x deterministic Red-Green proofs (with pluggable E2E handoff to SurfaceLoom or native E2E runners)."
+description: "Periodic repository CI & test-trustworthiness audit (daily, weekly, or on-demand): combine an objective GitHub Actions job/step snapshot with LLM semantic classification to remove useless or redundant CI, surface fake-green tests and silent skips, and harden effective CI with 3x deterministic Red-Green proofs (with pluggable E2E handoff to SurfaceLoom or native E2E runners)."
 license: MIT
 compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity) on any GitHub repository. Requires Python 3.9+ and gh CLI for live Actions telemetry (offline/pre-saved JSON snapshots work inside read-only sandboxes)."
 metadata:
@@ -9,9 +9,9 @@ metadata:
   repository: "https://github.com/LeonEvo1103/siever"
 ---
 
-# Siever CI (`siever-ci`) — Weekly CI & Test-Trustworthiness Governance
+# Siever CI (`siever-ci`) — Periodic CI & Test-Trustworthiness Governance
 
-Run weekly to **cut useless or redundant CI**, **expose fake-green tests and silent skips**, and **harden effective CI on critical paths**.
+Run on any cadence (daily, weekly, monthly, or on-demand via `--days <N>`) to **cut useless or redundant CI**, **expose fake-green tests and silent skips**, and **harden effective CI on critical paths**.
 
 ## Non-Negotiable Red Lines
 
@@ -30,7 +30,8 @@ Run weekly to **cut useless or redundant CI**, **expose fake-green tests and sil
 Run the bundled snapshot script (save with `--out` when auditing inside an offline/read-only sandbox):
 
 ```bash
-python3 <path-to-siever>/skills/siever-ci/scripts/ci_snapshot.py --repo-dir . --days 30 --out /tmp/ci_snapshot.json
+# Choose --days to match your cadence (e.g., 1 for daily, 7 for weekly, 30 for monthly)
+python3 <path-to-siever>/skills/siever-ci/scripts/ci_snapshot.py --repo-dir . --days 7 --out /tmp/ci_snapshot.json
 ```
 
 Read the `siever-ci-snapshot-v3` report before attributing time. The script uses zero regex E2E classification.
@@ -53,7 +54,7 @@ Inspect the snapshot together with actual `.github/workflows/*.yml`, `Makefile`,
 **Reconciliation & Tag Dictionary:**
 - Check `actions_telemetry.reconciliation`. For `completed` jobs, `step_sum_sec + overhead_sec` equals job duration. Use unrounded seconds and sum once. Compare bucket totals with `sampled_total_job_sec` only when `exact_match` is true. A match covers the sample only.
 - Report `unreconciled_jobs` separately. Inspect `in_progress`, `missing_timestamps` and `negative_residual` rows. `overlap_sec` measures step time exceeding job time. Never count that excess twice or assign unknown time to overhead. Give a subtotal for reconciled rows if attribution is incomplete.
-- Attach specific sub-tags per repo (e.g., `e2e/kind-recovery`, `integration/pg16`, `other/mixed`). Reuse existing sub-tags from the previous weekly report (or optional `.siever-ci-tags.json`) and list any newly added sub-tag explicitly to prevent weekly drift.
+- Attach specific sub-tags per repo (e.g., `e2e/kind-recovery`, `integration/pg16`, `other/mixed`). Reuse existing sub-tags from the previous audit report (or optional `.siever-ci-tags.json`) and list any newly added sub-tag explicitly to prevent drift across runs.
 
 ## Stage 3: Cut Useless & Redundant CI (PR 1 — Workflows Only)
 
@@ -65,7 +66,7 @@ Verify every workflow smell in source before recommending changes (reject false 
 
 1. **Fake-green & dead-test triage (human sign-off only):**
    - Inspect `skipped_samples`, `hardcoded_sleep_samples`, `empty_catch_samples`, and `go_swallowed_err_samples` in source to separate genuine fake-greens (early-exit polling, unconditional skips, sleep-based concurrency guesses) from valid tests.
-   - **Recent `fix:` commits** — For fixes from the past 1–4 weeks, reproduce a green baseline in a disposable checkout. Revert only the production fix, inspect the diff to confirm the revert took effect and keep the regression test unchanged. Verify from uncached runner output that the named test actually executed without skipping on both revisions. A test that stays green is a **high-priority candidate for human review**. Check the intended contract and alternate code paths before deciding whether it missed the bug. Record build failures, skips and ineffective reverts as inconclusive.
+   - **Recent `fix:` commits** — For fixes merged during the chosen audit window (e.g., recent days or past 1–4 weeks), reproduce a green baseline in a disposable checkout. Revert only the production fix, inspect the diff to confirm the revert took effect and keep the regression test unchanged. Verify from uncached runner output that the named test actually executed without skipping on both revisions. A test that stays green is a **high-priority candidate for human review**. Check the intended contract and alternate code paths before deciding whether it missed the bug. Record build failures, skips and ineffective reverts as inconclusive.
 2. **Harden 3–5 high-churn core hotspots (Red-Green 3× gate):**
    - Pick 3–5 core files touched frequently or fixed recently (`git log -n 40`).
    - **Unit / backend paths:** in a disposable worktree, break one critical invariant, confirm existing CI misses it, then add/tighten a test (test files only) proving **3× Green** on clean code and **3× Red** on the fault. For Go repos, frozen `siever --prove` (v0.2) may be used as an optional local prover.
@@ -73,9 +74,9 @@ Verify every workflow smell in source before recommending changes (reject false 
      - **AI Agent / side-effect consistency repos:** hand off to `surfaceloom-verify` (`surfaceloom-mcp verify`) and `surfaceloom-review` Step 4 (isolated fault injection proving `failureOrigin: "business"` + clean restore).
      - **Playwright / Cypress / Kind E2E repos:** verify via the repo's native E2E runner with zero hardcoded sleeps, verified fault-injection failure, and 3× clean pass after restore.
 
-## Stage 5: Weekly Deliverable
+## Stage 5: Audit Deliverable
 
-Output one concise weekly digest:
+Output one concise periodic digest:
 1. **Sampled CI time and coverage** — include sampling status, truncation, reconciliation gaps, attributed subtotals, `other/mixed` share, and sub-tag dictionary updates.
 2. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
 3. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
