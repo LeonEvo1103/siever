@@ -40,6 +40,9 @@ Or run the read-only GitHub Actions & test-smell snapshot directly on any reposi
 python3 skills/siever-ci/scripts/ci_snapshot.py --repo-dir /path/to/repo --days 7 --out /tmp/ci_snapshot.json
 ```
 
+**Embed directly into GitHub Actions (API or Coding Agent):**
+Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into any repository's `.github/workflows/` on a `schedule` (daily/weekly/monthly). It collects the objective snapshot with zero API keys, and optionally generates a Markdown digest via [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) using **OpenAI / OpenAI-compatible APIs** (`OPENAI_API_KEY`, optional `OPENAI_BASE_URL` for DeepSeek, OpenRouter, Ark, Gemini, vLLM), **Anthropic Messages API** (`ANTHROPIC_API_KEY`), or Claude Code Action / Codex CLI.
+
 `ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your host LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.
 
 ## FAQ & Key Takeaways

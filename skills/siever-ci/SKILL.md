@@ -81,3 +81,9 @@ Output one concise periodic digest:
 2. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
 3. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
 4. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs).
+
+## Running Headlessly Inside GitHub Actions CI
+
+Copy [`examples/siever-ci-audit.yml`](examples/siever-ci-audit.yml) into `.github/workflows/` (keep it on `schedule` / `workflow_dispatch`, never as a blocking PR check):
+- **Tier 1 (no LLM key):** runs `ci_snapshot.py` only and archives objective step timings + static smells.
+- **Tier 2 (API or coding agent):** configure `OPENAI_API_KEY` (with optional `OPENAI_BASE_URL` for DeepSeek, OpenRouter, Gemini, Ark, or self-hosted endpoints) or `ANTHROPIC_API_KEY` to invoke the zero-dependency [`scripts/ci_report.py`](scripts/ci_report.py) reporter, or swap in Claude Code Action / Codex CLI.

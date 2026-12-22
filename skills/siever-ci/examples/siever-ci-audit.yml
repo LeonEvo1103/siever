@@ -1,0 +1,93 @@
+# Copy into `.github/workflows/siever-ci-audit.yml` in any target repository.
+# Runs on a configurable schedule (daily/weekly/monthly) or manual dispatch.
+# Tier 1 (snapshot only): works with zero API keys.
+# Tier 2 (AI digest): automatically runs when OPENAI_API_KEY (with optional
+# OPENAI_BASE_URL for DeepSeek/OpenRouter/Ark/Gemini) or ANTHROPIC_API_KEY is configured.
+name: Periodic CI Audit (siever-ci)
+
+on:
+  schedule:
+    # Weekly on Monday 02:00 UTC (change to '0 2 * * *' for daily)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Lookback window in days (e.g., 1 daily, 7 weekly, 30 monthly)'
+        required: false
+        default: '7'
+      lang:
+        description: 'Audit digest language (en or zh)'
+        required: false
+        default: 'en'
+
+permissions:
+  contents: read
+  actions: read
+  # Uncomment below only if you enable the optional GitHub Issue step:
+  # issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AUDIT_DAYS: ${{ inputs.days || '7' }}
+      AUDIT_LANG: ${{ inputs.lang || 'en' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SIEVER_CI_MODEL: ${{ vars.SIEVER_CI_MODEL }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Fetch siever-ci scripts
+        run: |
+          git clone --depth 1 https://github.com/LeonEvo1103/siever.git "$RUNNER_TEMP/siever"
+
+      - name: Collect objective CI & test-smell snapshot (Tier 1)
+        run: |
+          python3 "$RUNNER_TEMP/siever/skills/siever-ci/scripts/ci_snapshot.py" \
+            --repo-dir . \
+            --days "$AUDIT_DAYS" \
+            --out "$RUNNER_TEMP/ci_snapshot.json"
+
+      - name: Generate periodic AI audit digest via API (Tier 2, optional)
+        if: env.OPENAI_API_KEY != '' || env.ANTHROPIC_API_KEY != ''
+        run: |
+          python3 "$RUNNER_TEMP/siever/skills/siever-ci/scripts/ci_report.py" \
+            --snapshot "$RUNNER_TEMP/ci_snapshot.json" \
+            --skill "$RUNNER_TEMP/siever/skills/siever-ci/SKILL.md" \
+            --repo-dir . \
+            --lang "$AUDIT_LANG" \
+            --out "$RUNNER_TEMP/ci_audit_report.md"
+          cat "$RUNNER_TEMP/ci_audit_report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Alternative to API: invoke Claude Code Action or Codex CLI here instead of ci_report.py,
+      # passing "$RUNNER_TEMP/ci_snapshot.json" and "$RUNNER_TEMP/siever/skills/siever-ci/SKILL.md".
+
+      - name: Upload audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: siever-ci-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/ci_snapshot.json
+            ${{ runner.temp }}/ci_audit_report.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Optional: open a GitHub Issue with the digest (requires `issues: write` above)
+      # - name: Open audit issue
+      #   if: env.OPENAI_API_KEY != '' || env.ANTHROPIC_API_KEY != ''
+      #   run: |
+      #     gh issue create \
+      #       --title "Periodic CI Audit (${AUDIT_DAYS}d) — $(date -u +%Y-%m-%d)" \
+      #       --body-file "$RUNNER_TEMP/ci_audit_report.md"

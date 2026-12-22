@@ -18,6 +18,7 @@ npx skills add LeonEvo1103/siever
 - [Empirical Post-Mortem](https://github.com/LeonEvo1103/siever/blob/main/POSTMORTEM.md): Full analysis of Experiments B, C, D, and E, including why two Experiment C Grade-A tests (`C056`, `C057`) turned out to lock a real production bug (`E02`).
 - [Periodic CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Agent skill specification compatible with Claude Code, Codex, Cursor, and Antigravity.
 - [Snapshot Script (`ci_snapshot.py`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/scripts/ci_snapshot.py): Zero-dependency Python 3 read-only telemetry & static audit collector (`schema_version: siever-ci-snapshot-v3`, 24 unit tests).
+- [Headless API Reporter (`ci_report.py`) & CI Workflow Template](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/examples/siever-ci-audit.yml): Copy-paste scheduled GitHub Actions workflow supporting OpenAI/OpenAI-compatible APIs (`OPENAI_BASE_URL`), Anthropic API, Claude Code Action, or Codex CLI.
 - [Fake-Green Poll-Dedup Case Study](https://github.com/LeonEvo1103/siever/blob/main/examples/fake-green-poll-dedup/README.md): Self-contained Go example proving how an early-exit polling test stays 3/3 green when deduplication is deleted, and how a deterministic barrier catches it 3/3 red.
 - [Raw Experiment Archives (B–E)](https://github.com/LeonEvo1103/siever/tree/main/experiments): Preregistrations, manifests, raw JSON outputs, and ground-truth replay logs.
 
