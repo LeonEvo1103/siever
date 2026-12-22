@@ -238,6 +238,24 @@ class TestCIReport(unittest.TestCase):
         self.assertIn('"status": "unavailable"', usr_fail)
         self.assertIn("gh: auth required", usr_fail)
 
+        # Large PR (>100 changedFiles) with 0 test files in first 100 must NOT claim touches_test=False
+        big_pr = [{
+            "number": 99,
+            "title": "refactor: huge",
+            "state": "MERGED",
+            "headRefName": "refactor/huge",
+            "updatedAt": "2026-12-22T10:00:00Z",
+            "mergedAt": "2026-12-22T10:00:00Z",
+            "url": "https://github.com/org/repo/pull/99",
+            "body": "Touches 150 files.",
+            "changedFiles": 150,
+            "files": [{"path": f"src/f{i}.go"} for i in range(100)],
+        }]
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=json.dumps(big_pr), stderr="")):
+            big_res = rep.load_recent_prs(Path("."), repo_slug="org/repo")
+        self.assertTrue(big_res["merged_prs"][0]["files_incomplete"])
+        self.assertIsNone(big_res["merged_prs"][0]["touches_test"])
+
         # Offline mode must never invoke subprocess and must report offline status
         with mock.patch("subprocess.run", side_effect=AssertionError("should not run gh in offline mode")):
             off = rep.load_recent_prs(Path("."), repo_slug="org/repo", offline=True)
@@ -265,6 +283,101 @@ class TestCIReport(unittest.TestCase):
         self.assertIn("CRITICAL STALE-CHECKOUT RULE", sys_p)
         self.assertIn("behind_by=2", sys_p)
         self.assertIn('"is_stale": true', usr_p)
+
+        # Unpushed local commit (behind_by=0) must NOT be marked stale
+        unpushed_responses = [
+            mock.Mock(returncode=0, stdout="local11112222\n", stderr=""),
+            mock.Mock(returncode=0, stdout="feat/local\n", stderr=""),
+            mock.Mock(returncode=0, stdout="main\n", stderr=""),
+            mock.Mock(returncode=1, stdout="", stderr="404 Not Found"),
+            mock.Mock(returncode=0, stdout="remote99998888\n", stderr=""),
+            mock.Mock(returncode=0, stdout="0\n", stderr=""),
+        ]
+        with mock.patch("subprocess.run", side_effect=unpushed_responses):
+            ahead_sync = rep.check_repo_sync(Path("."), repo_slug="org/repo")
+        self.assertFalse(ahead_sync["is_stale"])
+        self.assertEqual(ahead_sync["behind_by"], 0)
+        self.assertEqual(ahead_sync["status"], "ahead_local")
+
+        # Timeout inside compare/commits must be caught cleanly (never crash)
+        timeout_responses = [
+            mock.Mock(returncode=0, stdout="local11112222\n", stderr=""),
+            mock.Mock(returncode=0, stdout="main\n", stderr=""),
+            mock.Mock(returncode=0, stdout="main\n", stderr=""),
+            subprocess.TimeoutExpired(cmd=["gh"], timeout=15),
+            subprocess.TimeoutExpired(cmd=["gh"], timeout=15),
+        ]
+        with mock.patch("subprocess.run", side_effect=timeout_responses):
+            to_sync = rep.check_repo_sync(Path("."), repo_slug="org/repo")
+        self.assertFalse(to_sync["is_stale"])
+        self.assertEqual(to_sync["status"], "unknown")
+
+    def test_truncation_guards_and_high_zizmor_preservation(self) -> None:
+        # 1. SSE premature EOF without [DONE] must raise
+        class _TruncSSE:
+            headers = {"Content-Type": "text/event-stream"}
+            def __iter__(self):
+                return iter([b'data: {"choices":[{"delta":{"content":"# Half"}}]}\n'])
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        # 2. SSE finish_reason=length must raise
+        class _LenSSE:
+            headers = {"Content-Type": "text/event-stream"}
+            def __iter__(self):
+                return iter([
+                    b'data: {"choices":[{"delta":{"content":"# Cut"},"finish_reason":"length"}]}\n',
+                    b"data: [DONE]\n",
+                ])
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test"}, clear=True):
+            with mock.patch("urllib.request.urlopen", return_value=_TruncSSE()):
+                with self.assertRaises(RuntimeError):
+                    rep.call_openai("sys", "usr", "m", 30)
+            with mock.patch("urllib.request.urlopen", return_value=_LenSSE()):
+                with self.assertRaises(RuntimeError):
+                    rep.call_openai("sys", "usr", "m", 30)
+            with mock.patch("urllib.request.urlopen", return_value=_FakeHTTPResponse({"choices": [{"finish_reason": "length", "message": {"content": "cut"}}]})):
+                with self.assertRaises(RuntimeError):
+                    rep.call_openai("sys", "usr", "m", 30)
+
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "ant-test"}, clear=True):
+            with mock.patch("urllib.request.urlopen", return_value=_FakeHTTPResponse({"stop_reason": "max_tokens", "content": [{"type": "text", "text": "cut"}]})):
+                with self.assertRaises(RuntimeError):
+                    rep.call_anthropic("sys", "usr", "m", 30)
+
+        # 3. 45 actionlint findings must NOT evict the single High zizmor finding,
+        #    and huge test_inventory must NEVER slice JSON or drop actions_telemetry
+        huge_snap = {
+            "actionlint": {"available": True, "parse_ok": True, "finding_count": 45, "truncated_count": 0,
+                           "findings": [{"message": "x" * 200} for _ in range(45)]},
+            "zizmor": {"available": True, "parse_ok": True, "finding_count": 1, "truncated_count": 0,
+                       "findings": [{"ident": "unsound-ternary", "severity": "High", "desc": "real bug"}]},
+            "test_inventory": {
+                "ci_workflows_found": True,
+                "unreferenced_by_ci_files": [f"dir_{i}/very_long_test_file_name_{i}.test.ts" for i in range(1500)],
+                "unreferenced_truncated_count": 10,
+            },
+            "actions_telemetry": {"sampled_total_job_sec": 1234.5, "sampled_job_sec_by_workflow": {"ci.yml": 1234.5}},
+        }
+        compacted_str = rep.compact_snapshot_for_prompt(huge_snap)
+        parsed = json.loads(compacted_str)  # must remain valid JSON (never raw-sliced)
+        self.assertEqual(len(parsed["zizmor"]["findings"]), 1)
+        self.assertEqual(parsed["zizmor"]["findings"][0]["ident"], "unsound-ternary")
+        self.assertEqual(parsed["actions_telemetry"]["sampled_total_job_sec"], 1234.5)
+
+        # 4. Truncated unreferenced list must mark unlisted snippet referenced_by_ci as None (unknown), not True
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "other_test.go").write_text("package p\nfunc TestX() { time.Sleep(500) }\n")
+            snips = rep.load_test_snippets(root, {
+                "test_inventory": {"ci_workflows_found": True, "unreferenced_by_ci_files": [], "unreferenced_truncated_count": 5},
+                "test_smells": {"hardcoded_sleep_samples": [{"file": "other_test.go", "line": 2}]},
+            })
+            self.assertEqual(len(snips), 1)
+            self.assertIsNone(snips[0]["referenced_by_ci"])
 
     def test_sse_streaming_and_compact_snapshot(self) -> None:
         class _FakeSSE:

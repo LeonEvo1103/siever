@@ -36,8 +36,13 @@ class TestSieverMCP(unittest.TestCase):
 
         self.assertEqual([r["id"] for r in responses], [1, 2, 3, 4])
         self.assertEqual(responses[0]["result"]["serverInfo"]["name"], "siever")
-        tool_names = [t["name"] for t in responses[2]["result"]["tools"]]
-        self.assertEqual(tool_names, ["siever_ci_snapshot", "siever_prove_gap", "siever_audit_diff"])
+        tools_by_name = {t["name"]: t for t in responses[2]["result"]["tools"]}
+        self.assertEqual(list(tools_by_name.keys()), ["siever_ci_snapshot", "siever_prove_gap", "siever_audit_diff"])
+        self.assertTrue(tools_by_name["siever_ci_snapshot"]["annotations"]["readOnlyHint"])
+        self.assertFalse(tools_by_name["siever_prove_gap"]["annotations"]["readOnlyHint"])
+        self.assertFalse(tools_by_name["siever_audit_diff"]["annotations"]["readOnlyHint"])
+        self.assertNotIn("destructiveHint", tools_by_name["siever_prove_gap"]["annotations"])
+        self.assertNotIn("destructiveHint", tools_by_name["siever_audit_diff"]["annotations"])
         call_res = responses[3]["result"]
         self.assertFalse(call_res["isError"])
         snap = json.loads(call_res["content"][0]["text"])

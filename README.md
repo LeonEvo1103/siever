@@ -24,7 +24,7 @@
 
 | Component | Status | Purpose |
 | --- | --- | --- |
-| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + `ci_report.py` + 31 unit tests) |
+| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + `ci_report.py` + unit tests) |
 | [`mcp/siever_mcp.py`](mcp/siever_mcp.py) | **Active** | Zero-dependency thin stdio MCP server exposing `siever_ci_snapshot`, `siever_prove_gap`, and `siever_audit_diff` (`Dockerfile`, `server.json`, `glama.json` included) |
 | [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E ([full illustrated blog post](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html); all raw JSON archived) |
 | [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
@@ -33,7 +33,7 @@
 ## Quick start & Recommended Usage (`siever-ci`)
 
 **Recommended two-tier workflow:**
-1. **Scheduled CI triage (automated watchdog via API or zero-key snapshot):** Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into `.github/workflows/` on a daily/weekly/monthly `schedule`. It collects microsecond-reconciled job/step timings with zero API keys, and when `OPENAI_API_KEY` (including OpenAI-compatible `OPENAI_BASE_URL` such as DeepSeek, Ark, OpenRouter, Gemini, or vLLM) or `ANTHROPIC_API_KEY` is configured, runs a single read-only [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) call to produce a concise digest. Pass `--include-test-snippets` to opt in to attaching up to 5 bounded (±25-line) test-smell snippets plus recent `git log` churn/`fix:` hotspots for high-signal candidate triage.
+1. **Scheduled CI triage (automated watchdog via API or zero-key snapshot):** Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into `.github/workflows/` on a daily/weekly/monthly `schedule`. It collects microsecond-reconciled job/step timings with zero API keys, and when `OPENAI_API_KEY` (including OpenAI-compatible `OPENAI_BASE_URL` such as DeepSeek, Ark, OpenRouter, Gemini, or vLLM) or `ANTHROPIC_API_KEY` is configured, runs a single read-only [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) call to produce a concise digest. By default `ci_report.py` sends the snapshot (including matched test-smell lines), `.github/workflows/*.yml`, recent Git history, and PR metadata to the configured LLM; `--include-test-snippets` opts in to additionally attaching up to 5 bounded (±25-line) test code snippets around top smells. (`--offline` skips `gh` GitHub API lookups only; it does not block the LLM API call unless `--dry-run` is set.)
 2. **Deep investigation & PR execution (local coding agent):** When the scheduled digest flags real workflow waste, a suspected fake-green test, or a core hotspot, run `siever-ci` in Claude Code, Codex, Cursor, or Antigravity to trace full call chains, prove gaps with 3× Red-Green checks (or hand off E2E to [SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom) / Playwright), and split fixes into clean workflow-only and test-only PRs.
 
 Install the skill for interactive local use:
@@ -70,8 +70,8 @@ Run `siever` directly as a stdio MCP server in Claude Code, Codex, or Cursor:
 | Tool | Read-Only | What it wraps |
 | --- | --- | --- |
 | `siever_ci_snapshot` | Yes | `skills/siever-ci/scripts/ci_snapshot.py` — objective GitHub Actions job/step timing + static workflow/test smells |
-| `siever_prove_gap` | Yes (disposable worktrees) | `siever challenge --prove --format json` — 3× Red-Green regression gap proofs on trusted files |
-| `siever_audit_diff` | Yes (disposable worktrees) | `siever diff --prove --format json` — diff-scoped 3× Red-Green mutation proofs on `base...head` |
+| `siever_prove_gap` | No (runs build/tests in disposable worktrees) | `siever challenge --prove --format json` — 3× Red-Green regression gap proofs on trusted files |
+| `siever_audit_diff` | No (runs build/tests in disposable worktrees) | `siever diff --prove --format json` — diff-scoped 3× Red-Green mutation proofs on `base...head` |
 
 ## How `siever` compares to adjacent tools
 

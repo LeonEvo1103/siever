@@ -42,8 +42,8 @@ TOOLS = [
     },
     {
         "name": "siever_prove_gap",
-        "description": "Challenge regression coverage on already-trusted files in disposable Git worktrees using frozen siever v0.2 (--prove 3x Green/Red for Go). Never mutates the active checkout.",
-        "annotations": {"readOnlyHint": True, "destructiveHint": False},
+        "description": "Challenge regression coverage on already-trusted files in disposable Git worktrees using frozen siever v0.2 (--prove 3x Green/Red for Go). Executes project build/test commands and generated test code.",
+        "annotations": {"readOnlyHint": False},
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,
@@ -63,8 +63,8 @@ TOOLS = [
     },
     {
         "name": "siever_audit_diff",
-        "description": "Run diff-scoped mutation and 3x Red-Green --prove checks restricted to changed lines between base and head in disposable Git worktrees.",
-        "annotations": {"readOnlyHint": True, "destructiveHint": False},
+        "description": "Run diff-scoped mutation and 3x Red-Green --prove checks restricted to changed lines between base and head in disposable Git worktrees. Executes project build/test commands and generated test code.",
+        "annotations": {"readOnlyHint": False},
         "inputSchema": {
             "type": "object",
             "additionalProperties": False,

@@ -249,6 +249,13 @@ class TestAccounting(unittest.TestCase):
         self.assertEqual(data["sampled_job_sec_by_workflow"], {"ci.yml": 90.0, "pages.yml": 15.0})
         self.assertEqual(data["sampled_total_job_sec"], 105.0)
 
+    def test_sampled_job_sec_by_workflow_preserves_subsecond_precision(self):
+        step = {"started_at": START, "completed_at": "2026-01-01T00:00:00.014Z"}
+        pages = [{"jobs": [job(id=i, steps=[step], completed_at="2026-01-01T00:00:00.014Z")]} for i in (1, 2, 3)]
+        data = snapshot(*pages, runs={"workflow_runs": [run(1, "a.yml"), run(2, "b.yml"), run(3, "c.yml")]})
+        self.assertEqual(data["sampled_total_job_sec"], 0.042)
+        self.assertEqual(data["sampled_job_sec_by_workflow"], {"a.yml": 0.014, "b.yml": 0.014, "c.yml": 0.014})
+
 
 class TestStaticChecks(unittest.TestCase):
     @patch.object(snap.shutil, "which", return_value="actionlint")
@@ -352,6 +359,36 @@ class TestStaticChecks(unittest.TestCase):
                 [g["dir"] for g in inv["unreferenced_by_ci_groups"]],
                 ["native/macos-fixture", "native/windows-fixture"],
             )
+
+    def test_detect_repo_slug_allows_dots_and_pytest_scoping(self):
+        for url, expected in (
+            ("https://github.com/org/example.github.io.git", "org/example.github.io"),
+            ("git@github.com:org/repo.name.git", "org/repo.name"),
+            ("https://github.com/org/repo.name/", "org/repo.name"),
+        ):
+            with patch.object(snap, "run_cmd", return_value=(0, url + "\n", "")):
+                self.assertEqual(snap.detect_repo_slug(Path(".")), expected)
+
+        # pytest -q covers all python tests
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / ".github/workflows").mkdir(parents=True)
+            (repo / "tests").mkdir()
+            (repo / ".github/workflows/ci.yml").write_text("jobs:\n  t:\n    steps:\n      - run: pytest -q --tb=short\n")
+            (repo / "tests/test_a.py").write_text("def test_a(): pass\n")
+            (repo / "tests/test_b.py").write_text("def test_b(): pass\n")
+            self.assertEqual(snap.scan_test_inventory(repo)["unreferenced_by_ci_count"], 0)
+
+        # pytest tests/test_a.py must NOT mark sibling tests/test_b.py as referenced
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / ".github/workflows").mkdir(parents=True)
+            (repo / "tests").mkdir()
+            (repo / ".github/workflows/ci.yml").write_text("jobs:\n  t:\n    steps:\n      - run: pytest tests/test_a.py\n")
+            (repo / "tests/test_a.py").write_text("def test_a(): pass\n")
+            (repo / "tests/test_b.py").write_text("def test_b(): pass\n")
+            inv = snap.scan_test_inventory(repo)
+            self.assertEqual(inv["unreferenced_by_ci_files"], ["tests/test_b.py"])
 
     def test_read_error(self):
         with tempfile.TemporaryDirectory() as tmp:

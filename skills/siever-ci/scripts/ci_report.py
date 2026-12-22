@@ -61,26 +61,36 @@ def is_test_file(path: str) -> bool:
 
 
 def _cap_static_linters(compact: dict, budget: int = MAX_STATIC_LINTER_BYTES) -> None:
-    """Keep combined actionlint + zizmor payload under budget so runtime telemetry is never truncated."""
+    """Keep combined actionlint + zizmor payload under budget while preserving High/Medium zizmor findings first."""
     def size_of() -> int:
         return sum(len(json.dumps(compact.get(k) or {}, ensure_ascii=False)) for k in ("actionlint", "zizmor"))
 
+    def drop_from(key: str, *, only_low_zizmor: bool = False) -> bool:
+        sec = compact.get(key)
+        if not (isinstance(sec, dict) and isinstance(sec.get("findings"), list) and sec["findings"]):
+            return False
+        if only_low_zizmor:
+            last = sec["findings"][-1]
+            sev = str((last.get("severity") if isinstance(last, dict) else "") or "").lower()
+            if sev in ("high", "medium", "critical"):
+                return False
+        sec["findings"].pop()
+        sec["truncated_count"] = int(sec.get("truncated_count") or 0) + 1
+        return True
+
+    # Phase 1: trim lower-priority actionlint + low/info zizmor before ever touching High/Medium zizmor
     while size_of() > budget:
-        trimmed = False
-        for key in ("zizmor", "actionlint"):
-            sec = compact.get(key)
-            if isinstance(sec, dict) and isinstance(sec.get("findings"), list) and sec["findings"]:
-                sec["findings"].pop()
-                sec["truncated_count"] = int(sec.get("truncated_count") or 0) + 1
-                trimmed = True
-                if size_of() <= budget:
-                    break
-        if not trimmed:
-            break
+        if drop_from("actionlint"):
+            continue
+        if drop_from("zizmor", only_low_zizmor=True):
+            continue
+        if drop_from("zizmor", only_low_zizmor=False):
+            continue
+        break
 
 
 def compact_snapshot_for_prompt(snapshot_obj: dict) -> str:
-    """Keep 100% of aggregates, sampling, reconciliation, smells, and unreconciled rows while trimming bulky reconciled job_details."""
+    """Keep aggregates, sampling, reconciliation, High zizmor findings, and telemetry intact via field-level trimming (never raw-slicing JSON)."""
     compact = json.loads(json.dumps(snapshot_obj))
     _cap_static_linters(compact)
     at = compact.get("actions_telemetry")
@@ -89,12 +99,55 @@ def compact_snapshot_for_prompt(snapshot_obj: dict) -> str:
         unreconciled = [d for d in details if isinstance(d, dict) and d.get("status") != "completed"]
         at["job_details_omitted_reconciled_count"] = len(details) - len(unreconciled)
         at["job_details"] = unreconciled[:15]
-    text = json.dumps(compact, indent=2, ensure_ascii=False)
-    if len(text) > MAX_SNAPSHOT_BYTES:
-        text = json.dumps(compact, separators=(",", ":"), ensure_ascii=False)
-    if len(text) > MAX_SNAPSHOT_BYTES:
-        text = text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
-    return text
+
+    def dump_compact() -> str:
+        t = json.dumps(compact, indent=2, ensure_ascii=False)
+        return t if len(t) <= MAX_SNAPSHOT_BYTES else json.dumps(compact, separators=(",", ":"), ensure_ascii=False)
+
+    text = dump_compact()
+    if len(text) <= MAX_SNAPSHOT_BYTES:
+        return text
+
+    # Structured field-level trimming order (preserves actions_telemetry aggregates & High zizmor)
+    inv = compact.get("test_inventory")
+    if isinstance(inv, dict):
+        if isinstance(inv.get("unreferenced_by_ci_files"), list) and len(inv["unreferenced_by_ci_files"]) > 25:
+            extra = len(inv["unreferenced_by_ci_files"]) - 25
+            inv["unreferenced_by_ci_files"] = inv["unreferenced_by_ci_files"][:25]
+            inv["unreferenced_truncated_count"] = int(inv.get("unreferenced_truncated_count") or 0) + extra
+        if isinstance(inv.get("unreferenced_by_ci_groups"), list):
+            for grp in inv["unreferenced_by_ci_groups"]:
+                if isinstance(grp, dict) and isinstance(grp.get("files"), list) and len(grp["files"]) > 5:
+                    grp["files"] = grp["files"][:5]
+        if isinstance(inv.get("traced_ci_files"), list) and len(inv["traced_ci_files"]) > 15:
+            inv["traced_ci_files"] = inv["traced_ci_files"][:15]
+    text = dump_compact()
+    if len(text) <= MAX_SNAPSHOT_BYTES:
+        return text
+
+    if isinstance(at, dict) and isinstance(at.get("job_details"), list) and at["job_details"]:
+        at["job_details_omitted_for_budget"] = len(at["job_details"])
+        at["job_details"] = []
+    smells = compact.get("test_smells")
+    if isinstance(smells, dict):
+        for k in ("skipped_samples", "hardcoded_sleep_samples", "empty_catch_samples", "go_swallowed_err_samples"):
+            if isinstance(smells.get(k), list) and len(smells[k]) > 8:
+                smells[k] = smells[k][:8]
+    for wf in compact.get("workflows") or []:
+        if isinstance(wf, dict) and isinstance(wf.get("inline_run_commands"), list) and len(wf["inline_run_commands"]) > 5:
+            wf["inline_run_commands"] = wf["inline_run_commands"][:5]
+    text = dump_compact()
+    if len(text) <= MAX_SNAPSHOT_BYTES:
+        return text
+
+    # Trim per-job step arrays while keeping job-level totals, sampled_total_job_sec, and sampled_job_sec_by_workflow
+    if isinstance(at, dict) and isinstance(at.get("jobs"), list):
+        for j in at["jobs"]:
+            if isinstance(j, dict) and isinstance(j.get("steps"), list) and len(j["steps"]) > 5:
+                j["steps_omitted_for_budget"] = len(j["steps"]) - 5
+                j["steps"] = j["steps"][:5]
+    _cap_static_linters(compact, budget=2_500)
+    return dump_compact()
 
 
 def load_workflow_snippets(repo_dir: Path | None) -> dict[str, str]:
@@ -131,9 +184,12 @@ def load_test_snippets(
     if not repo_dir:
         return []
     smells = snapshot_obj.get("test_smells") or {}
-    unreferenced_set = set((snapshot_obj.get("test_inventory") or {}).get("unreferenced_by_ci_files") or [])
-    ordered_in_ci: list[tuple[str, dict, bool]] = []
-    ordered_unreferenced: list[tuple[str, dict, bool]] = []
+    inv = snapshot_obj.get("test_inventory") or {}
+    ci_wf_found = bool(inv.get("ci_workflows_found"))
+    unreferenced_set = set(inv.get("unreferenced_by_ci_files") or [])
+    unreferenced_truncated = int(inv.get("unreferenced_truncated_count") or 0) > 0
+    ordered_in_ci: list[tuple[str, dict, bool | None]] = []
+    ordered_unreferenced: list[tuple[str, dict, bool | None]] = []
     for kind, key in (
         ("empty_catch", "empty_catch_samples"),
         ("go_swallowed_err", "go_swallowed_err_samples"),
@@ -144,8 +200,15 @@ def load_test_snippets(
             if kind == "skipped" and item.get("conditional"):
                 continue
             rel_norm = str(item.get("file") or "").replace("\\", "/")
-            in_ci = rel_norm not in unreferenced_set
-            (ordered_in_ci if in_ci else ordered_unreferenced).append((kind, item, in_ci))
+            if not ci_wf_found:
+                in_ci: bool | None = None
+            elif rel_norm in unreferenced_set:
+                in_ci = False
+            elif unreferenced_truncated:
+                in_ci = None
+            else:
+                in_ci = True
+            (ordered_in_ci if in_ci is not False else ordered_unreferenced).append((kind, item, in_ci))
     ordered = ordered_in_ci + ordered_unreferenced
 
     root = repo_dir.resolve()
@@ -184,15 +247,20 @@ def load_test_snippets(
     return out
 
 
-def _summarize_files(files: list[str], display_limit: int) -> dict:
-    """Compute test/prod flags over the FULL file list before truncating display files."""
+def _summarize_files(files: list[str], display_limit: int, *, total_changed: int | None = None) -> dict:
+    """Compute test/prod flags over the FULL file list before truncating display files.
+    When total_changed > len(files) (e.g., GitHub PR files API caps at 100), never falsely assert touches_test=False.
+    """
     deduped = list(dict.fromkeys(f for f in files if f))
     test_count = sum(1 for f in deduped if is_test_file(f))
+    incomplete = total_changed is not None and total_changed > len(deduped)
+    touches_test: bool | None = True if test_count > 0 else (None if incomplete else False)
     return {
-        "touches_test": test_count > 0,
+        "touches_test": touches_test,
         "test_file_count": test_count,
         "prod_file_count": len(deduped) - test_count,
-        "total_files": len(deduped),
+        "total_files": total_changed if (total_changed is not None and total_changed >= len(deduped)) else len(deduped),
+        "files_incomplete": incomplete,
         "files": deduped[:display_limit],
         "files_truncated": max(0, len(deduped) - display_limit),
     }
@@ -318,11 +386,18 @@ def check_repo_sync(repo_dir: Path | None, repo_slug: str = "", offline: bool = 
         }
     default_branch = def_p.stdout.strip()
 
-    cmp_p = subprocess.run(
-        ["gh", "api", f"repos/{repo_slug}/compare/{local_head}...{default_branch}"],
-        cwd=repo_dir, capture_output=True, text=True, timeout=15,
-    )
-    if cmp_p.returncode == 0:
+    try:
+        cmp_p = subprocess.run(
+            ["gh", "api", f"repos/{repo_slug}/compare/{local_head}...{default_branch}"],
+            cwd=repo_dir, capture_output=True, text=True, timeout=15,
+        )
+    except Exception as exc:
+        cmp_p = None
+        cmp_err = str(exc)[:120]
+    else:
+        cmp_err = ""
+
+    if cmp_p is not None and cmp_p.returncode == 0:
         try:
             cmp_data = json.loads(cmp_p.stdout)
             # compare/{local_head}...{default_branch}: ahead_by = commits default_branch is ahead of local_head
@@ -330,11 +405,16 @@ def check_repo_sync(repo_dir: Path | None, repo_slug: str = "", offline: bool = 
             ahead_by = int(cmp_data.get("behind_by") or 0)
             commits = cmp_data.get("commits") or []
             remote_sha = (commits[-1].get("sha") if commits else (cmp_data.get("base_commit") or {}).get("sha")) or ""
-            is_stale = behind_by > 0 or (bool(remote_sha) and not remote_sha.startswith(local_head))
+            is_stale = behind_by > 0
+            status = "behind" if (behind_by > 0 and ahead_by == 0) else (
+                "diverged" if (behind_by > 0 and ahead_by > 0) else (
+                    "ahead_local" if ahead_by > 0 else "identical"
+                )
+            )
             return {
                 "checked": True,
                 "is_stale": is_stale,
-                "status": cmp_data.get("status") or ("behind" if behind_by else "identical"),
+                "status": status,
                 "local_branch": local_branch,
                 "local_head": local_head[:12],
                 "remote_default_branch": default_branch,
@@ -346,27 +426,50 @@ def check_repo_sync(repo_dir: Path | None, repo_slug: str = "", offline: bool = 
             pass
 
     # Fallback when local_head is unpushed: fetch default branch tip SHA directly
-    tip_p = subprocess.run(
-        ["gh", "api", f"repos/{repo_slug}/commits/{default_branch}", "--jq", ".sha"],
-        cwd=repo_dir, capture_output=True, text=True, timeout=15,
-    )
-    remote_sha = tip_p.stdout.strip() if tip_p.returncode == 0 else ""
-    is_stale = bool(remote_sha) and not remote_sha.startswith(local_head)
-    behind_by = None
+    remote_sha = ""
+    try:
+        tip_p = subprocess.run(
+            ["gh", "api", f"repos/{repo_slug}/commits/{default_branch}", "--jq", ".sha"],
+            cwd=repo_dir, capture_output=True, text=True, timeout=15,
+        )
+        if tip_p.returncode == 0:
+            remote_sha = tip_p.stdout.strip()
+    except Exception as exc:
+        cmp_err = cmp_err or str(exc)[:120]
+
+    behind_by: int | None = None
     if remote_sha:
-        cnt_p = subprocess.run(["git", "rev-list", "--count", f"HEAD..{remote_sha}"], cwd=repo_dir, capture_output=True, text=True, timeout=5)
-        if cnt_p.returncode == 0 and cnt_p.stdout.strip().isdigit():
-            behind_by = int(cnt_p.stdout.strip())
+        if remote_sha.startswith(local_head):
+            behind_by = 0
+        else:
+            try:
+                cnt_p = subprocess.run(
+                    ["git", "rev-list", "--count", f"HEAD..{remote_sha}"],
+                    cwd=repo_dir, capture_output=True, text=True, timeout=5,
+                )
+                if cnt_p.returncode == 0 and cnt_p.stdout.strip().isdigit():
+                    behind_by = int(cnt_p.stdout.strip())
+            except Exception:
+                behind_by = None
+
+    # Only mark stale when behind_by is confirmed > 0 (never mark unpushed local commits with behind_by==0 as stale)
+    if behind_by is not None and behind_by > 0:
+        is_stale, status = True, "behind_or_diverged"
+    elif behind_by == 0:
+        is_stale, status = False, ("identical" if remote_sha.startswith(local_head) else "ahead_local")
+    else:
+        is_stale, status = False, "unknown"
     return {
-        "checked": bool(remote_sha),
+        "checked": behind_by is not None,
         "is_stale": is_stale,
-        "status": "unpushed_or_diverged" if is_stale else "identical",
+        "status": status,
         "local_branch": local_branch,
         "local_head": local_head[:12],
         "remote_default_branch": default_branch,
         "remote_default_sha": remote_sha[:12],
         "behind_by": behind_by,
         "ahead_by": None,
+        **({"note": cmp_err} if cmp_err else {}),
     }
 
 
@@ -396,7 +499,7 @@ def load_recent_prs(
             "errors": ["repo_dir and repo_slug missing"],
         }
 
-    fields = "number,title,state,url,body,files,headRefName,updatedAt,mergedAt"
+    fields = "number,title,state,url,body,files,changedFiles,headRefName,updatedAt,mergedAt"
     results: dict[str, list[dict]] = {"open": [], "merged": []}
     ok_map: dict[str, bool] = {"open": False, "merged": False}
     errors: list[str] = []
@@ -435,6 +538,7 @@ def load_recent_prs(
                 for f in (item.get("files") or [])
                 if isinstance(f, dict) and f.get("path")
             ]
+            changed_files_total = item.get("changedFiles")
             parsed.append({
                 "number": item.get("number"),
                 "title": str(item.get("title") or "")[:140],
@@ -444,7 +548,10 @@ def load_recent_prs(
                 "merged_at": str(item.get("mergedAt") or ""),
                 "url": str(item.get("url") or ""),
                 "body": _clean_pr_body(item.get("body")),
-                **_summarize_files(file_paths, MAX_PR_FILES_DISPLAY),
+                **_summarize_files(
+                    file_paths, MAX_PR_FILES_DISPLAY,
+                    total_changed=int(changed_files_total) if isinstance(changed_files_total, int) else None,
+                ),
             })
         if state == "merged":
             parsed.sort(key=lambda r: r.get("merged_at") or r.get("updated_at") or "", reverse=True)
@@ -488,7 +595,11 @@ def build_prompt(
     repo_sync: dict | None = None,
 ) -> tuple[str, str]:
     if len(snapshot_text) > MAX_SNAPSHOT_BYTES:
-        snapshot_text = snapshot_text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
+        # Caller passed pre-serialized oversized text; re-compact structurally instead of slicing JSON
+        try:
+            snapshot_text = compact_snapshot_for_prompt(json.loads(snapshot_text))
+        except Exception:
+            pass
     labels_rule = (
         "Every entry in the CI Protection & Contract Map MUST cite concrete evidence "
         "(PR #N, `file:line`, workflow/job name, or commit SHA) and carry EXACTLY ONE of these 3 labels: "
@@ -548,7 +659,7 @@ def build_prompt(
         "0. If `repo_sync.is_stale` is true, start line 1 with `⚠️ 本地代码落后远端 ...` (or English equivalent) and make zero 'not implemented / conflicting' claims against merged PRs.\n"
         "1. **CI Snapshot & Attribution (Brief)**: sampling status, `sampled_total_job_sec`, exact pre-computed `sampled_job_sec_by_workflow` (do NOT mis-sum in your head), reconciliation gaps, and `other/mixed` share.\n"
         "2. **What CI Guards vs. Blind Spots**:\n"
-        "   - Explicitly list test files/directories in `test_inventory.unreferenced_by_ci_groups` (test files that NO CI job runs) with exact paths & counts.\n"
+        "   - Explicitly list candidate test files/directories in `test_inventory.unreferenced_by_ci_groups` (describe strictly as '静态未发现 CI 引用' / 'no static CI reference found', NOT absolute 'NO CI job runs') with exact paths & counts.\n"
         "   - Cite evidence (`PR #N`, `file:line`, job name) and one of the 3 labels (`有测试证据` / `没找到测试` / `需要人确认` for zh; `TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION` for en) for key open/merged PRs and env-gated suites.\n"
         "3. **Actionable Findings (MAX 5 ITEMS TOTAL — ONLY items worth acting on)**:\n"
         "   - Combine workflow fixes (PR 1, incl. zizmor/actionlint) and concrete CI-executed test issues (e.g. hardcoded sleeps, unguarded skips) into ONE prioritized list of **at most 5 items**.\n"
@@ -592,22 +703,33 @@ def call_openai(system: str, user: str, model: str, timeout: int) -> str:
         ctype = (getattr(resp, "headers", None) or {}).get("Content-Type", "")
         if "text/event-stream" in ctype.lower():
             chunks: list[str] = []
+            saw_done = False
+            finish_reason = None
             for raw_line in resp:
                 line = raw_line.decode("utf-8", errors="replace").strip()
                 if not line.startswith("data:"):
                     continue
                 body = line[5:].strip()
-                if not body or body == "[DONE]":
+                if not body:
+                    continue
+                if body == "[DONE]":
+                    saw_done = True
                     continue
                 try:
                     ev = json.loads(body)
                 except json.JSONDecodeError:
                     continue
                 for ch in ev.get("choices") or []:
+                    if ch.get("finish_reason"):
+                        finish_reason = ch.get("finish_reason")
                     delta = ch.get("delta") or {}
                     piece = delta.get("content")
                     if isinstance(piece, str) and piece:
                         chunks.append(piece)
+            if finish_reason == "length":
+                raise RuntimeError("OpenAI-compatible SSE response truncated (finish_reason=length)")
+            if not saw_done and finish_reason not in ("stop", "end_turn"):
+                raise RuntimeError(f"OpenAI-compatible SSE stream ended prematurely (EOF before [DONE], finish_reason={finish_reason})")
             content = "".join(chunks).strip()
             if not content:
                 raise RuntimeError("OpenAI-compatible SSE stream returned empty content")
@@ -617,21 +739,32 @@ def call_openai(system: str, user: str, model: str, timeout: int) -> str:
         # Some gateways stream SSE without setting text/event-stream header
         if raw_body.lstrip().startswith("data:"):
             chunks = []
+            saw_done = False
+            finish_reason = None
             for line in raw_body.splitlines():
                 line = line.strip()
                 if not line.startswith("data:"):
                     continue
                 body = line[5:].strip()
-                if not body or body == "[DONE]":
+                if not body:
+                    continue
+                if body == "[DONE]":
+                    saw_done = True
                     continue
                 try:
                     ev = json.loads(body)
                 except json.JSONDecodeError:
                     continue
                 for ch in ev.get("choices") or []:
+                    if ch.get("finish_reason"):
+                        finish_reason = ch.get("finish_reason")
                     piece = (ch.get("delta") or {}).get("content")
                     if isinstance(piece, str) and piece:
                         chunks.append(piece)
+            if finish_reason == "length":
+                raise RuntimeError("OpenAI-compatible stream truncated (finish_reason=length)")
+            if not saw_done and finish_reason not in ("stop", "end_turn"):
+                raise RuntimeError(f"OpenAI-compatible stream ended prematurely (EOF before [DONE], finish_reason={finish_reason})")
             content = "".join(chunks).strip()
             if not content:
                 raise RuntimeError("OpenAI-compatible stream returned empty content")
@@ -641,6 +774,8 @@ def call_openai(system: str, user: str, model: str, timeout: int) -> str:
     choices = data.get("choices") or []
     if not choices or not isinstance(choices[0], dict):
         raise RuntimeError(f"Unexpected OpenAI-compatible response shape: {list(data.keys())}")
+    if choices[0].get("finish_reason") == "length":
+        raise RuntimeError("OpenAI-compatible response truncated (finish_reason=length)")
     content = (choices[0].get("message") or {}).get("content")
     if not isinstance(content, str) or not content.strip():
         raise RuntimeError("OpenAI-compatible API returned empty content")
@@ -670,6 +805,8 @@ def call_anthropic(system: str, user: str, model: str, timeout: int) -> str:
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8"))
+    if data.get("stop_reason") == "max_tokens":
+        raise RuntimeError("Anthropic API response truncated (stop_reason=max_tokens)")
     blocks = data.get("content") or []
     texts = [b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"]
     combined = "\n".join(t for t in texts if t).strip()

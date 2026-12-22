@@ -57,7 +57,7 @@ def detect_repo_slug(repo_dir: Path) -> str | None:
     rc, out, _ = run_cmd(["git", "remote", "get-url", "origin"], repo_dir, timeout=5)
     if rc != 0:
         return None
-    m = re.search(r"github\.com[:/]([^/]+/[^/.]+?)(?:\.git)?$", out.strip())
+    m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$", out.strip())
     return m.group(1) if m else None
 
 
@@ -365,7 +365,27 @@ def scan_test_inventory(repo_dir: Path) -> dict:
     # Detect repo-wide language runners
     go_all = bool(re.search(r"\bgo\s+test\b[^\n]*\./\.\.\.", norm_corpus))
     cargo_all = bool(re.search(r"\bcargo\s+test\b(?![^\n]*\s-p\s)", norm_corpus))
-    pytest_all = bool(re.search(r"\bpytest\b(?!\s+[A-Za-z0-9_./-]+)", norm_corpus))
+    # pytest with no path target (flags like -q, -v, --tb=short, -k expr are fine; explicit test paths are not repo-wide)
+    pytest_all = False
+    for m in re.finditer(r"(?:^|[;&|:]\s*)(?:python3?\s+-m\s+)?pytest\b([^\n;&|]*)", norm_corpus, re.M):
+        tokens = m.group(1).split()
+        has_path_arg = False
+        skip_next = False
+        for tok in tokens:
+            if skip_next:
+                skip_next = False
+                continue
+            if tok in ("-k", "-m", "-c", "-o", "-n", "--maxfail", "--junitxml", "--rootdir", "--ignore", "--deselect"):
+                skip_next = True
+                continue
+            if tok.startswith("-"):
+                continue
+            has_path_arg = True
+            break
+        if not has_path_arg:
+            pytest_all = True
+            break
+
     swift_pkg_text = ""
     if "Package.swift" in traced:
         try:
@@ -374,6 +394,17 @@ def scan_test_inventory(repo_dir: Path) -> dict:
             pass
     # Detect shell loop patterns like `packages/$package` or `packages/${pkg}`
     loop_roots = set(re.findall(r"([A-Za-z0-9_.-]+)/\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", norm_corpus))
+    generic_top_dirs = {"test", "tests", "__tests__", "spec", "specs"}
+
+    def _dir_referenced_as_suite(prefix: str) -> bool:
+        """True if `prefix` is referenced as a directory/project root, not solely as part of one unrelated file path."""
+        for m in re.finditer(re.escape(prefix) + r"(?![A-Za-z0-9_.-])", norm_corpus):
+            tail = norm_corpus[m.end():m.end() + 80]
+            # If immediately followed by `/some_specific_test_file`, that mention only targets that file, not the whole dir
+            if re.match(r"/[A-Za-z0-9_./-]+\.(?:py|js|mjs|cjs|ts|tsx|go|rb|java|cs|swift|rs)\b", tail):
+                continue
+            return True
+        return False
 
     def is_referenced(rel: str) -> bool:
         parts = rel.split("/")
@@ -387,7 +418,10 @@ def scan_test_inventory(repo_dir: Path) -> dict:
         if rel.endswith(".swift") and swift_pkg_text:
             if grp in swift_pkg_text or (len(parts) >= 2 and parts[1] in swift_pkg_text):
                 return True
-        if rel in norm_corpus or grp in norm_corpus:
+        if rel in norm_corpus:
+            return True
+        # Only match group prefix as a directory reference when it is not a bare generic top dir (`tests/a.py` != `tests/b.py`)
+        if (len(parts) > 2 or grp.lower() not in generic_top_dirs) and _dir_referenced_as_suite(grp):
             return True
         if len(parts) >= 2 and parts[0] in loop_roots and re.search(rf"\b{re.escape(parts[1])}\b", norm_corpus):
             return True
@@ -405,7 +439,9 @@ def scan_test_inventory(repo_dir: Path) -> dict:
         grp = "/".join(parts[:2]) if len(parts) > 2 else parts[0]
         grouped[grp].append(rel)
 
+    cap = 200
     return {
+        "total_candidate_test_files": len(all_tests),
         "total_test_files": len(all_tests),
         "ci_workflows_found": True,
         "traced_ci_files": traced,
@@ -414,8 +450,9 @@ def scan_test_inventory(repo_dir: Path) -> dict:
             {"dir": grp, "count": len(items), "files": items[:15]}
             for grp, items in sorted(grouped.items())
         ],
-        "unreferenced_by_ci_files": unreferenced[:50],
-        "unreferenced_truncated_count": max(0, len(unreferenced) - 50),
+        "unreferenced_by_ci_files": unreferenced[:cap],
+        "unreferenced_truncated_count": max(0, len(unreferenced) - cap),
+        "note": "Static heuristic only: lists candidate test files with no static CI workflow/script reference found.",
     }
 
 
@@ -667,7 +704,7 @@ def fetch_actions_telemetry(repo_slug: str, days: int, max_runs: int, max_job_sa
             by_wf_us[wf_key] += d["total_us"]
             by_wf_has[wf_key] = True
     sampled_job_sec_by_wf = (
-        {k: round(by_wf_us[k] / 1_000_000, 1) for k in sorted(by_wf_has)}
+        {k: by_wf_us[k] / 1_000_000 for k in sorted(by_wf_has)}
         if available else {}
     )
     return {
