@@ -82,8 +82,12 @@ Output one concise periodic digest:
 3. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
 4. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs).
 
-## Running Headlessly Inside GitHub Actions CI
+## Recommended Operating Model (Two-Tier Pairing)
 
-Copy [`examples/siever-ci-audit.yml`](examples/siever-ci-audit.yml) into `.github/workflows/` (keep it on `schedule` / `workflow_dispatch`, never as a blocking PR check):
-- **Tier 1 (no LLM key):** runs `ci_snapshot.py` only and archives objective step timings + static smells.
-- **Tier 2 (API or coding agent):** configure `OPENAI_API_KEY` (with optional `OPENAI_BASE_URL` for DeepSeek, OpenRouter, Gemini, Ark, or self-hosted endpoints) or `ANTHROPIC_API_KEY` to invoke the zero-dependency [`scripts/ci_report.py`](scripts/ci_report.py) reporter, or swap in Claude Code Action / Codex CLI.
+Use the two modes together instead of turning the CI reporter into an autonomous code-editing bot:
+1. **Scheduled Headless CI Triage (`ci_snapshot.py` + optional `ci_report.py` via API):**
+   Copy [`examples/siever-ci-audit.yml`](examples/siever-ci-audit.yml) into `.github/workflows/` on `schedule` / `workflow_dispatch` (never as a blocking PR check).
+   - **Zero-key mode:** runs `ci_snapshot.py` only to track objective job/step durations and workflow smells.
+   - **API triage mode:** configure `OPENAI_API_KEY` (with optional `OPENAI_BASE_URL` for DeepSeek, OpenRouter, Ark, Gemini, or vLLM) or `ANTHROPIC_API_KEY` to generate a single-call read-only digest. Pass `--include-test-snippets` explicitly if you want up to 5 bounded (±25-line) prioritized test snippets attached alongside recent `git log` churn/`fix:` hotspots. API mode flags **high-priority candidates only**—it never claims runtime proof.
+2. **Interactive Deep Investigation & PR Execution (Claude Code / Codex / Cursor / Antigravity):**
+   When the periodic digest flags real waste, a suspected fake-green test, or a core hotspot, invoke `siever-ci` in your local coding agent to inspect full call chains, prove gaps with 3× Red-Green verification (or hand off E2E to `SurfaceLoom` / Playwright), and open clean PR 1 (CI slimming) / PR 2 (core hardening).

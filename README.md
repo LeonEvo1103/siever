@@ -26,24 +26,27 @@
 | [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
 | [`cmd/siever`](cmd/siever/) (`v0.2`) | **Frozen** | Zero-cgo Go stdlib mutation & 3× Red-Green `--prove` CLI for locking regression coverage on already-trusted Go code |
 
-## Quick start: Periodic CI & Fake-Green Audit (`siever-ci`)
+## Quick start & Recommended Usage (`siever-ci`)
 
-Install the skill in Claude Code, Codex, Cursor, or Antigravity:
+**Recommended two-tier workflow:**
+1. **Scheduled CI triage (automated watchdog via API or zero-key snapshot):** Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into `.github/workflows/` on a daily/weekly/monthly `schedule`. It collects microsecond-reconciled job/step timings with zero API keys, and when `OPENAI_API_KEY` (including OpenAI-compatible `OPENAI_BASE_URL` such as DeepSeek, Ark, OpenRouter, Gemini, or vLLM) or `ANTHROPIC_API_KEY` is configured, runs a single read-only [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) call to produce a concise digest. Pass `--include-test-snippets` to opt in to attaching up to 5 bounded (±25-line) test-smell snippets plus recent `git log` churn/`fix:` hotspots for high-signal candidate triage.
+2. **Deep investigation & PR execution (local coding agent):** When the scheduled digest flags real workflow waste, a suspected fake-green test, or a core hotspot, run `siever-ci` in Claude Code, Codex, Cursor, or Antigravity to trace full call chains, prove gaps with 3× Red-Green checks (or hand off E2E to [SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom) / Playwright), and split fixes into clean workflow-only and test-only PRs.
+
+Install the skill for interactive local use:
 
 ```bash
 npx skills add LeonEvo1103/siever
 ```
 
-Or run the read-only GitHub Actions & test-smell snapshot directly on any repository with your preferred window (`--days 1` daily, `--days 7` weekly, `--days 30` monthly; add `--offline` for static-only audits):
+Or run the read-only snapshot directly with your preferred window (`--days 1` daily, `--days 7` weekly, `--days 30` monthly; add `--offline` for static-only audits):
 
 ```bash
 python3 skills/siever-ci/scripts/ci_snapshot.py --repo-dir /path/to/repo --days 7 --out /tmp/ci_snapshot.json
+# Optional single-call API digest (add --include-test-snippets to opt in to bounded test context):
+python3 skills/siever-ci/scripts/ci_report.py --snapshot /tmp/ci_snapshot.json --repo-dir /path/to/repo --include-test-snippets
 ```
 
-**Embed directly into GitHub Actions (API or Coding Agent):**
-Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into any repository's `.github/workflows/` on a `schedule` (daily/weekly/monthly). It collects the objective snapshot with zero API keys, and optionally generates a Markdown digest via [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) using **OpenAI / OpenAI-compatible APIs** (`OPENAI_API_KEY`, optional `OPENAI_BASE_URL` for DeepSeek, OpenRouter, Ark, Gemini, vLLM), **Anthropic Messages API** (`ANTHROPIC_API_KEY`), or Claude Code Action / Codex CLI.
-
-`ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your host LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.
+`ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.
 
 ## FAQ & Key Takeaways
 

@@ -13,9 +13,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
@@ -24,6 +27,10 @@ DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5"
 MAX_WORKFLOW_BYTES = 40_000
 MAX_SNAPSHOT_BYTES = 120_000
+MAX_TEST_SNIPPET_BYTES = 16_000
+MAX_TEST_SNIPPETS = 5
+TEST_SNIPPET_RADIUS = 25
+FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
 
 
 def load_workflow_snippets(repo_dir: Path | None) -> dict[str, str]:
@@ -50,13 +57,121 @@ def load_workflow_snippets(repo_dir: Path | None) -> dict[str, str]:
     return out
 
 
-def build_prompt(skill_text: str, snapshot_text: str, workflows: dict[str, str], lang: str) -> tuple[str, str]:
+def load_test_snippets(
+    repo_dir: Path | None,
+    snapshot_obj: dict,
+    max_items: int = MAX_TEST_SNIPPETS,
+    radius: int = TEST_SNIPPET_RADIUS,
+    max_bytes: int = MAX_TEST_SNIPPET_BYTES,
+) -> list[dict]:
+    if not repo_dir:
+        return []
+    smells = snapshot_obj.get("test_smells") or {}
+    ordered: list[tuple[str, dict]] = []
+    for kind, key in (
+        ("empty_catch", "empty_catch_samples"),
+        ("go_swallowed_err", "go_swallowed_err_samples"),
+        ("hardcoded_sleep", "hardcoded_sleep_samples"),
+        ("skipped", "skipped_samples"),
+    ):
+        for item in smells.get(key) or []:
+            if kind == "skipped" and item.get("conditional"):
+                continue
+            ordered.append((kind, item))
+
+    root = repo_dir.resolve()
+    seen_buckets: set[tuple[str, int]] = set()
+    out: list[dict] = []
+    used = 0
+    for kind, item in ordered:
+        if len(out) >= max_items:
+            break
+        rel = str(item.get("file") or "")
+        line = int(item.get("line") or 0)
+        if not rel or line <= 0:
+            continue
+        bucket = (rel, line // max(1, radius))
+        if bucket in seen_buckets:
+            continue
+        try:
+            target = (root / rel).resolve()
+            target.relative_to(root)
+            if not target.is_file():
+                continue
+            lines = target.read_text(errors="replace").splitlines()
+        except Exception:
+            continue
+        start = max(1, line - radius)
+        end = min(len(lines), line + radius)
+        body = "\n".join(f"{ln:4d}: {lines[ln - 1]}" for ln in range(start, end + 1))
+        if used + len(body) > max_bytes:
+            continue
+        seen_buckets.add(bucket)
+        used += len(body)
+        out.append({"kind": kind, "file": rel, "line": line, "start_line": start, "end_line": end, "code": body})
+    return out
+
+
+def load_recent_git_hotspots(repo_dir: Path | None, limit: int = 40) -> dict:
+    if not repo_dir:
+        return {"available": False, "note": "repo_dir not provided"}
+    try:
+        p = subprocess.run(
+            ["git", "log", f"-n{limit}", "--name-only", "--format=COMMIT\t%h\t%s"],
+            cwd=repo_dir, capture_output=True, text=True, timeout=10,
+        )
+    except Exception as exc:
+        return {"available": False, "note": str(exc)[:120]}
+    if p.returncode != 0 or not p.stdout.strip():
+        return {"available": False, "note": (p.stderr.strip() or "git log empty")[:120]}
+
+    commits = []
+    cur = None
+    for raw_line in p.stdout.splitlines():
+        if raw_line.startswith("COMMIT\t"):
+            if cur:
+                commits.append(cur)
+            parts = raw_line.split("\t", 2)
+            cur = {"sha": parts[1], "subject": parts[2] if len(parts) > 2 else "", "files": []}
+        elif cur and raw_line.strip():
+            cur["files"].append(raw_line.strip())
+    if cur:
+        commits.append(cur)
+
+    churn: Counter[str] = Counter()
+    recent_fixes = []
+    for c in commits:
+        for f in c["files"]:
+            if not re.search(r"(_test\.go$|\.(test|spec)\.|test_[^/]+\.py$)", f):
+                churn[f] += 1
+        if FIX_SUBJ_RE.search(c["subject"]) and len(recent_fixes) < 10:
+            recent_fixes.append({"sha": c["sha"], "subject": c["subject"][:100], "files": c["files"][:6]})
+
+    return {
+        "available": True,
+        "commits_inspected": len(commits),
+        "shallow_note": "limited git history (<10 commits; fetch-depth may be shallow)" if len(commits) < 10 else "",
+        "top_churn_files": [{"file": f, "touches": n} for f, n in churn.most_common(10)],
+        "recent_fix_commits": recent_fixes,
+    }
+
+
+def build_prompt(
+    skill_text: str,
+    snapshot_text: str,
+    workflows: dict[str, str],
+    lang: str,
+    test_snippets: list[dict] | None = None,
+    git_hotspots: dict | None = None,
+) -> tuple[str, str]:
     if len(snapshot_text) > MAX_SNAPSHOT_BYTES:
         snapshot_text = snapshot_text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
     system = (
         "You are a strict, read-only CI & test-trustworthiness auditor following siever-ci.\n"
         "Never fabricate numbers, never claim 100% coverage when sampling is partial/truncated, "
         "never call workflow reruns proven flaky tests, and never recommend auto-deleting unit tests.\n"
+        "In headless API mode you have NOT executed tests or injected faults: label every fake-green "
+        "or hotspot finding strictly as a high-priority candidate requiring human or local coding-agent 3x Red-Green proof.\n"
         f"Write the final report in {'concise Chinese' if lang == 'zh' else 'concise English'} Markdown."
     )
     user_parts = [
@@ -66,11 +181,19 @@ def build_prompt(skill_text: str, snapshot_text: str, workflows: dict[str, str],
     if workflows:
         wf_blocks = [f"### `{name}`\n```yaml\n{body.strip()}\n```" for name, body in workflows.items()]
         user_parts.append("## Repository Workflows\n" + "\n\n".join(wf_blocks))
+    if test_snippets:
+        snip_blocks = [
+            f"### `{s['file']}:{s['line']}` ({s['kind']}, lines {s['start_line']}-{s['end_line']})\n```\n{s['code']}\n```"
+            for s in test_snippets
+        ]
+        user_parts.append("## Prioritized Test Smell Snippets (Bounded Context)\n" + "\n\n".join(snip_blocks))
+    if git_hotspots and git_hotspots.get("available"):
+        user_parts.append("## Recent Git Churn & `fix:` Commits\n```json\n" + json.dumps(git_hotspots, indent=2, ensure_ascii=False) + "\n```")
     user_parts.append(
         "## Task\nProduce a concise periodic CI & test-trustworthiness audit digest covering:\n"
         "1. Sampled CI time, coverage/truncation state, and Step-level bucket attribution (`e2e`, `integration`, `unit`, `build_release`, `static_policy`, `other`, using `other/mixed` whenever inseparable).\n"
         "2. Verified workflow issues & redundancy candidates for PR 1 (CI Slimming) with exact file/line references and rejected false positives.\n"
-        "3. Suspected fake-green / skipped / sleep-based test smells for human sign-off (never auto-delete).\n"
+        "3. High-priority fake-green / skipped / sleep-based test candidates for human or local-agent verification (never claim runtime-proven, never auto-delete).\n"
         "4. Top 3–5 concrete core hardening or E2E handoff candidates for PR 2."
     )
     return system, "\n\n".join(user_parts)
@@ -152,7 +275,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Generate a periodic siever-ci audit digest via OpenAI-compatible or Anthropic API.")
     ap.add_argument("--snapshot", required=True, help="Path to ci_snapshot.py JSON output")
     ap.add_argument("--skill", default=str(Path(__file__).resolve().parent.parent / "SKILL.md"), help="Path to SKILL.md")
-    ap.add_argument("--repo-dir", default="", help="Optional repository dir to include .github/workflows/*.yml")
+    ap.add_argument("--repo-dir", default="", help="Optional repository dir to include .github/workflows/*.yml and recent git hotspots")
+    ap.add_argument("--include-test-snippets", action="store_true", help="Opt-in: attach up to 5 bounded (+-25 line) test code snippets around top test smells")
     ap.add_argument("--provider", default="auto", choices=("auto", "openai", "anthropic"), help="API provider")
     ap.add_argument("--model", default="", help="Model override (or set SIEVER_CI_MODEL)")
     ap.add_argument("--lang", default="en", choices=("en", "zh"), help="Output report language")
@@ -162,15 +286,20 @@ def main() -> int:
     args = ap.parse_args()
 
     snapshot_text = Path(args.snapshot).read_text(encoding="utf-8")
-    json.loads(snapshot_text)  # validate JSON early
+    snapshot_obj = json.loads(snapshot_text)  # validate JSON early
     skill_text = Path(args.skill).read_text(encoding="utf-8")
-    workflows = load_workflow_snippets(Path(args.repo_dir).resolve()) if args.repo_dir else {}
-    system, user = build_prompt(skill_text, snapshot_text, workflows, args.lang)
+    repo_path = Path(args.repo_dir).resolve() if args.repo_dir else None
+    workflows = load_workflow_snippets(repo_path)
+    test_snippets = load_test_snippets(repo_path, snapshot_obj) if (args.include_test_snippets and repo_path) else []
+    git_hotspots = load_recent_git_hotspots(repo_path) if repo_path else None
+    system, user = build_prompt(skill_text, snapshot_text, workflows, args.lang, test_snippets, git_hotspots)
 
     if args.dry_run:
         print(json.dumps({
             "dry_run": True,
             "workflows_included": sorted(workflows.keys()),
+            "test_snippets_included": [f"{s['file']}:{s['line']} ({s['kind']})" for s in test_snippets],
+            "git_hotspots_available": bool(git_hotspots and git_hotspots.get("available")),
             "system_chars": len(system),
             "user_chars": len(user),
         }, indent=2))

@@ -75,7 +75,50 @@ class TestCIReport(unittest.TestCase):
             self.assertIn(".github/workflows/ci.yml", snips)
             sys_p, usr_p = rep.build_prompt("# Skill", '{"ok":true}', snips, "zh")
             self.assertIn("Chinese", sys_p)
+            self.assertIn("high-priority candidate", sys_p)
             self.assertIn(".github/workflows/ci.yml", usr_p)
+
+    def test_test_snippets_prioritize_swallows_dedupe_and_block_traversal(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            t1 = root / "a_test.go"
+            t1.write_text("\n".join(f"line {i}" for i in range(1, 80)) + "\n")
+            snap = {
+                "test_smells": {
+                    "empty_catch_samples": [{"file": "../escape.js", "line": 1}],
+                    "go_swallowed_err_samples": [
+                        {"file": "a_test.go", "line": 30},
+                        {"file": "a_test.go", "line": 32},  # same +-25 bucket, deduped
+                    ],
+                    "hardcoded_sleep_samples": [{"file": "a_test.go", "line": 70}],
+                    "skipped_samples": [
+                        {"file": "a_test.go", "line": 10, "conditional": True},
+                        {"file": "a_test.go", "line": 5, "conditional": False},
+                    ],
+                }
+            }
+            snips = rep.load_test_snippets(root, snap, max_items=5, radius=10)
+            self.assertEqual([(s["kind"], s["line"]) for s in snips], [
+                ("go_swallowed_err", 30),
+                ("hardcoded_sleep", 70),
+                ("skipped", 5),
+            ])
+            self.assertIn("  30: line 30", snips[0]["code"])
+
+    def test_recent_git_hotspots_graceful_degrade_and_parse(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            res = rep.load_recent_git_hotspots(Path(td))
+            self.assertFalse(res["available"])
+
+        fake_log = "COMMIT\tabc123\tfix(poll): dedup merged\nserver/poll.go\nserver/poll_test.go\nCOMMIT\tdef456\tfeat: add metric\nserver/poll.go\n"
+        fake_proc = mock.Mock(returncode=0, stdout=fake_log, stderr="")
+        with mock.patch("subprocess.run", return_value=fake_proc):
+            res = rep.load_recent_git_hotspots(Path("."))
+        self.assertTrue(res["available"])
+        self.assertEqual(res["commits_inspected"], 2)
+        self.assertEqual(res["top_churn_files"][0], {"file": "server/poll.go", "touches": 2})
+        self.assertEqual(len(res["recent_fix_commits"]), 1)
+        self.assertEqual(res["recent_fix_commits"][0]["sha"], "abc123")
 
 
 if __name__ == "__main__":
