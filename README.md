@@ -1,14 +1,61 @@
-# siever · CLI frozen at v0.2
+# siever
 
-[Post-mortem](POSTMORTEM.md) · [Weekly CI audit](skills/siever-ci/) · [Fake-green example](examples/fake-green-poll-dedup/) · [Experiments](experiments/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml/badge.svg)](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml)
+[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Agent Skill: siever-ci](https://img.shields.io/badge/Agent%20Skill-siever--ci-7c5cff)](skills/siever-ci/SKILL.md)
 
-**Why we stopped** — Historical replay hit just 1 of 12 cases, below our
-preregistered 10% threshold. Both tests that hit would have blocked the real fix.
+**Weekly GitHub Actions CI & fake-green test audit skill (`siever-ci`), empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
 
-Use the CLI below to check regression coverage for behavior you already trust.
-Review the expected behavior before accepting any generated test.
+[Empirical Post-Mortem](POSTMORTEM.md) ·
+[Weekly CI Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
+[Fake-Green Case Study](examples/fake-green-poll-dedup/README.md) ·
+[Experiments Archive](experiments/) ·
+[Machine-Readable Index (`llms.txt`)](llms.txt) ·
+[Companion E2E Framework: SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)
 
-## Frozen CLI reference
+> **Status: Mutation CLI frozen at `v0.2`; active asset is `skills/siever-ci/`.**
+> In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and extracted what actually works in practice: weekly CI waste/redundancy auditing, fake-green test triage, and deterministic 3× Red-Green regression locking for already-trusted code.
+
+## What's in this repository
+
+| Component | Status | Purpose |
+| --- | --- | --- |
+| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Weekly GitHub Actions CI & test-trustworthiness audit skill for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + 24 unit tests) |
+| [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E (zero spin, all raw JSON archived) |
+| [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
+| [`cmd/siever`](cmd/siever/) (`v0.2`) | **Frozen** | Zero-cgo Go stdlib mutation & 3× Red-Green `--prove` CLI for locking regression coverage on already-trusted Go code |
+
+## Quick start: Weekly CI & Fake-Green Audit (`siever-ci`)
+
+Install the skill in Claude Code, Codex, Cursor, or Antigravity:
+
+```bash
+npx skills add LeonEvo1103/siever
+```
+
+Or run the read-only GitHub Actions & test-smell snapshot directly on any repository (requires Python 3.9+ and `gh` CLI; add `--offline` for static-only audits):
+
+```bash
+python3 skills/siever-ci/scripts/ci_snapshot.py --repo-dir /path/to/repo --days 30 --out /tmp/ci_snapshot.json
+```
+
+`ci_snapshot.py` outputs raw workflow/job/step timings (reconciled in integer microseconds, with explicit truncation/failure states and optional `actionlint`) so your host LLM can attribute CI time across `e2e`, `integration`, `unit`, `build_release`, `static_policy`, and `other` without brittle E2E regexes or hallucinated totals.
+
+## FAQ & Key Takeaways
+
+**Does LLM mutation testing catch new bugs in pull requests?**
+Not reliably when gated on passing the current PR code. Because a green-on-HEAD proof treats the PR as ground truth, it locks existing branches instead of questioning missing guards (`defer Unlock()`, negative-timeout checks, `TLSConfig.Clone()`, case-insensitive header parsing). See [POSTMORTEM.md](POSTMORTEM.md) for full data from 30 merged PRs and 12 historical bug replays.
+
+**How does `siever` relate to [SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)?**
+`siever-ci` audits repository-wide GitHub Actions waste, fake-green unit/integration tests, and workflow hygiene on any repo. When an audit surfaces an AI-agent UI, approval, cancellation, or external side-effect gap that unit tests cannot guard, `siever-ci` hands off E2E verification to [SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom) (`surfaceloom-verify` / `surfaceloom-review`).
+
+**Will `siever-ci` automatically delete "useless" unit tests?**
+No. Experiment D showed that mechanical "water test" deletion heuristics produce ~81% false alarms (`17 / 21`). `siever-ci` only removes waste at the `.github/workflows/` layer and reports suspected dead or fake-green tests with `file:line` for human sign-off.
+
+## Frozen CLI reference (`v0.2`)
+
+Use the frozen Go CLI below only to check regression coverage for behavior you already trust, and always review expected behavior before accepting any generated test.
 
 Find gaps in a test suite by introducing small business-logic changes in disposable
 Git worktrees. The skeptic reviews surviving changes for equivalence and

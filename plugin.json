@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "siever",
+  "version": "0.2.0",
+  "description": "Weekly GitHub Actions CI & test-trustworthiness governance skill (siever-ci) with objective step-level snapshots, fake-green test auditing, and pluggable E2E handoff.",
+  "author": {
+    "name": "LeonEvo1103",
+    "url": "https://github.com/LeonEvo1103"
+  },
+  "homepage": "https://github.com/LeonEvo1103/siever",
+  "repository": "https://github.com/LeonEvo1103/siever",
+  "license": "MIT",
+  "keywords": [
+    "ci-governance",
+    "github-actions",
+    "fake-green-tests",
+    "mutation-testing",
+    "test-trustworthiness",
+    "regression-testing",
+    "sdet"
+  ]
+}

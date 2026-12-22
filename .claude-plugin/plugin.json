@@ -1,0 +1,22 @@
+{
+  "name": "siever",
+  "version": "0.2.0",
+  "description": "Audit GitHub Actions workflows for wasted/redundant CI, expose fake-green tests and silent skips, and harden critical paths with 3x Red-Green proofs (siever-ci).",
+  "author": {
+    "name": "LeonEvo1103",
+    "url": "https://github.com/LeonEvo1103"
+  },
+  "homepage": "https://github.com/LeonEvo1103/siever",
+  "repository": "https://github.com/LeonEvo1103/siever",
+  "license": "MIT",
+  "keywords": [
+    "ci-governance",
+    "github-actions",
+    "fake-green-tests",
+    "mutation-testing",
+    "test-trustworthiness",
+    "regression-testing",
+    "sdet"
+  ],
+  "skills": "./skills"
+}
