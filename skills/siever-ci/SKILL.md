@@ -66,7 +66,7 @@ Verify every workflow smell in source before recommending changes (reject false 
 
 1. **Fake-green & dead-test triage (human sign-off only):**
    - Inspect `skipped_samples`, `hardcoded_sleep_samples`, `empty_catch_samples`, and `go_swallowed_err_samples` in source to separate genuine fake-greens (early-exit polling, unconditional skips, sleep-based concurrency guesses) from valid tests.
-   - **Recent `fix:` commits** — For fixes merged during the chosen audit window (e.g., recent days or past 1–4 weeks), reproduce a green baseline in a disposable checkout. Revert only the production fix, inspect the diff to confirm the revert took effect and keep the regression test unchanged. Verify from uncached runner output that the named test actually executed without skipping on both revisions. A test that stays green is a **high-priority candidate for human review**. Check the intended contract and alternate code paths before deciding whether it missed the bug. Record build failures, skips and ineffective reverts as inconclusive.
+   - **Recent `fix:` commits** — For fixes merged during the chosen audit window, reproduce a green baseline in a disposable checkout, revert only the production fix, and keep the regression test unchanged. Verify from uncached runner output that the named test actually executed without skipping on both revisions. **If the test turns red, DROP the commit from the report (it is already guarded).** Only include it if it stays green after revert. Unexecuted checks may ONLY be labeled `"待查" / UNVERIFIED` and MUST NOT be ranked or recommended for adding tests.
 2. **Harden 3–5 high-churn core hotspots (Red-Green 3× gate):**
    - Pick 3–5 core files touched frequently or fixed recently (`git log -n 40`).
    - **Unit / backend paths:** in a disposable worktree, break one critical invariant, confirm existing CI misses it, then add/tighten a test (test files only) proving **3× Green** on clean code and **3× Red** on the fault. For Go repos, frozen `siever --prove` (v0.2) may be used as an optional local prover.
@@ -76,16 +76,14 @@ Verify every workflow smell in source before recommending changes (reject false 
 
 ## Stage 5: Audit Deliverable
 
-Output one concise periodic digest:
-1. **Sampled CI time and coverage** — include sampling status, truncation, reconciliation gaps, attributed subtotals, `other/mixed` share, and sub-tag dictionary updates.
-2. **CI Protection & Contract Map (What's Pinned, What's Pending, What's Linked):**
+Output one concise periodic digest (**HARD CAP: at most 5 actionable items total**—only keep items a maintainer would actually act on):
+0. **Freshness check (mandatory):** before auditing, compare local `HEAD` against the remote default branch. Switch to the latest default branch if behind; otherwise state `代码落后 N 个提交` / `checkout is N commits behind` on line 1 and make zero "not implemented / conflicting" claims against merged PRs.
+1. **Sampled CI time and coverage** — include sampling status, truncation, reconciliation gaps, exact pre-computed per-workflow job seconds (`sampled_job_sec_by_workflow`), attributed subtotals, `other/mixed` share, and sub-tag dictionary updates.
+2. **CI Protection & Contract Map (What's Pinned, What's Unreferenced, What's Pending):**
    - **Strict evidence rule:** every item MUST cite concrete evidence (`PR #N`, `file:line`, workflow/job name, or commit SHA) and be tagged with exactly one of 3 labels: **`TEST_EVIDENCE` (`有测试证据`)**, **`NO_TEST_FOUND` (`没找到测试`)**, or **`NEEDS_HUMAN_CONFIRMATION` (`需要人确认`)**. Omit anything without evidence. Never equate "touched a test file" (`touches_test: true`) with "behavior is proven locked". If PR metadata could not be fetched, report `"PR data unavailable"` (`未获取`) explicitly—never guess PRs.
-   - **What CI currently runs/guards:** exact active workflow jobs/commands vs. skipped/unobserved blind spots (distinguish running a test command from verifying specific behavior assertions in test code).
-   - **Open & recently merged PR behaviors:** open and merged PRs (citing `PR #N`, state, PR description intent, and full-file test coverage status) whose edge cases are not yet locked by tests—or whose intended business contract needs human confirmation *before* adding a green-on-HEAD regression lock (preventing accidentally cementing a bug).
-   - **Cross-links & coupling:** evidence-backed links between workflows, triggers, env flags, PRs, and test suites (e.g., which deploy script lacks a CI path trigger, which CI env flag gates conditional skips, or which skipped/flaky test masks a recent `fix:` path).
-3. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
-4. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
-5. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs), after confirming the intended business contract.
+   - **What CI runs vs. unreferenced test files:** explicitly list test files/directories that NO CI job runs (`test_inventory.unreferenced_by_ci_groups`) alongside active workflow jobs/commands and env-gated suites. Never claim an unreferenced test file flakes under CI load.
+   - **Open & recently merged PR behaviors:** open and merged PRs (merged sorted by `updatedAt`/`mergedAt` desc) whose edge cases need human contract sign-off *before* adding a regression lock.
+3. **Actionable Findings (Max 5 items total):** verified workflow bugs/redundancies (PR 1), real CI-executed fake-green/sleep candidates, or revert-verified test gaps (PR 2). Drop anything already fixed or unverified (unexecuted `fix:` checks go only in a brief unranked `待查 / UNVERIFIED` note).
 
 ## Recommended Operating Model (Two-Tier Pairing)
 

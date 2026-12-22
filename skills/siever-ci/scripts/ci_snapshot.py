@@ -20,11 +20,29 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SKIP_RE = re.compile(r"\b(t\.Skip|test\.skip|it\.skip|describe\.skip|pytest\.mark\.skip|pytest\.skip|xit\(|xdescribe\()")
+COND_SKIP_RE = re.compile(r"(\?.*skip|\?\s*[\w$.]+\s*:|if\s*\(|env\.|process\.env|os\.Getenv|os\.environ|skipIf)", re.I)
 SLEEP_RE = re.compile(r"(waitForTimeout\s*\(|time\.Sleep\s*\(|time\.sleep\s*\(|setTimeout\s*\([^,]+,\s*\d{3,})")
 EMPTY_CATCH_RE = re.compile(r"catch\s*(?:\([^)]*\))?\s*\{\s*\}")
 GO_SWALLOW_RE = re.compile(r"^\s*_\s*=\s*(json\.(?:Unmarshal|NewDecoder)|yaml\.Unmarshal|strconv\.|os\.(?:WriteFile|Mkdir|Remove)|exec\.Command|db\.|tx\.)")
-TEST_FILE_RE = re.compile(r"(_test\.go$|\.(test|spec)\.(ts|tsx|js|jsx|mjs)$|(^|/)test_[^/]+\.py$|_test\.py$)")
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".next", "coverage", "__pycache__", ".venv"}
+TEST_FILE_RE = re.compile(r"(_test\.go$|\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|Tests\.swift$)")
+TEST_CODE_EXT_RE = re.compile(r"\.(go|ts|tsx|js|jsx|mjs|cjs|py|rb|java|cs|swift|rs)$", re.I)
+MONOREPO_PKG_TEST_RE = re.compile(r"(^|/)(packages|pkgs|libs|crates|modules)/test/", re.I)
+SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".build", ".next", "coverage", "__pycache__", ".venv", "target", "bin", "obj"}
+
+
+def is_test_file(rel: str) -> bool:
+    norm = rel.replace("\\", "/")
+    if TEST_FILE_RE.search(norm):
+        return True
+    if not TEST_CODE_EXT_RE.search(norm):
+        return False
+    if re.search(r"(^|/)(__tests__|tests|src/test)/", norm, re.I):
+        return True
+    if re.search(r"(^|/)test/", norm, re.I):
+        if MONOREPO_PKG_TEST_RE.search(norm) or re.search(r"(^|/)test/(?:.*/)?src/", norm, re.I):
+            return False
+        return True
+    return False
 
 
 def run_cmd(cmd: list[str], cwd: Path, timeout: int = 30) -> tuple[int, str, str]:
@@ -209,10 +227,10 @@ def scan_test_smells(repo_dir: Path) -> dict:
     for root, dirs, files in os.walk(repo_dir, onerror=count_error):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         for name in sorted(files):
-            if not TEST_FILE_RE.search(name):
-                continue
             path = Path(root) / name
             rel = str(path.relative_to(repo_dir))
+            if not is_test_file(rel):
+                continue
             is_go_test = rel.endswith("_test.go")
             try:
                 text = path.read_text(errors="replace")
@@ -220,9 +238,11 @@ def scan_test_smells(repo_dir: Path) -> dict:
                 count_error(exc)
                 continue
             scanned += 1
-            for idx, line in enumerate(text.splitlines(), 1):
+            lines = text.splitlines()
+            for idx, line in enumerate(lines, 1):
                 if SKIP_RE.search(line):
-                    is_cond = bool(re.search(r"(\?.*skip|if\s*\(|env\.|process\.env)", line, re.I))
+                    window = "\n".join(lines[max(0, idx - 4):idx])
+                    is_cond = bool(COND_SKIP_RE.search(window))
                     skips.append({"file": rel, "line": idx, "conditional": is_cond, "text": line.strip()[:120]})
                 if SLEEP_RE.search(line):
                     sleeps.append({"file": rel, "line": idx, "text": line.strip()[:120]})
@@ -236,6 +256,166 @@ def scan_test_smells(repo_dir: Path) -> dict:
         "hardcoded_sleep_count": len(sleeps), "hardcoded_sleep_samples": sleeps[:25],
         "empty_catch_count": len(empty_catches), "empty_catch_samples": empty_catches[:25],
         "go_swallowed_err_count": len(go_swallows), "go_swallowed_err_samples": go_swallows[:25],
+    }
+
+
+SCRIPT_REF_RE = re.compile(
+    r"""(?:["'`\s(=]|^)(?:\./|\.\\|\$ROOT/|"\$ROOT/)?([A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)+\.(?:sh|mjs|js|cjs|ts|py|ps1|rb))"""
+)
+REL_IMPORT_RE = re.compile(r"""from\s+["'](\.[^"']+\.(?:mjs|js|cjs|ts))["']""")
+
+
+def _strip_comments(text: str, suffix: str) -> str:
+    out = []
+    for line in text.splitlines():
+        s = line.lstrip()
+        if suffix in (".yml", ".yaml", ".sh", ".ps1", ".py", ".rb") and s.startswith("#"):
+            continue
+        if suffix in (".js", ".mjs", ".cjs", ".ts", ".swift") and s.startswith("//"):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def _collect_ci_corpus(repo_dir: Path) -> tuple[list[str], str]:
+    """Read workflows and transitively follow executed local scripts (skipping comments & test files)."""
+    root = repo_dir.resolve()
+    wf_dir = root / ".github/workflows"
+    if not wf_dir.is_dir():
+        return [], ""
+
+    visited: set[str] = set()
+    queue: list[tuple[Path, int]] = [
+        (wf, 0) for wf in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")))
+    ]
+    texts: list[str] = []
+    traced: list[str] = []
+
+    def enqueue(candidate: Path, depth: int) -> None:
+        if depth > 3 or len(visited) >= 40:
+            return
+        try:
+            resolved = candidate.resolve()
+            rel = str(resolved.relative_to(root)).replace("\\", "/")
+        except Exception:
+            return
+        if rel in visited or not resolved.is_file() or is_test_file(rel):
+            return
+        queue.append((resolved, depth))
+
+    while queue and len(visited) < 40:
+        cur, depth = queue.pop(0)
+        try:
+            rel = str(cur.resolve().relative_to(root)).replace("\\", "/")
+            if rel in visited:
+                continue
+            visited.add(rel)
+            raw = cur.read_text(errors="replace")[:64_000]
+        except OSError:
+            continue
+        text = _strip_comments(raw, cur.suffix.lower())
+        traced.append(rel)
+        texts.append(text)
+        for m in SCRIPT_REF_RE.finditer(text):
+            ref = m.group(1).replace("\\", "/")
+            enqueue(root / ref, depth + 1)
+            enqueue(cur.parent / ref, depth + 1)
+        for m in REL_IMPORT_RE.finditer(text):
+            enqueue(cur.parent / m.group(1), depth + 1)
+
+    combined = "\n".join(texts)
+    # Include root manifest files when invoked by CI
+    for trigger_re, filename in (
+        (r"\bswift\s+test\b|\brun-swift-tests", "Package.swift"),
+        (r"\bmake\b", "Makefile"),
+        (r"\b(?:npm|pnpm|yarn)\s+(?:run\s+)?test\b", "package.json"),
+    ):
+        if re.search(trigger_re, combined) and (root / filename).is_file():
+            try:
+                texts.append((root / filename).read_text(errors="replace")[:64_000])
+                traced.append(filename)
+            except OSError:
+                pass
+    return sorted(traced), "\n".join(texts)
+
+
+def scan_test_inventory(repo_dir: Path) -> dict:
+    """Compare all repo test files against transitively traced CI workflows/scripts."""
+    traced, corpus = _collect_ci_corpus(repo_dir)
+    norm_corpus = corpus.replace("\\", "/")
+    all_tests: list[str] = []
+    for root, dirs, files in os.walk(repo_dir):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            rel = str((Path(root) / name).relative_to(repo_dir)).replace("\\", "/")
+            if is_test_file(rel):
+                all_tests.append(rel)
+
+    if not traced:
+        return {
+            "total_test_files": len(all_tests),
+            "ci_workflows_found": False,
+            "traced_ci_files": [],
+            "unreferenced_by_ci_count": None,
+            "unreferenced_by_ci_groups": [],
+            "unreferenced_by_ci_files": [],
+            "note": "No .github/workflows files found; cannot evaluate CI test reachability.",
+        }
+
+    # Detect repo-wide language runners
+    go_all = bool(re.search(r"\bgo\s+test\b[^\n]*\./\.\.\.", norm_corpus))
+    cargo_all = bool(re.search(r"\bcargo\s+test\b(?![^\n]*\s-p\s)", norm_corpus))
+    pytest_all = bool(re.search(r"\bpytest\b(?!\s+[A-Za-z0-9_./-]+)", norm_corpus))
+    swift_pkg_text = ""
+    if "Package.swift" in traced:
+        try:
+            swift_pkg_text = (repo_dir / "Package.swift").read_text(errors="replace")
+        except OSError:
+            pass
+    # Detect shell loop patterns like `packages/$package` or `packages/${pkg}`
+    loop_roots = set(re.findall(r"([A-Za-z0-9_.-]+)/\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", norm_corpus))
+
+    def is_referenced(rel: str) -> bool:
+        parts = rel.split("/")
+        grp = "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+        if rel.endswith("_test.go") and go_all:
+            return True
+        if rel.endswith(".rs") and cargo_all:
+            return True
+        if rel.endswith(".py") and pytest_all:
+            return True
+        if rel.endswith(".swift") and swift_pkg_text:
+            if grp in swift_pkg_text or (len(parts) >= 2 and parts[1] in swift_pkg_text):
+                return True
+        if rel in norm_corpus or grp in norm_corpus:
+            return True
+        if len(parts) >= 2 and parts[0] in loop_roots and re.search(rf"\b{re.escape(parts[1])}\b", norm_corpus):
+            return True
+        # Match path.join(..., "scripts", "tests") style consecutive quoted segments
+        if len(parts) >= 2 and re.search(
+            rf"""["']{re.escape(parts[0])}["']\s*,\s*["']{re.escape(parts[1])}["']""", norm_corpus
+        ):
+            return True
+        return False
+
+    unreferenced = [rel for rel in all_tests if not is_referenced(rel)]
+    grouped: dict[str, list[str]] = defaultdict(list)
+    for rel in unreferenced:
+        parts = rel.split("/")
+        grp = "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+        grouped[grp].append(rel)
+
+    return {
+        "total_test_files": len(all_tests),
+        "ci_workflows_found": True,
+        "traced_ci_files": traced,
+        "unreferenced_by_ci_count": len(unreferenced),
+        "unreferenced_by_ci_groups": [
+            {"dir": grp, "count": len(items), "files": items[:15]}
+            for grp, items in sorted(grouped.items())
+        ],
+        "unreferenced_by_ci_files": unreferenced[:50],
+        "unreferenced_truncated_count": max(0, len(unreferenced) - 50),
     }
 
 
@@ -479,6 +659,17 @@ def fetch_actions_telemetry(repo_slug: str, days: int, max_runs: int, max_job_sa
     available = status in ("ok", "partial", "empty_window")
     rec = reconcile(details, available)
     total = rec.pop("total_us")
+    by_wf_us: dict[str, int] = defaultdict(int)
+    by_wf_has: dict[str, bool] = defaultdict(bool)
+    for d in details:
+        if d.get("total_us") is not None:
+            wf_key = d.get("workflow_path") or d.get("workflow") or "unknown"
+            by_wf_us[wf_key] += d["total_us"]
+            by_wf_has[wf_key] = True
+    sampled_job_sec_by_wf = (
+        {k: round(by_wf_us[k] / 1_000_000, 1) for k in sorted(by_wf_has)}
+        if available else {}
+    )
     return {
         "available": runs_ok, "repo": repo_slug, "window_days": days,
         **({"error": errors[0]} if not runs_ok else {}),
@@ -490,6 +681,7 @@ def fetch_actions_telemetry(repo_slug: str, days: int, max_runs: int, max_job_sa
         },
         "sampled_total_job_sec": total / 1_000_000 if total is not None else None,
         "sampled_total_job_min": round(total / 60_000_000, 2) if total is not None else None,
+        "sampled_job_sec_by_workflow": sampled_job_sec_by_wf,
         "reconciliation": {**seconds(rec), "unreconciled_jobs": rec["unreconciled_jobs"],
                            "exact_match": rec["exact_match"]},
         "workflows": workflow_totals(recent), "jobs": aggregate_jobs(details),
@@ -511,6 +703,7 @@ def main() -> None:
     repo_dir = Path(args.repo_dir).resolve()
     workflows, dup_cmds = audit_workflows(repo_dir)
     test_smells = scan_test_smells(repo_dir)
+    test_inventory = scan_test_inventory(repo_dir)
     actionlint_res = run_actionlint(repo_dir)
     zizmor_res = run_zizmor(repo_dir)
     slug = args.repo or detect_repo_slug(repo_dir)
@@ -528,6 +721,7 @@ def main() -> None:
         "workflows": workflows,
         "duplicate_run_commands": dup_cmds,
         "test_smells": test_smells,
+        "test_inventory": test_inventory,
         "actions_telemetry": telemetry,
     }
     payload = json.dumps(report, indent=2, ensure_ascii=False)

@@ -38,13 +38,26 @@ MAX_PR_FILES_DISPLAY = 10
 MAX_COMMIT_FILES_DISPLAY = 6
 FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
 TEST_FILE_RE = re.compile(
-    r"(_test\.go$|\.(test|spec)\.[^/]+$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|(^|/)(__tests__|tests|src/test)/)",
+    r"(_test\.go$|\.(test|spec)\.[^/]+$|(^|/)test_[^/]+\.py$|_test\.py$|_spec\.rb$|Test\.java$|Tests\.cs$|Tests\.swift$)",
     re.I,
 )
+TEST_CODE_EXT_RE = re.compile(r"\.(go|ts|tsx|js|jsx|mjs|cjs|py|rb|java|cs|swift|rs)$", re.I)
+MONOREPO_PKG_TEST_RE = re.compile(r"(^|/)(packages|pkgs|libs|crates|modules)/test/", re.I)
 
 
 def is_test_file(path: str) -> bool:
-    return bool(TEST_FILE_RE.search(path))
+    norm = path.replace("\\", "/")
+    if TEST_FILE_RE.search(norm):
+        return True
+    if not TEST_CODE_EXT_RE.search(norm):
+        return False
+    if re.search(r"(^|/)(__tests__|tests|src/test)/", norm, re.I):
+        return True
+    if re.search(r"(^|/)test/", norm, re.I):
+        if MONOREPO_PKG_TEST_RE.search(norm) or re.search(r"(^|/)test/(?:.*/)?src/", norm, re.I):
+            return False
+        return True
+    return False
 
 
 def _cap_static_linters(compact: dict, budget: int = MAX_STATIC_LINTER_BYTES) -> None:
@@ -118,7 +131,9 @@ def load_test_snippets(
     if not repo_dir:
         return []
     smells = snapshot_obj.get("test_smells") or {}
-    ordered: list[tuple[str, dict]] = []
+    unreferenced_set = set((snapshot_obj.get("test_inventory") or {}).get("unreferenced_by_ci_files") or [])
+    ordered_in_ci: list[tuple[str, dict, bool]] = []
+    ordered_unreferenced: list[tuple[str, dict, bool]] = []
     for kind, key in (
         ("empty_catch", "empty_catch_samples"),
         ("go_swallowed_err", "go_swallowed_err_samples"),
@@ -128,13 +143,16 @@ def load_test_snippets(
         for item in smells.get(key) or []:
             if kind == "skipped" and item.get("conditional"):
                 continue
-            ordered.append((kind, item))
+            rel_norm = str(item.get("file") or "").replace("\\", "/")
+            in_ci = rel_norm not in unreferenced_set
+            (ordered_in_ci if in_ci else ordered_unreferenced).append((kind, item, in_ci))
+    ordered = ordered_in_ci + ordered_unreferenced
 
     root = repo_dir.resolve()
     seen_buckets: set[tuple[str, int]] = set()
     out: list[dict] = []
     used = 0
-    for kind, item in ordered:
+    for kind, item, in_ci in ordered:
         if len(out) >= max_items:
             break
         rel = str(item.get("file") or "")
@@ -159,7 +177,10 @@ def load_test_snippets(
             continue
         seen_buckets.add(bucket)
         used += len(body)
-        out.append({"kind": kind, "file": rel, "line": line, "start_line": start, "end_line": end, "code": body})
+        out.append({
+            "kind": kind, "file": rel, "line": line, "start_line": start, "end_line": end,
+            "referenced_by_ci": in_ci, "code": body,
+        })
     return out
 
 
@@ -263,6 +284,92 @@ def _trim_prs_to_budget(payload: dict, budget: int = MAX_PR_BYTES) -> dict:
     return payload
 
 
+def check_repo_sync(repo_dir: Path | None, repo_slug: str = "", offline: bool = False) -> dict:
+    """Compare local HEAD against remote default branch to prevent stale-checkout false positives."""
+    if not repo_dir:
+        return {"checked": False, "is_stale": False, "note": "repo_dir not provided"}
+    try:
+        head_p = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_dir, capture_output=True, text=True, timeout=5)
+        br_p = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo_dir, capture_output=True, text=True, timeout=5)
+    except Exception as exc:
+        return {"checked": False, "is_stale": False, "note": str(exc)[:120]}
+    if head_p.returncode != 0 or not head_p.stdout.strip():
+        return {"checked": False, "is_stale": False, "note": "not a git repository"}
+    local_head = head_p.stdout.strip()
+    local_branch = br_p.stdout.strip() if br_p.returncode == 0 else ""
+
+    if offline or not repo_slug:
+        return {
+            "checked": False, "is_stale": False, "local_head": local_head[:12], "local_branch": local_branch,
+            "note": "remote sync not checked (offline or missing repo_slug)",
+        }
+
+    try:
+        def_p = subprocess.run(
+            ["gh", "api", f"repos/{repo_slug}", "--jq", ".default_branch"],
+            cwd=repo_dir, capture_output=True, text=True, timeout=15,
+        )
+    except Exception as exc:
+        return {"checked": False, "is_stale": False, "local_head": local_head[:12], "local_branch": local_branch, "note": str(exc)[:120]}
+    if def_p.returncode != 0 or not def_p.stdout.strip():
+        return {
+            "checked": False, "is_stale": False, "local_head": local_head[:12], "local_branch": local_branch,
+            "note": (def_p.stderr.strip() or "failed to resolve default_branch")[:140],
+        }
+    default_branch = def_p.stdout.strip()
+
+    cmp_p = subprocess.run(
+        ["gh", "api", f"repos/{repo_slug}/compare/{local_head}...{default_branch}"],
+        cwd=repo_dir, capture_output=True, text=True, timeout=15,
+    )
+    if cmp_p.returncode == 0:
+        try:
+            cmp_data = json.loads(cmp_p.stdout)
+            # compare/{local_head}...{default_branch}: ahead_by = commits default_branch is ahead of local_head
+            behind_by = int(cmp_data.get("ahead_by") or 0)
+            ahead_by = int(cmp_data.get("behind_by") or 0)
+            commits = cmp_data.get("commits") or []
+            remote_sha = (commits[-1].get("sha") if commits else (cmp_data.get("base_commit") or {}).get("sha")) or ""
+            is_stale = behind_by > 0 or (bool(remote_sha) and not remote_sha.startswith(local_head))
+            return {
+                "checked": True,
+                "is_stale": is_stale,
+                "status": cmp_data.get("status") or ("behind" if behind_by else "identical"),
+                "local_branch": local_branch,
+                "local_head": local_head[:12],
+                "remote_default_branch": default_branch,
+                "remote_default_sha": remote_sha[:12],
+                "behind_by": behind_by,
+                "ahead_by": ahead_by,
+            }
+        except (ValueError, KeyError, TypeError):
+            pass
+
+    # Fallback when local_head is unpushed: fetch default branch tip SHA directly
+    tip_p = subprocess.run(
+        ["gh", "api", f"repos/{repo_slug}/commits/{default_branch}", "--jq", ".sha"],
+        cwd=repo_dir, capture_output=True, text=True, timeout=15,
+    )
+    remote_sha = tip_p.stdout.strip() if tip_p.returncode == 0 else ""
+    is_stale = bool(remote_sha) and not remote_sha.startswith(local_head)
+    behind_by = None
+    if remote_sha:
+        cnt_p = subprocess.run(["git", "rev-list", "--count", f"HEAD..{remote_sha}"], cwd=repo_dir, capture_output=True, text=True, timeout=5)
+        if cnt_p.returncode == 0 and cnt_p.stdout.strip().isdigit():
+            behind_by = int(cnt_p.stdout.strip())
+    return {
+        "checked": bool(remote_sha),
+        "is_stale": is_stale,
+        "status": "unpushed_or_diverged" if is_stale else "identical",
+        "local_branch": local_branch,
+        "local_head": local_head[:12],
+        "remote_default_branch": default_branch,
+        "remote_default_sha": remote_sha[:12],
+        "behind_by": behind_by,
+        "ahead_by": None,
+    }
+
+
 def load_recent_prs(
     repo_dir: Path | None,
     repo_slug: str = "",
@@ -289,13 +396,15 @@ def load_recent_prs(
             "errors": ["repo_dir and repo_slug missing"],
         }
 
-    fields = "number,title,state,url,body,files,headRefName,updatedAt"
+    fields = "number,title,state,url,body,files,headRefName,updatedAt,mergedAt"
     results: dict[str, list[dict]] = {"open": [], "merged": []}
     ok_map: dict[str, bool] = {"open": False, "merged": False}
     errors: list[str] = []
 
     for state, lim in (("open", open_limit), ("merged", merged_limit)):
         cmd = ["gh", "pr", "list", "--state", state, "--limit", str(lim), "--json", fields]
+        if state == "merged":
+            cmd.extend(["--search", "sort:updated-desc"])
         if repo_slug:
             cmd.extend(["-R", repo_slug])
         try:
@@ -332,10 +441,13 @@ def load_recent_prs(
                 "state": str(item.get("state") or state.upper()),
                 "head_ref": str(item.get("headRefName") or ""),
                 "updated_at": str(item.get("updatedAt") or ""),
+                "merged_at": str(item.get("mergedAt") or ""),
                 "url": str(item.get("url") or ""),
                 "body": _clean_pr_body(item.get("body")),
                 **_summarize_files(file_paths, MAX_PR_FILES_DISPLAY),
             })
+        if state == "merged":
+            parsed.sort(key=lambda r: r.get("merged_at") or r.get("updated_at") or "", reverse=True)
         results[state] = parsed
 
     if ok_map["open"] and ok_map["merged"]:
@@ -373,6 +485,7 @@ def build_prompt(
     test_snippets: list[dict] | None = None,
     git_hotspots: dict | None = None,
     recent_prs: dict | None = None,
+    repo_sync: dict | None = None,
 ) -> tuple[str, str]:
     if len(snapshot_text) > MAX_SNAPSHOT_BYTES:
         snapshot_text = snapshot_text[:MAX_SNAPSHOT_BYTES] + "\n/* snapshot truncated for prompt budget */"
@@ -385,45 +498,61 @@ def build_prompt(
         "(PR #N, `file:line`, workflow/job name, or commit SHA) and carry EXACTLY ONE of these 3 labels: "
         "`TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION`. "
     )
+    stale_rule = ""
+    if repo_sync and repo_sync.get("is_stale"):
+        behind = repo_sync.get("behind_by")
+        br = repo_sync.get("remote_default_branch") or "default branch"
+        stale_rule = (
+            f"CRITICAL STALE-CHECKOUT RULE: Local HEAD ({repo_sync.get('local_head')}) differs from remote `{br}` "
+            f"({repo_sync.get('remote_default_sha')}, behind_by={behind}). "
+            "On the VERY FIRST LINE of the report, write a bold warning stating how many commits behind local HEAD is, "
+            "and DO NOT claim any merged PR is 'not implemented', 'reverted', or 'conflicting' with local files.\n"
+        )
     system = (
         "You are a strict, read-only CI & test-trustworthiness auditor following siever-ci.\n"
-        "Never fabricate numbers, never claim 100% coverage when sampling is partial/truncated, "
-        "never call workflow reruns proven flaky tests, and never recommend auto-deleting unit tests.\n"
+        + stale_rule
+        + "Never fabricate numbers or do sloppy mental arithmetic: cite pre-computed `sampled_total_job_sec` and `sampled_job_sec_by_workflow` directly.\n"
+        "Never claim 100% coverage when sampling is partial/truncated, never call workflow reruns proven flaky tests, "
+        "and never recommend auto-deleting unit tests.\n"
         "If PR data is unavailable or partial, explicitly report it ('PR 数据未获取' / 'PR data unavailable') and NEVER guess PRs.\n"
         "Strict evidence discipline: if you do not have concrete evidence from the supplied JSON/workflows/snippets/PRs, DO NOT write the claim. "
-        "Touching a test file (`touches_test: true`) does NOT prove a behavior is locked—it only shows test files were edited.\n"
+        "Touching a test file (`touches_test: true`) does NOT prove a behavior is locked.\n"
+        "If a test snippet has `referenced_by_ci: false`, NEVER claim it flakes under CI load—report it under unreferenced test files instead.\n"
         + labels_rule
-        + "\nIn headless API mode you have NOT executed tests or injected faults: label every fake-green "
-        "or hotspot finding strictly as a high-priority candidate requiring human or local coding-agent 3x Red-Green proof.\n"
+        + "\nIn headless API mode you have NOT reverted fixes, executed tests, or injected faults: "
+        "NEVER rank unverified `fix:` commits as 'recommend adding tests' or assign priority—label any unexecuted check strictly as `待查` / `UNVERIFIED`.\n"
+        "KEEP THE REPORT SHORT AND ACTIONABLE: include AT MOST 5 actionable items total that a maintainer would actually act on.\n"
         f"Write the final report in {'concise Chinese' if lang == 'zh' else 'concise English'} Markdown."
     )
     user_parts = [
         "## Skill Specification (`SKILL.md`)\n" + skill_text.strip(),
         "## Objective Snapshot JSON (`siever-ci-snapshot-v3`)\n```json\n" + snapshot_text.strip() + "\n```",
     ]
+    if repo_sync is not None:
+        user_parts.append("## Repository Sync State (Local HEAD vs Remote Default Branch)\n```json\n" + json.dumps(repo_sync, indent=2, ensure_ascii=False) + "\n```")
     if workflows:
         wf_blocks = [f"### `{name}`\n```yaml\n{body.strip()}\n```" for name, body in workflows.items()]
         user_parts.append("## Repository Workflows\n" + "\n\n".join(wf_blocks))
     if test_snippets:
         snip_blocks = [
-            f"### `{s['file']}:{s['line']}` ({s['kind']}, lines {s['start_line']}-{s['end_line']})\n```\n{s['code']}\n```"
+            f"### `{s['file']}:{s['line']}` ({s['kind']}, referenced_by_ci={s.get('referenced_by_ci')}, lines {s['start_line']}-{s['end_line']})\n```\n{s['code']}\n```"
             for s in test_snippets
         ]
         user_parts.append("## Prioritized Test Smell Snippets (Bounded Context)\n" + "\n\n".join(snip_blocks))
     if recent_prs is not None:
-        user_parts.append("## Recent Pull Requests (Open & Merged)\n```json\n" + json.dumps(recent_prs, indent=2, ensure_ascii=False) + "\n```")
+        user_parts.append("## Recent Pull Requests (Open & Merged, merged sorted by updatedAt desc)\n```json\n" + json.dumps(recent_prs, indent=2, ensure_ascii=False) + "\n```")
     if git_hotspots and git_hotspots.get("available"):
         user_parts.append("## Recent Git Churn & `fix:` Commits\n```json\n" + json.dumps(git_hotspots, indent=2, ensure_ascii=False) + "\n```")
     user_parts.append(
-        "## Task\nProduce a concise periodic CI & test-trustworthiness audit digest covering:\n"
-        "1. Sampled CI time, coverage/truncation state, and Step-level bucket attribution (`e2e`, `integration`, `unit`, `build_release`, `static_policy`, `other`, using `other/mixed` whenever inseparable).\n"
-        "2. **CI Protection & Contract Map** — EVERY item MUST cite concrete evidence (`PR #N`, `file:line`, workflow/job name, or commit SHA) and be tagged with one of the 3 labels (`有测试证据` / `没找到测试` / `需要人确认` for zh, or `TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION` for en). Omit anything lacking evidence. Never equate `touches_test: true` with 'behavior proven locked':\n"
-        "   - What CI currently runs/guards (exact workflow jobs & commands vs. skipped/unobserved blind spots; note that without reading full test code, CI command presence != behavior lock).\n"
-        "   - Open & recently merged PRs (citing PR #N, status, description intent, and full-file `touches_test` status; if PR data is unavailable, state 'PR 数据未获取' / 'PR data unavailable' and do not guess) whose behaviors are unpinned or need human contract sign-off *before* locking with tests.\n"
-        "   - Evidence-backed cross-links between workflows, triggers/path filters, env flags, PRs, and test suites.\n"
-        "3. Verified workflow issues & redundancy candidates for PR 1 (CI Slimming) with exact file/line references and rejected false positives.\n"
-        "4. High-priority fake-green / skipped / sleep-based test candidates for human or local-agent verification (never claim runtime-proven, never auto-delete).\n"
-        "5. Top 3–5 concrete core hardening or E2E handoff candidates for PR 2 (state the contract to confirm with a human before adding any regression lock)."
+        "## Task\nProduce a concise, maintainer-actionable periodic CI audit digest (HARD CAP: **at most 5 actionable items total** across the whole report—drop low-value filler):\n"
+        "0. If `repo_sync.is_stale` is true, start line 1 with `⚠️ 本地代码落后远端 ...` (or English equivalent) and make zero 'not implemented / conflicting' claims against merged PRs.\n"
+        "1. **CI Snapshot & Attribution (Brief)**: sampling status, `sampled_total_job_sec`, exact pre-computed `sampled_job_sec_by_workflow` (do NOT mis-sum in your head), reconciliation gaps, and `other/mixed` share.\n"
+        "2. **What CI Guards vs. Blind Spots**:\n"
+        "   - Explicitly list test files/directories in `test_inventory.unreferenced_by_ci_groups` (test files that NO CI job runs) with exact paths & counts.\n"
+        "   - Cite evidence (`PR #N`, `file:line`, job name) and one of the 3 labels (`有测试证据` / `没找到测试` / `需要人确认` for zh; `TEST_EVIDENCE` / `NO_TEST_FOUND` / `NEEDS_HUMAN_CONFIRMATION` for en) for key open/merged PRs and env-gated suites.\n"
+        "3. **Actionable Findings (MAX 5 ITEMS TOTAL — ONLY items worth acting on)**:\n"
+        "   - Combine workflow fixes (PR 1, incl. zizmor/actionlint) and concrete CI-executed test issues (e.g. hardcoded sleeps, unguarded skips) into ONE prioritized list of **at most 5 items**.\n"
+        "   - Do NOT recommend already-implemented changes. Do NOT assign priority or '建议补测试' to unverified `fix:` commits (if noted at all, place in a separate 1–2 line `待查 / UNVERIFIED` note stating fix-revert was not run)."
     )
     return system, "\n\n".join(user_parts)
 
@@ -575,14 +704,16 @@ def main() -> int:
     test_snippets = load_test_snippets(repo_path, snapshot_obj) if (args.include_test_snippets and repo_path) else []
     git_hotspots = load_recent_git_hotspots(repo_path) if repo_path else None
     recent_prs = load_recent_prs(repo_path, repo_slug=repo_slug, offline=args.offline)
-    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots, recent_prs)
+    repo_sync = check_repo_sync(repo_path, repo_slug=repo_slug, offline=args.offline)
+    system, user = build_prompt(skill_text, compact_text, workflows, args.lang, test_snippets, git_hotspots, recent_prs, repo_sync)
 
     if args.dry_run:
         print(json.dumps({
             "dry_run": True,
             "workflows_included": sorted(workflows.keys()),
-            "test_snippets_included": [f"{s['file']}:{s['line']} ({s['kind']})" for s in test_snippets],
+            "test_snippets_included": [f"{s['file']}:{s['line']} ({s['kind']}, in_ci={s.get('referenced_by_ci')})" for s in test_snippets],
             "git_hotspots_available": bool(git_hotspots and git_hotspots.get("available")),
+            "repo_sync": repo_sync,
             "recent_prs_status": recent_prs.get("status"),
             "recent_prs_open_count": recent_prs.get("open_count"),
             "recent_prs_merged_count": recent_prs.get("merged_count"),

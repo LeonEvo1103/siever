@@ -236,6 +236,18 @@ class TestAccounting(unittest.TestCase):
         d = data["job_details"][1]
         self.assertEqual((d["run_id"], d["workflow_path"], d["job_id"]), (2, "other.yml", 11))
         self.assertEqual([s["step_number"] for s in d["steps"]], [2, 4])
+        self.assertEqual(data["sampled_job_sec_by_workflow"], {"ci.yml": 1.0, "other.yml": 1.0})
+
+    def test_sampled_job_sec_by_workflow_exact_sum(self):
+        j1 = job(id=1, completed_at="2026-01-01T00:01:00Z")
+        j2 = job(id=2, completed_at="2026-01-01T00:00:30Z")
+        j3 = job(id=3, completed_at="2026-01-01T00:00:15Z")
+        data = snapshot(
+            {"jobs": [j1, j2]}, {"jobs": [j3]},
+            runs={"workflow_runs": [run(1, "ci.yml"), run(2, "pages.yml")]},
+        )
+        self.assertEqual(data["sampled_job_sec_by_workflow"], {"ci.yml": 90.0, "pages.yml": 15.0})
+        self.assertEqual(data["sampled_total_job_sec"], 105.0)
 
 
 class TestStaticChecks(unittest.TestCase):
@@ -299,6 +311,47 @@ class TestStaticChecks(unittest.TestCase):
             self.assertEqual(result["test_files_scanned"], 1)
             self.assertEqual(result["skipped_samples"][0]["file"], "src/foo_test.go")
             self.assertEqual(result["read_error_count"], 0)
+
+    def test_multiline_conditional_skip_and_test_dir_recognition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "test").mkdir()
+            (repo / "test/app.js").write_text(
+                'const run = process.env.SMOKE === "1"\n  ? test\n  : test.skip;\n'
+            )
+            (repo / "packages/test/src").mkdir(parents=True)
+            (repo / "packages/test/src/assertion.ts").write_text("test.skip('not a test file')\n")
+            res = snap.scan_test_smells(repo)
+            self.assertEqual(res["test_files_scanned"], 1)
+            self.assertEqual(res["skipped_count"], 1)
+            self.assertEqual(res["skipped_samples"][0]["file"], "test/app.js")
+            self.assertTrue(res["skipped_samples"][0]["conditional"])
+
+    def test_scan_test_inventory_flags_unreferenced_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / ".github/workflows").mkdir(parents=True)
+            (repo / "scripts").mkdir()
+            (repo / "packages/core/tests").mkdir(parents=True)
+            (repo / "native/macos-fixture/Tests").mkdir(parents=True)
+            (repo / "native/windows-fixture/tests").mkdir(parents=True)
+            (repo / ".github/workflows/ci.yml").write_text(
+                "# Comment mentioning native/macos-fixture/Tests/a.test.mjs should be ignored\n"
+                "jobs:\n  t:\n    steps:\n      - run: ./scripts/run.sh\n"
+            )
+            (repo / "scripts/run.sh").write_text(
+                "for pkg in core; do npm --prefix packages/$pkg test; done\n"
+            )
+            (repo / "packages/core/tests/core.test.ts").write_text("test('ok', () => {})\n")
+            (repo / "native/macos-fixture/Tests/a.test.mjs").write_text("test('a', () => {})\n")
+            (repo / "native/windows-fixture/tests/b.test.mjs").write_text("test('b', () => {})\n")
+            inv = snap.scan_test_inventory(repo)
+            self.assertEqual(inv["total_test_files"], 3)
+            self.assertEqual(inv["unreferenced_by_ci_count"], 2)
+            self.assertEqual(
+                [g["dir"] for g in inv["unreferenced_by_ci_groups"]],
+                ["native/macos-fixture", "native/windows-fixture"],
+            )
 
     def test_read_error(self):
         with tempfile.TemporaryDirectory() as tmp:

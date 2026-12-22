@@ -76,7 +76,8 @@ class TestCIReport(unittest.TestCase):
             self.assertIn(".github/workflows/ci.yml", snips)
             sys_p, usr_p = rep.build_prompt("# Skill", '{"ok":true}', snips, "zh")
             self.assertIn("Chinese", sys_p)
-            self.assertIn("high-priority candidate", sys_p)
+            self.assertIn("UNVERIFIED", sys_p)
+            self.assertIn("有测试证据", sys_p)
             self.assertIn(".github/workflows/ci.yml", usr_p)
 
     def test_test_snippets_prioritize_swallows_dedupe_and_block_traversal(self) -> None:
@@ -146,8 +147,11 @@ class TestCIReport(unittest.TestCase):
             self.assertEqual(merge_entry["prod_file_count"], 7)
             self.assertEqual(len(res["recent_fix_commits"]), 1)
             self.assertTrue(res["recent_fix_commits"][0]["touches_test"])
-            # Package paths like packages/test/src/foo.ts are prod files, not test files
+            # test/app.js is a test file; packages/test/src/* and package.json are NOT
+            self.assertTrue(rep.is_test_file("test/app.js"))
+            self.assertTrue(rep.is_test_file("foo/test/helper.js"))
             self.assertFalse(rep.is_test_file("packages/test/src/assertion.ts"))
+            self.assertFalse(rep.is_test_file("packages/test/package.json"))
             self.assertTrue(rep.is_test_file("packages/test/tests/assertion.test.ts"))
             self.assertTrue(rep.is_test_file("src/test/java/Foo.java"))
 
@@ -162,18 +166,35 @@ class TestCIReport(unittest.TestCase):
             "body": "Adds concrete public bad cases for human verification.",
             "files": [{"path": f"src/f{i:02d}.ts"} for i in range(1, 12)] + [{"path": "tests/z_case.test.ts"}],
         }]
-        merged_payload = [{
-            "number": 90,
-            "title": "fix(ci): pin sha",
-            "state": "MERGED",
-            "headRefName": "fix/pin",
-            "updatedAt": "2026-12-21T08:00:00Z",
-            "url": "https://github.com/org/repo/pull/90",
-            "body": "Pins action checkout SHA.",
-            "files": [{"path": ".github/workflows/ci.yml"}],
-        }]
+        merged_payload = [
+            {
+                "number": 90,
+                "title": "fix(ci): older merge",
+                "state": "MERGED",
+                "headRefName": "fix/pin",
+                "updatedAt": "2026-12-21T08:00:00Z",
+                "mergedAt": "2026-12-21T08:00:00Z",
+                "url": "https://github.com/org/repo/pull/90",
+                "body": "Pins action checkout SHA.",
+                "files": [{"path": ".github/workflows/ci.yml"}],
+            },
+            {
+                "number": 40,
+                "title": "fix(core): old PR merged most recently",
+                "state": "MERGED",
+                "headRefName": "fix/old",
+                "updatedAt": "2026-12-22T09:00:00Z",
+                "mergedAt": "2026-12-22T09:00:00Z",
+                "url": "https://github.com/org/repo/pull/40",
+                "body": "Merged after #90.",
+                "files": [{"path": "test/app.js"}],
+            },
+        ]
+
+        seen_cmds: list[list[str]] = []
 
         def fake_gh(cmd, **kwargs):
+            seen_cmds.append(cmd)
             state = cmd[cmd.index("--state") + 1]
             data = open_payload if state == "open" else merged_payload
             return mock.Mock(returncode=0, stdout=json.dumps(data), stderr="")
@@ -184,7 +205,13 @@ class TestCIReport(unittest.TestCase):
         self.assertTrue(prs["available"])
         self.assertEqual(prs["status"], "ok")
         self.assertEqual(prs["open_count"], 1)
-        self.assertEqual(prs["merged_count"], 1)
+        self.assertEqual(prs["merged_count"], 2)
+        # Merged query must sort by updatedAt desc and place #40 before #90
+        merged_cmd = [c for c in seen_cmds if "merged" in c][0]
+        self.assertIn("sort:updated-desc", merged_cmd)
+        self.assertEqual([p["number"] for p in prs["merged_prs"]], [40, 90])
+        self.assertTrue(prs["merged_prs"][0]["touches_test"])
+        self.assertFalse(prs["merged_prs"][1]["touches_test"])
         pr93 = prs["open_prs"][0]
         self.assertEqual(pr93["number"], 93)
         self.assertIn("concrete public bad cases", pr93["body"])
@@ -194,7 +221,6 @@ class TestCIReport(unittest.TestCase):
         self.assertEqual(pr93["files_truncated"], 2)
         self.assertTrue(pr93["touches_test"])
         self.assertEqual(pr93["test_file_count"], 1)
-        self.assertFalse(prs["merged_prs"][0]["touches_test"])
 
         _, usr_p = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, None, prs)
         self.assertIn('"number": 93', usr_p)
@@ -217,6 +243,28 @@ class TestCIReport(unittest.TestCase):
             off = rep.load_recent_prs(Path("."), repo_slug="org/repo", offline=True)
         self.assertFalse(off["available"])
         self.assertEqual(off["status"], "offline")
+
+    def test_check_repo_sync_detects_stale_and_marks_prompt(self) -> None:
+        responses = [
+            mock.Mock(returncode=0, stdout="aaaa111122223333\n", stderr=""),
+            mock.Mock(returncode=0, stdout="docs/old-branch\n", stderr=""),
+            mock.Mock(returncode=0, stdout="main\n", stderr=""),
+            mock.Mock(returncode=0, stdout=json.dumps({
+                "status": "diverged", "ahead_by": 2, "behind_by": 1,
+                "base_commit": {"sha": "aaaa111122223333"},
+                "commits": [{"sha": "bbbb999988887777"}],
+            }), stderr=""),
+        ]
+        with mock.patch("subprocess.run", side_effect=responses):
+            sync = rep.check_repo_sync(Path("."), repo_slug="org/repo")
+        self.assertTrue(sync["checked"])
+        self.assertTrue(sync["is_stale"])
+        self.assertEqual(sync["behind_by"], 2)
+        self.assertEqual(sync["remote_default_branch"], "main")
+        sys_p, usr_p = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, None, None, sync)
+        self.assertIn("CRITICAL STALE-CHECKOUT RULE", sys_p)
+        self.assertIn("behind_by=2", sys_p)
+        self.assertIn('"is_stale": true', usr_p)
 
     def test_sse_streaming_and_compact_snapshot(self) -> None:
         class _FakeSSE:
