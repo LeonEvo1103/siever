@@ -254,6 +254,41 @@ class TestStaticChecks(unittest.TestCase):
             self.assertTrue(result["parse_ok"])
             self.assertEqual(result["finding_count"], 1)
 
+    @patch.object(snap.shutil, "which", return_value="zizmor")
+    def test_zizmor_parses_sorts_by_severity_and_adds_one_to_row(self, _which):
+        payload = json.dumps([
+            {
+                "ident": "artipacked", "desc": "persist creds", "ignored": False,
+                "determinations": {"severity": "Low", "confidence": "Low"},
+                "locations": [{"symbolic": {"kind": "Primary", "key": {"Local": {"verbatim_path": "./.github/workflows/ci.yml"}}, "annotation": "no persist-credentials"},
+                               "concrete": {"location": {"start_point": {"row": 16}}}}],
+            },
+            {
+                "ident": "unpinned-uses", "desc": "unpinned action", "ignored": False,
+                "determinations": {"severity": "High", "confidence": "High"},
+                "locations": [{"symbolic": {"kind": "Primary", "key": {"Local": {"verbatim_path": "./.github/workflows/ci.yml"}}, "annotation": "pin sha"},
+                               "concrete": {"location": {"start_point": {"row": 20}}}}],
+            },
+            {"ident": "ignored-rule", "desc": "ignored", "ignored": True, "determinations": {"severity": "High"}, "locations": []},
+        ])
+        with patch.object(snap, "run_cmd", return_value=(14, payload, "")):
+            res = snap.run_zizmor(Path("."), max_findings=1)
+        self.assertTrue(res["available"])
+        self.assertTrue(res["parse_ok"])
+        self.assertEqual(res["finding_count"], 2)
+        self.assertEqual(res["truncated_count"], 1)
+        self.assertEqual(res["severity_counts"], {"Low": 1, "High": 1})
+        self.assertEqual(res["findings"][0]["ident"], "unpinned-uses")
+        self.assertEqual(res["findings"][0]["line"], 21)
+        self.assertEqual(res["findings"][0]["file"], ".github/workflows/ci.yml")
+
+    @patch.object(snap.shutil, "which", return_value="zizmor")
+    def test_zizmor_error_exit_never_fakes_zero(self, _which):
+        with patch.object(snap, "run_cmd", return_value=(2, "[]", "bad config")):
+            res = snap.run_zizmor(Path("."))
+        self.assertFalse(res["parse_ok"])
+        self.assertIsNone(res["finding_count"])
+
     def test_build_parent_and_ignored_subtrees(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "build/repo"

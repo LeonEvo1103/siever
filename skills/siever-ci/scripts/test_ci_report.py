@@ -156,6 +156,15 @@ class TestCIReport(unittest.TestCase):
         self.assertEqual(len(compact["actions_telemetry"]["job_details"]), 1)
         self.assertEqual(compact["actions_telemetry"]["job_details"][0]["status"], "in_progress")
 
+        big_zizmor = {
+            "zizmor": {"available": True, "parse_ok": True, "finding_count": 30, "truncated_count": 0,
+                       "findings": [{"ident": f"rule-{i}", "desc": "x" * 300} for i in range(30)]},
+            "actionlint": {"available": True, "parse_ok": True, "finding_count": 0, "findings": []},
+        }
+        capped = json.loads(rep.compact_snapshot_for_prompt(big_zizmor))
+        self.assertLessEqual(len(json.dumps(capped["zizmor"])), rep.MAX_STATIC_LINTER_BYTES)
+        self.assertGreater(capped["zizmor"]["truncated_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

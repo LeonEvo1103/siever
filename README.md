@@ -78,7 +78,7 @@ Run `siever` directly as a stdio MCP server in Claude Code, Codex, or Cursor:
 | Tool | Primary strength | Where `siever` differs |
 | --- | --- | --- |
 | **Gremlins** (`go` syntax mutator) | Exhaustive deterministic Go AST/syntax mutation scanning | `siever` adds a 3× Red-Green `--prove` test-patch gate; in Experiment B they had **0 / 22 overlap** (complementary, not replacements) |
-| **actionlint** | Authoritative static syntax & expression linting for GitHub Actions YAML | `siever-ci` invokes `actionlint` automatically when installed instead of reinventing it, and pairs it with live step-timing attribution + fake-green test triage |
+| **actionlint / zizmor** | Authoritative static YAML syntax, expression, SHA-pinning & Actions security linting | `siever-ci` invokes both automatically when installed (offline JSON, severity-capped) instead of reinventing them, and pairs them with live step-timing attribution + fake-green test triage |
 | **Datadog CI Visibility** | Continuous SaaS dashboards, billing analytics, and flaky-test tracking | `siever-ci` is zero-SaaS, local/Actions-native, and inspects whether passing tests actually protect business invariants (fake-green detection) |
 | **[SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)** | Deterministic E2E verification for AI agents across browser & native desktop (UI + tool ledger + independent side-effect probe) | `siever-ci` audits repository-wide CI & unit/integration trustworthiness and hands off agent/UI side-effect E2E gaps to SurfaceLoom |
 

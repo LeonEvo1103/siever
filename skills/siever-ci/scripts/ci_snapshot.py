@@ -62,6 +62,65 @@ def run_actionlint(repo_dir: Path) -> dict:
     }
 
 
+ZIZMOR_SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "Informational": 3}
+
+
+def run_zizmor(repo_dir: Path, max_findings: int = 20) -> dict:
+    binary = shutil.which("zizmor")
+    if not binary:
+        return {"available": False, "parse_ok": None, "finding_count": None,
+                "note": "zizmor not installed; skipped"}
+    rc, out, err = run_cmd([binary, "--offline", "--format=json-v1", "--no-progress", "."], repo_dir, timeout=30)
+    try:
+        raw = json.loads(out) if out.strip() else None
+    except ValueError:
+        raw = None
+    # zizmor exits 0 (clean) or 11-14 (findings by max severity); 1-3 or -1 indicate execution error.
+    valid = isinstance(raw, list) and rc in (0, 11, 12, 13, 14)
+    if not valid:
+        return {
+            "available": True, "exit_code": rc, "parse_ok": False,
+            "finding_count": None, "severity_counts": None, "truncated_count": None,
+            "findings": None, "stderr": err.strip()[:300] if err.strip() else "",
+        }
+    active = [f for f in raw if isinstance(f, dict) and not f.get("ignored")]
+    sev_counts: dict[str, int] = {}
+    parsed = []
+    for f in active:
+        det = f.get("determinations") if isinstance(f.get("determinations"), dict) else {}
+        sev = str(det.get("severity") or "Unknown")
+        conf = str(det.get("confidence") or "Unknown")
+        sev_counts[sev] = sev_counts.get(sev, 0) + 1
+        locs = f.get("locations") if isinstance(f.get("locations"), list) else []
+        primary = next((l for l in locs if isinstance(l, dict) and (l.get("symbolic") or {}).get("kind") == "Primary"), locs[0] if locs else {})
+        sym = primary.get("symbolic") if isinstance(primary, dict) and isinstance(primary.get("symbolic"), dict) else {}
+        key_local = (sym.get("key") or {}).get("Local") if isinstance(sym.get("key"), dict) else {}
+        rel_file = str((key_local or {}).get("verbatim_path") or "")
+        if rel_file.startswith("./"):
+            rel_file = rel_file[2:]
+        conc = primary.get("concrete") if isinstance(primary, dict) and isinstance(primary.get("concrete"), dict) else {}
+        sp = (conc.get("location") or {}).get("start_point") if isinstance(conc.get("location"), dict) else {}
+        row = sp.get("row") if isinstance(sp, dict) else None
+        line_no = int(row) + 1 if isinstance(row, int) and row >= 0 else None
+        parsed.append({
+            "ident": str(f.get("ident") or ""),
+            "severity": sev, "confidence": conf,
+            "file": rel_file, "line": line_no,
+            "desc": str(f.get("desc") or "")[:140],
+            "annotation": str(sym.get("annotation") or "")[:140],
+        })
+    parsed.sort(key=lambda x: (ZIZMOR_SEVERITY_ORDER.get(x["severity"], 9), x["file"], x["line"] or 0, x["ident"]))
+    kept = parsed[:max_findings]
+    return {
+        "available": True, "exit_code": rc, "parse_ok": True,
+        "finding_count": len(parsed),
+        "severity_counts": sev_counts,
+        "truncated_count": max(0, len(parsed) - len(kept)),
+        "findings": kept,
+        "stderr": err.strip()[:300] if err.strip() else "",
+    }
+
+
 def workflow_hints(text: str) -> tuple[list[str], dict[str, bool]]:
     """Read common block mappings and event lists, without claiming YAML validation."""
     events = set()
@@ -453,6 +512,7 @@ def main() -> None:
     workflows, dup_cmds = audit_workflows(repo_dir)
     test_smells = scan_test_smells(repo_dir)
     actionlint_res = run_actionlint(repo_dir)
+    zizmor_res = run_zizmor(repo_dir)
     slug = args.repo or detect_repo_slug(repo_dir)
     telemetry = {"available": False, "reason": "offline_or_no_remote"}
     if not args.offline and slug:
@@ -464,6 +524,7 @@ def main() -> None:
         "repo_dir": str(repo_dir),
         "repo_slug": slug,
         "actionlint": actionlint_res,
+        "zizmor": zizmor_res,
         "workflows": workflows,
         "duplicate_run_commands": dup_cmds,
         "test_smells": test_smells,

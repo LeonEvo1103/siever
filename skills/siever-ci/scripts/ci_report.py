@@ -28,15 +28,36 @@ DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5"
 MAX_WORKFLOW_BYTES = 32_000
 MAX_SNAPSHOT_BYTES = 60_000
+MAX_STATIC_LINTER_BYTES = 6_000
 MAX_TEST_SNIPPET_BYTES = 16_000
 MAX_TEST_SNIPPETS = 5
 TEST_SNIPPET_RADIUS = 25
 FIX_SUBJ_RE = re.compile(r"(^[^a-zA-Z]*\b(fix|bug)\b|\bfix(es|ed)?\b)", re.I)
 
 
+def _cap_static_linters(compact: dict, budget: int = MAX_STATIC_LINTER_BYTES) -> None:
+    """Keep combined actionlint + zizmor payload under budget so runtime telemetry is never truncated."""
+    def size_of() -> int:
+        return sum(len(json.dumps(compact.get(k) or {}, ensure_ascii=False)) for k in ("actionlint", "zizmor"))
+
+    while size_of() > budget:
+        trimmed = False
+        for key in ("zizmor", "actionlint"):
+            sec = compact.get(key)
+            if isinstance(sec, dict) and isinstance(sec.get("findings"), list) and sec["findings"]:
+                sec["findings"].pop()
+                sec["truncated_count"] = int(sec.get("truncated_count") or 0) + 1
+                trimmed = True
+                if size_of() <= budget:
+                    break
+        if not trimmed:
+            break
+
+
 def compact_snapshot_for_prompt(snapshot_obj: dict) -> str:
     """Keep 100% of aggregates, sampling, reconciliation, smells, and unreconciled rows while trimming bulky reconciled job_details."""
     compact = json.loads(json.dumps(snapshot_obj))
+    _cap_static_linters(compact)
     at = compact.get("actions_telemetry")
     if isinstance(at, dict) and isinstance(at.get("job_details"), list):
         details = at["job_details"]
