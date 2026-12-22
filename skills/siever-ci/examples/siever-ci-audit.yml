@@ -39,7 +39,7 @@ jobs:
       AUDIT_DAYS: ${{ inputs.days || '7' }}
       AUDIT_LANG: ${{ inputs.lang || 'en' }}
       # Pin siever to an exact reviewed 40-char commit SHA (never track mutable main)
-      SIEVER_REF: '90dec7b136b3a7f32c6e32566dd06dff1c44b378'
+      SIEVER_REF: 'eaec7000e1ccf09aa13e658a78cceb4691e93807'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -66,6 +66,7 @@ jobs:
         run: |
           python3 "$RUNNER_TEMP/siever/skills/siever-ci/scripts/ci_snapshot.py" \
             --repo-dir . \
+            --repo "$GITHUB_REPOSITORY" \
             --days "$AUDIT_DAYS" \
             --out "$RUNNER_TEMP/ci_snapshot.json"
 
@@ -88,6 +89,7 @@ jobs:
             --snapshot "$RUNNER_TEMP/ci_snapshot.json" \
             --skill "$RUNNER_TEMP/siever/skills/siever-ci/SKILL.md" \
             --repo-dir . \
+            --repo "$GITHUB_REPOSITORY" \
             --lang "$AUDIT_LANG" \
             --out "$RUNNER_TEMP/ci_audit_report.md"
           cat "$RUNNER_TEMP/ci_audit_report.md" >> "$GITHUB_STEP_SUMMARY"
@@ -96,6 +98,8 @@ jobs:
       # passing "$RUNNER_TEMP/ci_snapshot.json" and "$RUNNER_TEMP/siever/skills/siever-ci/SKILL.md".
 
       - name: Upload audit artifacts
+        # Keep Tier 1 snapshot even if Tier 2 API digest fails
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: siever-ci-audit-${{ github.run_id }}
