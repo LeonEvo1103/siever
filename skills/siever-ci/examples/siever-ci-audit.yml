@@ -39,7 +39,7 @@ jobs:
       AUDIT_DAYS: ${{ inputs.days || '7' }}
       AUDIT_LANG: ${{ inputs.lang || 'en' }}
       # Pin siever to an exact reviewed 40-char commit SHA (never track mutable main)
-      SIEVER_REF: '68d4805af1ec768205a1acb0e1a2798e9a12f897'
+      SIEVER_REF: '980a0faecadfc274c6c35b734fbe69a3a7474f61'
     steps:
       - uses: actions/checkout@v6
         with:
