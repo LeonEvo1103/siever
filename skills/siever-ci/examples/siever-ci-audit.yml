@@ -19,6 +19,10 @@ on:
         description: 'Audit digest language (en or zh)'
         required: false
         default: 'en'
+      max_items:
+        description: 'Max actionable findings (5 for weekly triage; 10-15 for initial deep sweeps)'
+        required: false
+        default: '5'
 
 permissions:
   contents: read
@@ -38,8 +42,9 @@ jobs:
     env:
       AUDIT_DAYS: ${{ inputs.days || '7' }}
       AUDIT_LANG: ${{ inputs.lang || 'en' }}
+      AUDIT_MAX_ITEMS: ${{ inputs.max_items || '5' }}
       # Pin siever to an exact reviewed 40-char commit SHA (never track mutable main)
-      SIEVER_REF: 'eaec7000e1ccf09aa13e658a78cceb4691e93807'
+      SIEVER_REF: '661cf0f615b9fb413ba986ae10e37b1dc97a52c2'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -91,6 +96,7 @@ jobs:
             --repo-dir . \
             --repo "$GITHUB_REPOSITORY" \
             --lang "$AUDIT_LANG" \
+            --max-items "$AUDIT_MAX_ITEMS" \
             --out "$RUNNER_TEMP/ci_audit_report.md"
           cat "$RUNNER_TEMP/ci_audit_report.md" >> "$GITHUB_STEP_SUMMARY"
 
