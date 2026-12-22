@@ -1,3 +1,5 @@
+> **Historical design document.** Later experiments led us to reject the original “AI-Test Lie Detector” positioning. See the [post-mortem](POSTMORTEM.md).
+
 # siever v0.2 Execution Spec (Pure Go Stdlib, CGO_ENABLED=0)
 
 Synthesized from two architecture reviews. Keep **zero external Go dependencies** and `CGO_ENABLED=0`.

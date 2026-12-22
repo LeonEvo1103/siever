@@ -1,3 +1,5 @@
+> **Historical design document.** Later experiments led us to reject the original “AI-Test Lie Detector” positioning. See the [post-mortem](POSTMORTEM.md).
+
 # siever v0.1 — Semantic Mutation Engine & AI-Test Lie Detector
 
 `siever` is a standalone, zero-cgo (`CGO_ENABLED=0`), language-agnostic Go CLI (MIT license) inspired by Meta's ACH (Automated Compliance Hardening).

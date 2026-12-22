@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -79,6 +80,222 @@ class TestCISnapshotCredibility(unittest.TestCase):
             self.assertEqual(len(wfs), 1)
             self.assertNotIn("is_e2e", wfs[0])
             self.assertIn("missing_timeout_minutes", wfs[0]["smells"])
+
+
+START = "2026-01-01T00:00:00Z"
+END = "2026-01-01T00:00:01Z"
+
+
+def run(i=1, path="ci.yml"):
+    return {"id": i, "created_at": datetime.now(timezone.utc).isoformat(), "name": "CI", "path": path}
+
+
+def job(**changes):
+    return {"name": "test", "status": "completed", "started_at": START, "completed_at": END,
+            "steps": [], **changes}
+
+
+def snapshot(*pages, runs=None, limit=25):
+    payload = {"workflow_runs": [run()]} if runs is None else runs
+    replies = [p if isinstance(p, tuple) else (0, json.dumps(p), "") for p in (payload, *pages)]
+    with patch.object(snap, "run_cmd", side_effect=replies) as gh:
+        data = snap.fetch_actions_telemetry("demo/repo", 30, 100, limit, Path("."))
+        if gh.call_count != len(replies):
+            raise AssertionError("unexpected page count")
+        return data
+
+
+class TestSampling(unittest.TestCase):
+    def assert_unavailable(self, data, status):
+        self.assertEqual(data["job_sampling"]["status"], status)
+        self.assertFalse(data["job_sampling"]["jobs_available"])
+        self.assertIsNone(data["sampled_total_job_sec"])
+        self.assertIsNone(data["sampled_total_job_min"])
+        self.assertFalse(data["reconciliation"]["exact_match"])
+
+    def test_disabled(self):
+        self.assert_unavailable(snapshot(limit=0), "not_sampled")
+
+    def test_empty_window(self):
+        data = snapshot(runs={"workflow_runs": [dict(run(), created_at="2000-01-01T00:00:00Z")]})
+        self.assertEqual(data["job_sampling"]["status"], "empty_window")
+        self.assertEqual(data["sampled_total_job_sec"], 0)
+
+    def test_one_run_failed(self):
+        data = snapshot((1, "", "403"), {"jobs": [job()]}, runs={"workflow_runs": [run(), run(2)]})
+        self.assertEqual(data["job_sampling"]["status"], "partial")
+        self.assertEqual(data["job_sampling"]["coverage_pct"], 50)
+        self.assertEqual(data["sampled_total_job_sec"], 1)
+
+    def test_sample_cap_and_runs_truncation(self):
+        data = snapshot({"jobs": [job()]}, runs={"workflow_runs": [run(), run(2)], "total_count": 3}, limit=1)
+        self.assertTrue(data["runs_truncated"])
+        self.assertEqual(data["job_sampling"]["status"], "partial")
+        self.assertEqual(data["job_sampling"]["coverage_pct"], 50)
+
+    def test_fetches_job_101(self):
+        pages = [{"jobs": [job(id=i) for i in range(100)], "total_count": 101},
+                 {"jobs": [job(id=100)], "total_count": 101}]
+        with patch.object(snap, "run_cmd", side_effect=[
+            (0, json.dumps(p), "") for p in [{"workflow_runs": [run()]}, *pages]
+        ]) as gh:
+            data = snap.fetch_actions_telemetry("demo/repo", 30, 100, 1, Path("."))
+        self.assertIn("&page=2", gh.call_args.args[0][-1])
+        self.assertEqual(data["sampled_total_job_sec"], 101)
+        self.assertEqual(data["job_sampling"]["status"], "ok")
+        self.assertFalse(data["job_sampling"]["jobs_truncated"])
+
+    def test_second_page_failure_or_repeat(self):
+        first = {"jobs": [job(id=i) for i in range(100)], "total_count": 101}
+        for second in ((1, "", "timeout"), first, {"jobs": [], "total_count": 101}):
+            with self.subTest(second=type(second)):
+                data = snapshot(first, second)
+                sampling = data["job_sampling"]
+                self.assertTrue(sampling["jobs_truncated"])
+                self.assertLess(sampling["coverage_pct"], 100)
+                self.assertEqual(sampling["status"], "partial")
+                self.assertTrue(sampling["errors"])
+                self.assertEqual(data["sampled_total_job_sec"], 100)
+
+    def test_short_page_with_more_jobs_outstanding(self):
+        data = snapshot({"jobs": [job()], "total_count": 101})
+        self.assertTrue(data["job_sampling"]["jobs_truncated"])
+        self.assertEqual(data["job_sampling"]["status"], "partial")
+        self.assertEqual(data["job_sampling"]["coverage_pct"], 0)
+
+    def test_inconsistent_empty_responses(self):
+        self.assert_unavailable(snapshot(runs={"workflow_runs": [], "total_count": 1}), "failed")
+        data = snapshot({"jobs": [], "total_count": 1})
+        self.assert_unavailable(data, "failed")
+        self.assertTrue(data["job_sampling"]["jobs_truncated"])
+
+    def test_bad_run_responses(self):
+        for payload in ((0, "{", ""), [], {}, {"workflow_runs": {}}, {"workflow_runs": [None]},
+                        {"workflow_runs": [{}]}, {"workflow_runs": [dict(run(), created_at="bad")]}):
+            with self.subTest(payload=payload):
+                data = snapshot(runs=payload)
+                self.assert_unavailable(data, "failed")
+                self.assertFalse(data["available"])
+                self.assertTrue(data["error"])
+
+    def test_bad_job_responses(self):
+        for payload in ((0, "bad", ""), [], {}, {"jobs": {}}, {"jobs": [42]},
+                        {"jobs": [job(steps=[None])]}, {"jobs": [job(steps=[{"number": []}])]}):
+            with self.subTest(payload=payload):
+                data = snapshot(payload)
+                self.assert_unavailable(data, "failed")
+                self.assertTrue(data["job_sampling"]["errors"])
+
+
+class TestAccounting(unittest.TestCase):
+    def test_overlap_is_not_overhead(self):
+        step = {"started_at": START, "completed_at": END}
+        data = snapshot({"jobs": [job(steps=[step, step]), job()]})
+        rec = data["reconciliation"]
+        self.assertEqual(data["job_details"][0]["status"], "negative_residual")
+        self.assertEqual(data["job_details"][0]["residual_sec"], -1)
+        self.assertEqual(rec, dict(step_sum_sec=2, overhead_sec=1, overlap_sec=1,
+                                   unreconciled_jobs=1, exact_match=False))
+        self.assertEqual(rec["step_sum_sec"] + rec["overhead_sec"] - rec["overlap_sec"],
+                         data["sampled_total_job_sec"])
+
+    def test_in_progress_and_unknown(self):
+        data = snapshot({"jobs": [job(status="in_progress", completed_at=None),
+                                  job(started_at=None), job(completed_at="invalid"),
+                                  job(started_at=END, completed_at=START)]})
+        self.assertEqual([d["status"] for d in data["job_details"]],
+                         ["in_progress"] + ["missing_timestamps"] * 3)
+        self.assertIsNone(data["sampled_total_job_sec"])
+        self.assertEqual(data["reconciliation"]["unreconciled_jobs"], 4)
+        self.assertFalse(data["reconciliation"]["exact_match"])
+
+    def test_missing_step_time_keeps_job_total_without_guessing_overhead(self):
+        data = snapshot({"jobs": [job(steps=[{"name": "test", "started_at": START}])]})
+        detail = data["job_details"][0]
+        self.assertEqual(data["sampled_total_job_sec"], 1)
+        self.assertEqual(detail["status"], "missing_timestamps")
+        self.assertIsNone(detail["overhead_sec"])
+        self.assertIsNone(detail["steps"][0]["total_sec"])
+        self.assertFalse(data["reconciliation"]["exact_match"])
+
+    def test_fractional_seconds_accumulate_before_output(self):
+        step = {"started_at": START, "completed_at": "2026-01-01T00:00:00.012345Z"}
+        data = snapshot({"jobs": [job(steps=[step], completed_at="2026-01-01T00:00:00.014Z")] * 10})
+        self.assertEqual(data["sampled_total_job_sec"], 0.14)
+        self.assertEqual(data["jobs"][0]["steps"][0]["total_sec"], 0.12345)
+        self.assertEqual(data["reconciliation"]["overhead_sec"], 0.01655)
+        self.assertTrue(data["reconciliation"]["exact_match"])
+
+    def test_same_names_preserve_provenance(self):
+        step = {"name": "test", "started_at": START, "completed_at": START}
+        pages = [{"jobs": [job(id=i, steps=[dict(step, number=2), dict(step, number=4)])]}
+                 for i in (10, 11)]
+        data = snapshot(*pages, runs={"workflow_runs": [run(), run(2, "other.yml")]})
+        self.assertEqual(len(data["jobs"]), 2)
+        self.assertEqual(len(data["jobs"][0]["steps"]), 2)
+        d = data["job_details"][1]
+        self.assertEqual((d["run_id"], d["workflow_path"], d["job_id"]), (2, "other.yml", 11))
+        self.assertEqual([s["step_number"] for s in d["steps"]], [2, 4])
+
+
+class TestStaticChecks(unittest.TestCase):
+    @patch.object(snap.shutil, "which", return_value="actionlint")
+    def test_actionlint_invalid_output(self, _which):
+        for out in ("", "invalid", "null", "{}", "1"):
+            with self.subTest(out=out), patch.object(snap, "run_cmd", return_value=(1, out, "")):
+                result = snap.run_actionlint(Path("."))
+                self.assertFalse(result["parse_ok"])
+                self.assertIsNone(result["finding_count"])
+
+    @patch.object(snap.shutil, "which", return_value="actionlint")
+    def test_actionlint_findings_on_nonzero_exit(self, _which):
+        with patch.object(snap, "run_cmd", return_value=(1, "[{}]", "")):
+            result = snap.run_actionlint(Path("."))
+            self.assertTrue(result["parse_ok"])
+            self.assertEqual(result["finding_count"], 1)
+
+    def test_build_parent_and_ignored_subtrees(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "build/repo"
+            for sub in ("src", "build", "src/vendor"):
+                (repo / sub).mkdir(parents=True)
+                (repo / sub / "foo_test.go").write_text("t.Skip()")
+            result = snap.scan_test_smells(repo)
+            self.assertEqual(result["test_files_scanned"], 1)
+            self.assertEqual(result["skipped_samples"][0]["file"], "src/foo_test.go")
+            self.assertEqual(result["read_error_count"], 0)
+
+    def test_read_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "test_demo.py").touch()
+            with patch.object(Path, "read_text", side_effect=PermissionError):
+                result = snap.scan_test_smells(Path(tmp))
+            self.assertEqual(result["test_files_scanned"], 0)
+            self.assertEqual(result["read_error_count"], 1)
+
+    def test_inline_events_and_job_timeout_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / ".github/workflows"
+            root.mkdir(parents=True)
+            (root / "ci.yml").write_text("""on: [push, pull_request]
+jobs:
+  first:
+    timeout-minutes: 10
+  second:
+    steps:
+      - run: make test
+        timeout-minutes: 1
+""")
+            workflows, _ = snap.audit_workflows(Path(tmp))
+            w = workflows[0]
+            self.assertTrue(w["heuristic"])
+            self.assertEqual(w["triggers"], ["push", "pull_request"])
+            self.assertFalse(w["has_timeout"])
+            self.assertEqual(w["jobs_missing_timeout"], ["second"])
+
+    def test_target_is_separate(self):
+        events, _ = snap.workflow_hints("on:\n  pull_request_target:\n    branches: [main]")
+        self.assertEqual(events, ["pull_request_target"])
 
 
 if __name__ == "__main__":

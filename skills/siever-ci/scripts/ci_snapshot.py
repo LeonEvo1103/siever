@@ -4,13 +4,14 @@
 Design rules:
 - Objective telemetry only: NEVER guess E2E/unit/integration via brittle regexes.
 - Never report fake 0.0 totals when job API calls fail; surface explicit failure counts & coverage.
-- Capture both job-level totals and step-level durations from the same /jobs response (0 extra API calls).
+- Capture both job-level totals and step-level durations from the same /jobs pages.
 - Optional actionlint integration when installed locally.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -45,17 +46,47 @@ def detect_repo_slug(repo_dir: Path) -> str | None:
 def run_actionlint(repo_dir: Path) -> dict:
     binary = shutil.which("actionlint")
     if not binary:
-        return {"available": False, "note": "actionlint not installed; skipped"}
+        return {"available": False, "parse_ok": None, "finding_count": None,
+                "note": "actionlint not installed; skipped"}
     rc, out, err = run_cmd([binary, "-format", "{{json .}}"], repo_dir, timeout=30)
     try:
-        findings = json.loads(out) if out.strip() else []
-    except Exception:
-        findings = []
+        findings = json.loads(out)
+    except ValueError:
+        findings = None
+    valid = isinstance(findings, list)
     return {
         "available": True, "exit_code": rc,
-        "finding_count": len(findings), "findings": findings[:50],
+        "parse_ok": valid, "finding_count": len(findings) if valid else None,
+        "findings": findings[:50] if valid else None,
         "stderr": err.strip()[:300] if err.strip() else "",
     }
+
+
+def workflow_hints(text: str) -> tuple[list[str], dict[str, bool]]:
+    """Read common block mappings and event lists, without claiming YAML validation."""
+    events = set()
+    timeouts = {}
+    stack = []
+    for line in text.splitlines():
+        content = line.split("#", 1)[0].rstrip()
+        if not content:
+            continue
+        indent = len(content) - len(content.lstrip())
+        key, _, value = content.strip().partition(":")
+        key = key.strip("'\"")
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        parents = [name for _, name in stack]
+        if not parents and key == "on":
+            events.update(s.strip(" '\"") for s in value.strip().strip("[]").split(","))
+        elif parents == ["on"]:
+            events.add(key.removeprefix("- ").strip("'\""))
+        elif parents == ["jobs"]:
+            timeouts[key] = False
+        elif len(parents) == 2 and parents[0] == "jobs" and key == "timeout-minutes":
+            timeouts[parents[1]] = bool(value.strip())
+        stack.append((indent, key))
+    return [e for e in ("push", "pull_request", "pull_request_target") if e in events], timeouts
 
 
 def audit_workflows(repo_dir: Path) -> tuple[list[dict], dict[str, list[str]]]:
@@ -65,22 +96,25 @@ def audit_workflows(repo_dir: Path) -> tuple[list[dict], dict[str, list[str]]]:
     workflows = []
     cmd_sources: dict[str, list[str]] = defaultdict(list)
     for wf in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml"))):
-        text = wf.read_text(errors="replace")
         rel = str(wf.relative_to(repo_dir))
-        has_pr = bool(re.search(r"^\s*pull_request(_target)?\s*:", text, re.M))
-        has_push = bool(re.search(r"^\s*push\s*:", text, re.M))
+        try:
+            text = wf.read_text(errors="replace")
+        except OSError as exc:
+            workflows.append({"file": rel, "error": str(exc)})
+            continue
+        triggers, timeouts = workflow_hints(text)
+        missing = [job for job, present in timeouts.items() if not present]
         has_concurrency = bool(re.search(r"^\s*concurrency\s*:", text, re.M))
-        has_timeout = bool(re.search(r"^\s*timeout-minutes\s*:", text, re.M))
         has_paths = bool(re.search(r"^\s*paths(-ignore)?\s*:", text, re.M))
         cont_err = len(re.findall(r"continue-on-error\s*:\s*true", text, re.I))
         or_true = len(re.findall(r"(\|\|\s*true\b|;\s*true\s*$)", text, re.M))
 
         smells = []
-        if (has_pr or has_push) and not has_concurrency:
+        if triggers and not has_concurrency:
             smells.append("missing_concurrency")
-        if not has_timeout:
+        if missing:
             smells.append("missing_timeout_minutes")
-        if (has_pr or has_push) and not has_paths:
+        if triggers and not has_paths:
             smells.append("missing_paths_filter")
         if cont_err:
             smells.append(f"continue_on_error_x{cont_err}")
@@ -96,8 +130,9 @@ def audit_workflows(repo_dir: Path) -> tuple[list[dict], dict[str, list[str]]]:
 
         workflows.append({
             "file": rel,
-            "triggers": [t for t, ok in (("push", has_push), ("pull_request", has_pr)) if ok],
-            "has_concurrency": has_concurrency, "has_timeout": has_timeout, "has_paths": has_paths,
+            "triggers": triggers, "heuristic": True,
+            "jobs_missing_timeout": missing, "has_timeout": bool(timeouts) and not missing,
+            "has_concurrency": has_concurrency, "has_paths": has_paths,
             "smells": smells, "inline_run_commands": run_cmds[:20],
         })
     duplicates = {cmd: sorted(set(files)) for cmd, files in cmd_sources.items() if len(set(files)) > 1}
@@ -106,31 +141,38 @@ def audit_workflows(repo_dir: Path) -> tuple[list[dict], dict[str, list[str]]]:
 
 def scan_test_smells(repo_dir: Path) -> dict:
     skips, sleeps, empty_catches, go_swallows = [], [], [], []
-    scanned = 0
-    for path in repo_dir.rglob("*"):
-        if any(part in SKIP_DIRS for part in path.parts):
-            continue
-        if not path.is_file() or not TEST_FILE_RE.search(str(path)):
-            continue
-        scanned += 1
-        rel = str(path.relative_to(repo_dir))
-        is_go_test = rel.endswith("_test.go")
-        try:
-            text = path.read_text(errors="replace")
-        except Exception:
-            continue
-        for idx, line in enumerate(text.splitlines(), 1):
-            if SKIP_RE.search(line):
-                is_cond = bool(re.search(r"(\?.*skip|if\s*\(|env\.|process\.env)", line, re.I))
-                skips.append({"file": rel, "line": idx, "conditional": is_cond, "text": line.strip()[:120]})
-            if SLEEP_RE.search(line):
-                sleeps.append({"file": rel, "line": idx, "text": line.strip()[:120]})
-            if is_go_test and GO_SWALLOW_RE.search(line):
-                go_swallows.append({"file": rel, "line": idx, "text": line.strip()[:120]})
-        for m in EMPTY_CATCH_RE.finditer(text):
-            empty_catches.append({"file": rel, "line": text.count("\n", 0, m.start()) + 1})
+    scanned = read_errors = 0
+
+    def count_error(_exc: OSError) -> None:
+        nonlocal read_errors
+        read_errors += 1
+
+    for root, dirs, files in os.walk(repo_dir, onerror=count_error):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            if not TEST_FILE_RE.search(name):
+                continue
+            path = Path(root) / name
+            rel = str(path.relative_to(repo_dir))
+            is_go_test = rel.endswith("_test.go")
+            try:
+                text = path.read_text(errors="replace")
+            except OSError as exc:
+                count_error(exc)
+                continue
+            scanned += 1
+            for idx, line in enumerate(text.splitlines(), 1):
+                if SKIP_RE.search(line):
+                    is_cond = bool(re.search(r"(\?.*skip|if\s*\(|env\.|process\.env)", line, re.I))
+                    skips.append({"file": rel, "line": idx, "conditional": is_cond, "text": line.strip()[:120]})
+                if SLEEP_RE.search(line):
+                    sleeps.append({"file": rel, "line": idx, "text": line.strip()[:120]})
+                if is_go_test and GO_SWALLOW_RE.search(line):
+                    go_swallows.append({"file": rel, "line": idx, "text": line.strip()[:120]})
+            for m in EMPTY_CATCH_RE.finditer(text):
+                empty_catches.append({"file": rel, "line": text.count("\n", 0, m.start()) + 1})
     return {
-        "test_files_scanned": scanned,
+        "test_files_scanned": scanned, "read_error_count": read_errors,
         "skipped_count": len(skips), "skipped_samples": skips[:25],
         "hardcoded_sleep_count": len(sleeps), "hardcoded_sleep_samples": sleeps[:25],
         "empty_catch_count": len(empty_catches), "empty_catch_samples": empty_catches[:25],
@@ -139,140 +181,260 @@ def scan_test_smells(repo_dir: Path) -> dict:
 
 
 def parse_iso(ts: str | None) -> datetime | None:
-    if not ts:
+    if not isinstance(ts, str):
         return None
     try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    except Exception:
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else None
+    except ValueError:
         return None
+
+
+def duration_us(start, end) -> int | None:
+    a, b = parse_iso(start), parse_iso(end)
+    if a and b and b >= a:
+        return (b - a) // timedelta(microseconds=1)
+    return None
+
+
+def api_page(repo_dir: Path, url: str, key: str) -> tuple[list, int | None]:
+    rc, out, err = run_cmd(["gh", "api", url], repo_dir)
+    if rc:
+        raise ValueError(err.strip()[:180] or f"gh exited {rc}")
+    data = json.loads(out)
+    rows = data.get(key) if isinstance(data, dict) else None
+    if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+        raise ValueError(f"expected an array of objects in {key}")
+    total = data.get("total_count")
+    if total is not None and (type(total) is not int or total < len(rows)):
+        raise ValueError(f"invalid total_count for {key}")
+    return rows, total
+
+
+def fetch_jobs(repo_dir: Path, url: str) -> tuple[list, str | None, bool]:
+    """Keep usable pages on error. A full page without a count is inconclusive."""
+    jobs, seen = [], set()
+    page, expected = 1, None
+    try:
+        while True:
+            suffix = f"&page={page}" if page > 1 else ""
+            rows, total = api_page(repo_dir, url + "/jobs?per_page=100" + suffix, "jobs")
+            if page > 1 and total is None:
+                total = expected
+            if page > 1 and total != expected:
+                raise ValueError("jobs total_count changed during pagination")
+            expected = total
+            if total is not None and len(jobs) + len(rows) > total:
+                raise ValueError("more jobs than total_count")
+            for job in rows:
+                jid, steps = job.get("id"), job.get("steps", [])
+                if not job or any(k in job and not isinstance(job[k], str) for k in ("name", "status")):
+                    raise ValueError("invalid job object")
+                if jid is not None:
+                    if type(jid) is not int or jid in seen:
+                        raise ValueError("invalid or repeated job id")
+                    seen.add(jid)
+                if not isinstance(steps, list) or any(not isinstance(s, dict) for s in steps):
+                    raise ValueError("invalid job steps")
+                if any("number" in s and type(s["number"]) is not int for s in steps):
+                    raise ValueError("invalid step number")
+                jobs.append(job)
+            if (total is None and len(rows) < 100) or len(jobs) == total:
+                return jobs, None, False
+            if total is None or len(rows) != 100:
+                raise ValueError(f"incomplete jobs page ({len(jobs)} fetched, total_count={total})")
+            page += 1
+    except ValueError as exc:
+        return jobs, str(exc), bool(jobs) or bool(expected)
+
+
+def label(row: dict, field: str, fallback: str) -> str:
+    value = row.get(field)
+    return value if isinstance(value, str) and value else fallback
+
+
+def rerun(row: dict) -> bool:
+    attempt = row.get("run_attempt")
+    return type(attempt) is int and attempt > 1
+
+
+def job_detail(run: dict, job: dict) -> dict:
+    """Use integer microseconds until serialization. Never infer missing step time."""
+    steps = []
+    for index, step in enumerate(job.get("steps", []), 1):
+        steps.append({
+            "step_number": step.get("number", index), "step": label(step, "name", "unnamed_step"),
+            "conclusion": step.get("conclusion"),
+            "total_us": duration_us(step.get("started_at"), step.get("completed_at")),
+        })
+    total = duration_us(job.get("started_at"), job.get("completed_at"))
+    step_sum = sum(s["total_us"] for s in steps if s["total_us"] is not None)
+    residual = None
+    if job.get("status", "completed") != "completed":
+        status, total = "in_progress", None
+    elif total is None or "steps" not in job or any(s["total_us"] is None for s in steps):
+        status = "missing_timestamps"
+    else:
+        residual = total - step_sum
+        status = "negative_residual" if residual < 0 else "completed"
+    return {
+        "run_id": run["id"], "workflow_path": run.get("path"), "workflow": run["name"],
+        "job_id": job.get("id"), "job": label(job, "name", "job"),
+        "conclusion": job.get("conclusion"), "rerun": rerun(job),
+        "status": status, "total_us": total, "steps": steps, "step_sum_us": step_sum,
+        "residual_us": residual, "overhead_us": residual if status == "completed" else None,
+        "overlap_us": -residual if status == "negative_residual" else 0,
+    }
+
+
+def reconcile(rows: list, available: bool) -> dict:
+    known = [r["total_us"] for r in rows if r["total_us"] is not None]
+    total = sum(known) if available and (known or not rows) else None
+    steps = sum(r["step_sum_us"] for r in rows)
+    overhead = sum(r["overhead_us"] or 0 for r in rows)
+    overlap = sum(r["overlap_us"] for r in rows)
+    unresolved = sum(r["status"] != "completed" for r in rows)
+    return {
+        "total_us": total, "step_sum_us": steps if available else None,
+        "overhead_us": overhead if available else None, "overlap_us": overlap if available else None,
+        "unreconciled_jobs": unresolved,
+        "exact_match": not unresolved and total == steps + overhead,
+    }
+
+
+def seconds(row: dict) -> dict:
+    return {
+        k[:-3] + "_sec": v / 1_000_000 if v is not None else None
+        for k, v in row.items() if k.endswith("_us")
+    }
+
+
+def timing(rows: list) -> dict:
+    known = [r["total_us"] for r in rows if r["total_us"] is not None]
+    return {
+        "runs": len(rows), "failed": sum(r["conclusion"] == "failure" for r in rows),
+        "total_sec": sum(known) / 1_000_000 if known else None,
+        "total_min": round(sum(known) / 60_000_000, 2) if known else None,
+        "avg_sec": sum(known) / len(known) / 1_000_000 if known else None,
+    }
+
+
+def aggregate_jobs(details: list) -> list:
+    groups = defaultdict(list)
+    for d in details:
+        groups[d["workflow_path"], d["workflow"], d["job"]].append(d)
+    jobs = []
+    for (path, workflow, job), rows in groups.items():
+        by_step = defaultdict(list)
+        for row in rows:
+            for s in row["steps"]:
+                by_step[s["step_number"], s["step"]].append(s)
+        steps = [{"step_number": n, "step": name, **timing(group)}
+                 for (n, name), group in by_step.items()]
+        jobs.append({
+            "job": f"{workflow} :: {job}", "workflow_path": path,
+            "reruns": sum(r["rerun"] for r in rows), **timing(rows), **seconds(reconcile(rows, True)),
+            "steps": sorted(steps, key=lambda s: s["total_sec"] or 0, reverse=True),
+        })
+    return sorted(jobs, key=lambda j: j["total_sec"] or 0, reverse=True)
+
+
+def serialize_detail(row: dict) -> dict:
+    result = {k: v for k, v in row.items() if not k.endswith("_us")}
+    result.update(seconds(row))
+    if "steps" in row:
+        result["steps"] = [serialize_detail(s) for s in row["steps"]]
+    return result
+
+
+def workflow_totals(recent: list) -> list:
+    stats = defaultdict(lambda: dict(runs=0, push_runs=0, pr_runs=0, failed=0, cancelled=0,
+                                     runs_with_rerun=0, total_us=0))
+    for run in recent:
+        st = stats[run.get("path"), run["name"]]
+        st["runs"] += 1
+        st["push_runs"] += run.get("event") == "push"
+        st["pr_runs"] += run.get("event") in ("pull_request", "pull_request_target")
+        st["failed"] += run.get("conclusion") == "failure"
+        st["cancelled"] += run.get("conclusion") == "cancelled"
+        st["runs_with_rerun"] += rerun(run)
+        start = run.get("run_started_at") or run["created_at"]
+        st["total_us"] += duration_us(start, run.get("updated_at")) or 0
+    result = []
+    for (path, name), st in stats.items():
+        minutes = round(st.pop("total_us") / 60_000_000, 2)
+        result.append({"workflow": name, "workflow_path": path, **st, "total_min": minutes})
+    return sorted(result, key=lambda w: w["total_min"], reverse=True)
 
 
 def fetch_actions_telemetry(repo_slug: str, days: int, max_runs: int, max_job_samples: int, repo_dir: Path) -> dict:
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    per_page = min(max_runs, 100)
-    rc, out, err = run_cmd(
-        ["gh", "api", f"repos/{repo_slug}/actions/runs?per_page={per_page}"],
-        repo_dir, timeout=30,
-    )
-    if rc != 0:
-        return {"available": False, "error": err.strip()[:250]}
-    raw_runs = json.loads(out).get("workflow_runs", [])
-    recent = [r for r in raw_runs if (dt := parse_iso(r.get("created_at"))) and dt >= cutoff]
-    truncated = len(raw_runs) >= per_page and len(recent) == len(raw_runs)
-
-    wf_stats = defaultdict(lambda: {
-        "runs": 0, "push_runs": 0, "pr_runs": 0,
-        "failed": 0, "cancelled": 0, "runs_with_rerun": 0, "total_sec": 0.0,
-    })
-    for r in recent:
-        wname = r.get("name") or r.get("path") or "unknown"
-        st = wf_stats[wname]
-        st["runs"] += 1
-        ev = r.get("event") or ""
-        if ev == "push":
-            st["push_runs"] += 1
-        elif ev.startswith("pull_request"):
-            st["pr_runs"] += 1
-        concl = r.get("conclusion") or ""
-        if concl == "failure":
-            st["failed"] += 1
-        elif concl == "cancelled":
-            st["cancelled"] += 1
-        if int(r.get("run_attempt") or 1) > 1:
-            st["runs_with_rerun"] += 1
-        t0, t1 = parse_iso(r.get("run_started_at") or r.get("created_at")), parse_iso(r.get("updated_at"))
-        if t0 and t1 and t1 >= t0:
-            st["total_sec"] += (t1 - t0).total_seconds()
-
-    sampled_runs = recent[:max_job_samples]
-    job_fetch_ok = 0
-    job_fetch_failed = 0
-    job_fetch_errors: list[str] = []
-    job_stats = defaultdict(lambda: {
-        "workflow": "", "runs": 0, "failed": 0, "reruns": 0,
-        "total_sec": 0.0, "step_sum_sec": 0.0, "overhead_sec": 0.0,
-        "steps": defaultdict(lambda: {"runs": 0, "failed": 0, "total_sec": 0.0}),
-    })
-
-    for r in sampled_runs:
-        rc_j, out_j, err_j = run_cmd(
-            ["gh", "api", f"repos/{repo_slug}/actions/runs/{r['id']}/jobs?per_page=100"],
-            repo_dir, timeout=20,
+    limit = min(max_runs, 100)
+    url = f"repos/{repo_slug}/actions/runs"
+    recent, errors = [], []
+    truncated = False
+    try:
+        runs, count = api_page(repo_dir, f"{url}?per_page={limit}", "workflow_runs")
+        if not runs and count:
+            raise ValueError("workflow_runs empty despite positive total_count")
+        for run in runs:
+            created = parse_iso(run.get("created_at"))
+            if not created or type(run.get("id")) is not int:
+                raise ValueError("invalid workflow run id or created_at")
+            if created >= cutoff:
+                run["path"] = label(run, "path", "") or None
+                run["name"] = label(run, "name", run["path"] or "unknown")
+                recent.append(run)
+        truncated = len(recent) == len(runs) and (
+            count > len(runs) if count is not None else len(runs) >= limit
         )
-        if rc_j != 0:
-            job_fetch_failed += 1
-            if len(job_fetch_errors) < 5:
-                job_fetch_errors.append(f"run {r.get('id')}: {err_j.strip()[:120]}")
-            continue
-        job_fetch_ok += 1
-        wname = r.get("name") or r.get("path") or "unknown"
-        for j in json.loads(out_j).get("jobs", []):
-            jname = f"{wname} :: {j.get('name', 'job')}"
-            js = job_stats[jname]
-            js["workflow"] = wname
-            js["runs"] += 1
-            if j.get("conclusion") == "failure":
-                js["failed"] += 1
-            if int(j.get("run_attempt") or 1) > 1:
-                js["reruns"] += 1
-            jt0, jt1 = parse_iso(j.get("started_at")), parse_iso(j.get("completed_at"))
-            jsec = (jt1 - jt0).total_seconds() if (jt0 and jt1 and jt1 >= jt0) else 0.0
-            js["total_sec"] += jsec
-            ssum = 0.0
-            for s in j.get("steps") or []:
-                sname = s.get("name") or "unnamed_step"
-                st0, st1 = parse_iso(s.get("started_at")), parse_iso(s.get("completed_at"))
-                ssec = (st1 - st0).total_seconds() if (st0 and st1 and st1 >= st0) else 0.0
-                ssum += ssec
-                st_rec = js["steps"][sname]
-                st_rec["runs"] += 1
-                if s.get("conclusion") == "failure":
-                    st_rec["failed"] += 1
-                st_rec["total_sec"] += ssec
-            js["step_sum_sec"] += ssum
-            js["overhead_sec"] += max(0.0, jsec - ssum)
+    except ValueError as exc:
+        errors.append(str(exc))
+        recent = []
+    runs_ok = not errors
+    sampled = recent[:max_job_samples] if max_job_samples > 0 else []
+    details, ok, failed = [], 0, 0
+    jobs_truncated = False
+    for run in sampled:
+        jobs, error, incomplete = fetch_jobs(repo_dir, f"{url}/{run['id']}")
+        if error:
+            failed += 1
+            jobs_truncated |= incomplete
+            errors.append(f"run {run['id']}: {error}")
+        else:
+            ok += 1
+        details.extend(job_detail(run, job) for job in jobs)
 
-    jobs_available = (len(sampled_runs) == 0) or (job_fetch_ok > 0)
-    total_job_sec = sum(v["total_sec"] for v in job_stats.values()) if jobs_available else None
-
-    wf_list = sorted(
-        [{
-            "workflow": k, "runs": v["runs"], "push_runs": v["push_runs"], "pr_runs": v["pr_runs"],
-            "failed": v["failed"], "cancelled": v["cancelled"], "runs_with_rerun": v["runs_with_rerun"],
-            "total_min": round(v["total_sec"] / 60, 2),
-        } for k, v in wf_stats.items()],
-        key=lambda x: x["total_min"], reverse=True,
-    )
-    job_list = []
-    if jobs_available:
-        for k, v in sorted(job_stats.items(), key=lambda kv: kv[1]["total_sec"], reverse=True):
-            steps_out = sorted(
-                [{"step": sk, "runs": sv["runs"], "failed": sv["failed"],
-                  "total_sec": round(sv["total_sec"], 1), "total_min": round(sv["total_sec"] / 60, 2)}
-                 for sk, sv in v["steps"].items()],
-                key=lambda x: x["total_sec"], reverse=True,
-            )
-            job_list.append({
-                "job": k, "runs": v["runs"], "failed": v["failed"], "reruns": v["reruns"],
-                "total_sec": round(v["total_sec"], 1), "total_min": round(v["total_sec"] / 60, 2),
-                "avg_sec": round(v["total_sec"] / max(1, v["runs"]), 1),
-                "step_sum_sec": round(v["step_sum_sec"], 1),
-                "overhead_sec": round(v["overhead_sec"], 1),
-                "steps": steps_out,
-            })
-
+    if not runs_ok:
+        status = "failed"
+    elif not recent:
+        status = "empty_window"
+    elif not sampled:
+        status = "not_sampled"
+    elif not ok and not details:
+        status = "failed"
+    elif ok < len(recent) or truncated:
+        status = "partial"
+    else:
+        status = "ok"
+    available = status in ("ok", "partial", "empty_window")
+    rec = reconcile(details, available)
+    total = rec.pop("total_us")
     return {
-        "available": True, "repo": repo_slug, "window_days": days,
-        "runs_in_window": len(recent), "runs_truncated": truncated,
+        "available": runs_ok, "repo": repo_slug, "window_days": days,
+        **({"error": errors[0]} if not runs_ok else {}),
+        "runs_in_window": len(recent) if runs_ok else None, "runs_truncated": truncated,
         "job_sampling": {
-            "requested": len(sampled_runs), "fetched_ok": job_fetch_ok, "fetched_failed": job_fetch_failed,
-            "coverage_pct": round((job_fetch_ok / len(recent)) * 100, 1) if recent else 100.0,
-            "jobs_available": jobs_available, "errors": job_fetch_errors,
+            "status": status, "requested": len(sampled), "fetched_ok": ok, "fetched_failed": failed,
+            "coverage_pct": 100 * ok / len(recent) if recent else None,
+            "jobs_available": available, "jobs_truncated": jobs_truncated, "errors": errors,
         },
-        "sampled_total_job_sec": round(total_job_sec, 1) if total_job_sec is not None else None,
-        "sampled_total_job_min": round(total_job_sec / 60, 2) if total_job_sec is not None else None,
-        "workflows": wf_list,
-        "jobs": job_list,
+        "sampled_total_job_sec": total / 1_000_000 if total is not None else None,
+        "sampled_total_job_min": round(total / 60_000_000, 2) if total is not None else None,
+        "reconciliation": {**seconds(rec), "unreconciled_jobs": rec["unreconciled_jobs"],
+                           "exact_match": rec["exact_match"]},
+        "workflows": workflow_totals(recent), "jobs": aggregate_jobs(details),
+        "job_details": [serialize_detail(d) for d in details],
     }
 
 
@@ -297,7 +459,7 @@ def main() -> None:
         telemetry = fetch_actions_telemetry(slug, args.days, args.max_runs, args.max_job_samples, repo_dir)
 
     report = {
-        "schema_version": "siever-ci-snapshot-v2",
+        "schema_version": "siever-ci-snapshot-v3",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo_dir": str(repo_dir),
         "repo_slug": slug,

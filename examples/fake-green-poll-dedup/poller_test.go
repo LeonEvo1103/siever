@@ -5,90 +5,85 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
-	"time"
 )
 
-func newMockPRServer(t *testing.T, mergedDelay time.Duration) *httptest.Server {
+func newMockPRServer(t *testing.T, mergedRelease <-chan struct{}) (*httptest.Server, <-chan struct{}) {
 	t.Helper()
-	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.RawQuery {
-		case "state=open":
-			_ = json.NewEncoder(w).Encode([]PR{{Number: 42, HeadSHA: "abc123", State: "open"}})
-		case "state=merged":
-			if mergedDelay > 0 {
-				time.Sleep(mergedDelay)
-			}
-			_ = json.NewEncoder(w).Encode([]PR{{Number: 42, HeadSHA: "abc123", State: "merged"}})
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-}
-
-// TestFakeGreen_EarlyBreakOnFirstTask demonstrates a classic fake-green test:
-// it polls until len(tasks) == 1 and breaks immediately after phase 1 (open),
-// BEFORE phase 2 (merged) even finishes. Deleting the merged-phase dedup guard
-// in poller.go leaves this test PASSING 3/3!
-func TestFakeGreen_EarlyBreakOnFirstTask(t *testing.T) {
-	srv := newMockPRServer(t, 40*time.Millisecond)
-	defer srv.Close()
-
-	store := &Store{}
-	p := &Poller{BaseURL: srv.URL, Client: srv.Client(), Store: store}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	p.Start(ctx, 500*time.Millisecond)
-
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		if len(store.List()) == 1 {
-			break // FAKE GREEN: exits right after phase 1 before merged dedup runs!
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	if got := len(store.List()); got != 1 {
-		t.Fatalf("expected 1 task, got %d", got)
-	}
-}
-
-// TestHardened_WaitsForFullCycleAndVerifiesDedup waits deterministically for
-// the full two-phase cycle (open + merged) to complete before asserting task
-// uniqueness. Deleting the merged-phase dedup guard makes this test FAIL 3/3.
-func TestHardened_WaitsForFullCycleAndVerifiesDedup(t *testing.T) {
-	srv := newMockPRServer(t, 40*time.Millisecond)
-	defer srv.Close()
-
-	store := &Store{}
-	cycleDone := make(chan struct{}, 1)
-	p := &Poller{
-		BaseURL: srv.URL,
-		Client:  srv.Client(),
-		Store:   store,
-		OnCycleDone: func() {
+	mergedRequested := make(chan struct{}, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var prs []PR
+		switch r.URL.RequestURI() {
+		case "/pulls?state=open":
+			prs = []PR{{Number: 42, HeadSHA: "A", State: "open"}}
+		case "/pulls?state=merged":
 			select {
-			case cycleDone <- struct{}{}:
+			case mergedRequested <- struct{}{}:
 			default:
 			}
-		},
-	}
+			if mergedRelease != nil {
+				select {
+				case <-mergedRelease:
+				case <-r.Context().Done():
+					return
+				}
+			}
+			prs = []PR{
+				{Number: 42, HeadSHA: "A", State: "merged"},
+				{Number: 43, HeadSHA: "B", State: "merged"},
+			}
+		default:
+			http.NotFound(w, r)
+			return
+		}
+		if err := json.NewEncoder(w).Encode(prs); err != nil {
+			t.Errorf("writing mock response: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, mergedRequested
+}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	p.Start(ctx, 500*time.Millisecond)
+// Freeze the exact interleaving where a poller sees the first task and stops
+// checking. Joining the worker afterwards does not recheck the store.
+func TestFakeGreen_EarlyBreakOnFirstTask(t *testing.T) {
+	mergedRelease := make(chan struct{})
+	srv, mergedRequested := newMockPRServer(t, mergedRelease)
+	p := &Poller{BaseURL: srv.URL, Client: srv.Client(), Store: &Store{}}
 
+	done := make(chan error, 1)
+	go func() { done <- p.RunOnce(context.Background()) }()
 	select {
-	case <-cycleDone:
-	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for full open+merged poll cycle")
+	case <-mergedRequested:
+	case err := <-done:
+		t.Fatalf("cycle ended before the merged request: %v", err)
 	}
+	if got := len(p.Store.List()); got != 1 {
+		t.Errorf("expected 1 task, got %d", got)
+	}
+	close(mergedRelease)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
 
-	tasks := store.List()
-	if len(tasks) != 1 {
-		t.Fatalf("expected exactly 1 deduplicated task after full open+merged cycle, got %d: %+v", len(tasks), tasks)
+func TestHardened_WaitsForFullCycleAndVerifiesDedup(t *testing.T) {
+	srv, mergedRequested := newMockPRServer(t, nil)
+	p := &Poller{BaseURL: srv.URL, Client: srv.Client(), Store: &Store{}}
+	if err := p.RunOnce(t.Context()); err != nil {
+		t.Fatal(err)
 	}
-	if tasks[0].Source != "open" || tasks[0].HeadSHA != "abc123" {
-		t.Fatalf("unexpected task record: %+v", tasks[0])
+	select {
+	case <-mergedRequested:
+	default:
+		t.Fatal("merged endpoint was never requested")
+	}
+	want := []Task{
+		{PRNumber: 42, HeadSHA: "A", Source: "open"},
+		{PRNumber: 43, HeadSHA: "B", Source: "merged"},
+	}
+	if got := p.Store.List(); !slices.Equal(got, want) {
+		t.Fatalf("expected %+v, got %d: %+v", want, len(got), got)
 	}
 }

@@ -1,4 +1,14 @@
-# siever v0.2.0
+# siever · CLI frozen at v0.2
+
+[Post-mortem](POSTMORTEM.md) · [Weekly CI audit](skills/siever-ci/) · [Fake-green example](examples/fake-green-poll-dedup/) · [Experiments](experiments/)
+
+**Why we stopped** — Historical replay hit just 1 of 12 cases, below our
+preregistered 10% threshold. Both tests that hit would have blocked the real fix.
+
+Use the CLI below to check regression coverage for behavior you already trust.
+Review the expected behavior before accepting any generated test.
+
+## Frozen CLI reference
 
 Find gaps in a test suite by introducing small business-logic changes in disposable
 Git worktrees. The skeptic reviews surviving changes for equivalence and
