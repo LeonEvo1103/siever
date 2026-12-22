@@ -1,75 +1,76 @@
 ---
 name: siever-ci
-description: "Weekly repository CI & E2E governance: audit GitHub Actions usage and workflows to cut useless or redundant CI, inspect E2E suites for fake-green/flaky smells, and harden effective CI on critical paths with 3x deterministic Red-Green proofs (with pluggable E2E handoff to SurfaceLoom or Playwright/Cypress)."
+description: "Weekly repository CI & test-trustworthiness audit: combine an objective GitHub Actions job/step snapshot with LLM semantic classification to remove useless or redundant CI, surface fake-green tests and silent skips, and harden effective CI with 3x deterministic Red-Green proofs (with pluggable E2E handoff to SurfaceLoom or native E2E runners)."
 license: MIT
-compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity) on any GitHub repository. Requires python3 and gh CLI for live Actions telemetry (static workflow/test checks work offline)."
+compatibility: "Works in any coding agent supporting SKILL.md (Claude Code, Cursor, Codex, Antigravity) on any GitHub repository. Requires python3 and gh CLI for live Actions telemetry (offline/pre-saved JSON snapshots work inside read-only sandboxes)."
 metadata:
   author: "LeonEvo1103"
-  version: "0.1.0"
+  version: "0.2.0"
   repository: "https://github.com/LeonEvo1103/siever"
 ---
 
-# Siever CI (`siever-ci`) — Weekly CI & E2E Governance
+# Siever CI (`siever-ci`) — Weekly CI & Test-Trustworthiness Governance
 
-Run weekly to **remove useless CI**, **eliminate redundant CI**, and **harden effective CI**—without breaking real safety nets.
+Run weekly to **cut useless or redundant CI**, **expose fake-green tests and silent skips**, and **harden effective CI on critical paths**.
 
 ## Non-Negotiable Red Lines
 
-1. **Cut waste at the workflow/job layer, NEVER auto-delete unit or E2E test code.**
-   Removing a subtle regression test costs far more than keeping it. Flag suspected dead tests (`skip`, zero assertions, swallowed catches) in the weekly report for human sign-off—never delete test functions automatically.
-2. **Split changes into separate, small, revert-safe PRs:**
-   - **PR 1 (CI Slimming):** `.github/workflows/*` cleanup only (cut duplicates, add `concurrency`/`paths`/`timeout-minutes`, fix swallowed failures).
-   - **PR 2 (Core Hardening):** new/tightened tests only, backed by deterministic Red-Green 3× proofs.
-3. **Never touch production code when proving a test gap.** Every new or tightened test must compile cleanly, pass **3× consecutively** on current code, and fail **3× consecutively** when the guarded behavior is broken in a disposable worktree.
+1. **Cut waste at the workflow/job layer; NEVER auto-delete unit or E2E tests.**
+   Flag suspected dead or fake-green tests with `file:line` for human sign-off.
+2. **Never manufacture false precision.**
+   - If `job_sampling.jobs_available` is `false` or `runs_truncated` is `true`, state the exact gap—never report `0.0` or claim a complete 30-day bill.
+   - `runs_with_rerun > 0` means a workflow was rerun, **not** proven test flakiness (confirm root cause in logs or test runner output).
+   - If a single CI step bundles unit + E2E together in one script and cannot be separated cleanly, classify it as `other/mixed`—never guess percentages.
+3. **Split edits into two small, revert-safe PRs:**
+   - **PR 1 (CI Slimming):** `.github/workflows/*` only.
+   - **PR 2 (Core Hardening):** tests only, backed by 3× deterministic Red-Green proof. Never modify production code while proving a test gap.
 
-## Stage 1: Pull the 30-Day CI & E2E Bill (Read-Only)
+## Stage 1: Collect Objective Snapshot (Read-Only)
 
-Run the bundled snapshot script from the target repository root:
+Run the bundled snapshot script (save with `--out` when auditing inside an offline/read-only sandbox):
 
 ```bash
-python3 <path-to-siever>/skills/siever-ci/scripts/ci_snapshot.py --repo-dir . --days 30
+python3 <path-to-siever>/skills/siever-ci/scripts/ci_snapshot.py --repo-dir . --days 30 --out /tmp/ci_snapshot.json
 ```
 
-Inspect the JSON summary before making any judgment:
-- **Workflow & job cost:** total minutes, share of total CI time, failure rate, and **rerun/flaky rate** (`run_attempt > 1`).
-- **E2E share:** E2E jobs broken out separately (minutes %, flaky reruns, whether doc-only/unrelated edits still trigger browser/desktop E2E).
-- **Static workflow smells:** `continue-on-error: true`, `|| true` / `; true`, missing `concurrency` (duplicate PR push runs), missing `timeout-minutes`, missing `paths`/`paths-ignore`, and duplicated commands across workflows.
-- **Static test/E2E smells:** skipped tests, hardcoded sleeps (`waitForTimeout`, `time.Sleep`, `sleep(`), and empty `catch {}`.
+The script outputs **raw facts only** (zero hardcoded E2E regexes): workflow smells, optional `actionlint` findings, test smells (`skip`, `sleep`, empty `catch`, Go `_ = ...`), workflow run counts, and full **job + step durations** (including per-job `overhead_sec`).
 
-## Stage 2: Remove Useless & Redundant CI (Workflow / Job Layer)
+## Stage 2: Step-Level Semantic Attribution (Host Model)
 
-Target only high-confidence waste backed by Stage 1 telemetry:
-1. **Useless CI (fake gates):** remove or fix jobs that swallow failures (`continue-on-error: true`, `|| true`), watch deleted paths, or ran 0 times / produced zero signal over 30 days.
-2. **Redundant CI (duplicate work):**
-   - Consolidate identical `lint`, `typecheck`, `build`, or `unit` commands running across multiple workflows.
-   - Add `concurrency: { group: ..., cancel-in-progress: true }` on PR workflows so rapid pushes cancel stale runs.
-   - Add `paths` / `paths-ignore` so docs/website/asset edits skip heavy build and E2E jobs.
-   - Trim unused OS/runtime matrix entries and add explicit `timeout-minutes` + dependency caching.
-3. **Flaky CI triage:** isolate jobs with `rerun_count > 0`; fix deterministic causes (hardcoded sleeps, port collisions, missing cleanup) before relaxing any gate.
+Inspect the snapshot together with actual `.github/workflows/*.yml`, `Makefile`, and test scripts, then attribute **each sampled step** (and each job's `overhead_sec`) into exactly one of **6 fixed primary buckets**:
+- `e2e` — real browser, desktop, cluster/Kind, or full external-effect end-to-end verification
+- `integration` — real database (e.g., PG16) or multi-service integration tests
+- `unit` — isolated unit tests
+- `build_release` — compilation, image build, packaging, deployment/promotion
+- `static_policy` — lint, typecheck, formatting, license/PR policy checks
+- `other` — setup/install (`other/overhead`), inseparable composite scripts (`other/mixed`), or uncategorized
 
-## Stage 3: E2E Fake-Green Health Check (Read-Only Triage)
+**Reconciliation & Tag Dictionary:**
+- Every second of sampled job time must be assigned **once and only once** so bucket sums match `sampled_total_job_sec` exactly.
+- Attach specific sub-tags per repo (e.g., `e2e/kind-recovery`, `integration/pg16`, `other/mixed`). Reuse existing sub-tags from the previous weekly report (or optional `.siever-ci-tags.json`) and list any newly added sub-tag explicitly to prevent weekly drift.
 
-Audit existing E2E suites (Playwright, Cypress, SurfaceLoom, API integration) for 4 classic fake-green patterns—report findings with `file:line`, do not auto-delete:
-1. **Swallowed failures / shallow assertions:** `continue-on-error`, empty `catch {}`, or asserting only HTTP 200 / element visibility without checking real persisted state or side effects.
-2. **Hardcoded waits:** `waitForTimeout` / `sleep` instead of deterministic barriers, network/DOM predicates, or virtual timers.
-3. **Cross-test pollution:** shared mutable state without confirmed cleanup.
-4. **Zombie skips:** `test.skip` / `t.Skip` / `@pytest.mark.skip` left unowned for weeks (list for human deletion or repair).
+## Stage 3: Cut Useless & Redundant CI (PR 1 — Workflows Only)
 
-## Stage 4: Harden Effective CI (Pluggable Proof Handoff)
+Verify every workflow smell in source before recommending changes (reject false positives such as intentional runner cleanup `chmod ... || true` or required `dry-run` deploy steps):
+1. **Fix fake gates & reliability bugs:** pin mutable PR checkout refs to `${{ github.sha }}`, fix error-swallowing `|| true` / `continue-on-error: true`, add missing `timeout-minutes`, and close missing path triggers on critical deploy/recovery workflows.
+2. **Eliminate proven redundancy:** add PR `concurrency` (`cancel-in-progress`), scope docs-only or single-stack changes without breaking required checks, deduplicate repeated test/install steps, and review `actionlint` findings.
 
-Pick **at most 3–5 high-value targets** from the past 1–4 weeks (files with recent bug fixes, high churn, or core business/runtime boundaries) and verify that existing CI actually fails when critical behavior breaks:
+## Stage 4: Fake-Green Audit & Core CI Hardening (PR 2 — Tests Only)
 
-- **Unit / Go / TS / Python core paths:**
-  - In a disposable `git worktree`, break one concrete invariant on the target path and run the repository's existing CI test command.
-  - If existing CI still passes (surviving gap), write a minimal regression test (test files only) and prove: **3× Green** on unmodified code + **3× Red** on the broken worktree. (For Go repos, `siever diff --prove` may be used as an optional helper.)
-- **E2E handoff interface (do NOT reinvent E2E runners inside `siever-ci`):**
-  - **SurfaceLoom / AI Agent / side-effect repos:** hand off to `surfaceloom-verify` (`surfaceloom-mcp verify` for deterministic `report.json` / `ai-review.md`) and `surfaceloom-review` Step 4 (fault injection in an isolated fixture proving `failureOrigin: "business"`, then clean restore + pass).
-  - **Playwright / Cypress / API E2E repos:** run the repository's native E2E command under the same proof bar—zero hardcoded sleeps, fails reliably on injected fault, passes 3× cleanly after restore.
+1. **Fake-green & dead-test triage (human sign-off only):**
+   - Inspect `skipped`, `hardcoded_sleep`, `empty_catch`, and `go_swallowed_err` samples in source to separate genuine fake-greens (early-exit polling, unconditional skips, sleep-based concurrency guesses) from valid tests.
+   - **High-signal revert check (recent `fix:` commits):** for bug fixes merged in the past 1–4 weeks, verify that reverting the fix line causes its regression test to fail; any regression test that stays green after reverting the fix is a high-confidence fake-green.
+2. **Harden 3–5 high-churn core hotspots (Red-Green 3× gate):**
+   - Pick 3–5 core files touched frequently or fixed recently (`git log -n 40`).
+   - **Unit / backend paths:** in a disposable worktree, break one critical invariant, confirm existing CI misses it, then add/tighten a test (test files only) proving **3× Green** on clean code and **3× Red** on the fault. For Go repos, frozen `siever --prove` (v0.2) may be used as an optional local prover.
+   - **Pluggable E2E handoff (never reinvent E2E frameworks here):**
+     - **AI Agent / side-effect consistency repos:** hand off to `surfaceloom-verify` (`surfaceloom-mcp verify`) and `surfaceloom-review` Step 4 (isolated fault injection proving `failureOrigin: "business"` + clean restore).
+     - **Playwright / Cypress / Kind E2E repos:** verify via the repo's native E2E runner with zero hardcoded sleeps, verified fault-injection failure, and 3× clean pass after restore.
 
-## Stage 5: Weekly Deliverable Format
+## Stage 5: Weekly Deliverable
 
-Always output a concise, evidence-backed weekly digest:
-1. **30-Day CI Bill:** total runs, total CI minutes, E2E minutes share %, top 5 slowest/flakiest jobs.
-2. **Proposed CI Slimming (PR 1):** exact workflow diffs + estimated minutes saved per week.
-3. **Suspected Dead / Fake-Green Tests & E2E (Human Triage Only):** `file:line` table with reason (never auto-deleted).
-4. **Core CI Hardening (PR 2):** gaps proven with 3× Red-Green evidence (or SurfaceLoom / native E2E proof run IDs).
+Output one concise weekly digest:
+1. **30-Day Bill & Coverage:** exact sampling coverage / truncation note, bucket totals reconciled to `sampled_total_job_sec`, `other/mixed` share, and sub-tag dictionary updates.
+2. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
+3. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
+4. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs).
