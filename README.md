@@ -3,28 +3,30 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml/badge.svg)](https://github.com/LeonEvo1103/siever/actions/workflows/ci.yml)
 [![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](go.mod)
-[![Agent Skill: siever-ci](https://img.shields.io/badge/Agent%20Skill-siever--ci-7c5cff)](skills/siever-ci/SKILL.md)
+[![Agent Skills: siever-ci & siever-pin](https://img.shields.io/badge/Agent%20Skills-siever--ci%20%7C%20siever--pin-7c5cff)](skills/)
 [![MCP Server](https://img.shields.io/badge/MCP-3%20tools%20stdio-10b981)](mcp/siever_mcp.py)
 
-**Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`), thin stdio MCP server, empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
+**Objective GitHub Actions CI telemetry collector (`siever-ci`), independent fresh-session test-pinning verifier (`siever-pin`), thin stdio MCP server, empirical post-mortem on LLM mutation testing, and frozen v0.2 zero-cgo Go `--prove` CLI.**
 
 [Empirical Study Blog](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html) ·
 [Post-Mortem](POSTMORTEM.md) ·
-[Periodic CI Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
+[CI Data & Audit Skill (`siever-ci`)](skills/siever-ci/SKILL.md) ·
+[Invariant Pin Verifier (`siever-pin`)](skills/siever-pin/SKILL.md) ·
 [Thin MCP Server](mcp/siever_mcp.py) ·
 [Fake-Green Case Study](examples/fake-green-poll-dedup/README.md) ·
 [Experiments Archive](experiments/) ·
 [llms.txt](llms.txt) ·
 [Companion E2E: SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom)
 
-> **Status: Mutation CLI frozen at `v0.2`; active asset is `skills/siever-ci/`.**
-> In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and extracted what actually works in practice: periodic CI waste/redundancy auditing, fake-green test triage, and deterministic 3× Red-Green regression locking for already-trusted code.
+> **Status: Mutation CLI frozen at `v0.2`; active assets are two lightweight skills (`skills/siever-ci/` and `skills/siever-pin/`).**
+> In our preregistered historical real-bug replay ([Experiment E](experiments/2026-12-21-bench-e-bug-replay/README.md)), LLM mutation testing with a green-on-current-code gate hit **1 / 12** real bugs (`8.33%`, below our preregistered `10%` stop line)—and both hit patches cemented the buggy behavior rather than catching it. We stopped expanding the standalone mutation CLI and kept only what survived empirical testing: an objective GitHub Actions telemetry + static-linter collector (`siever-ci`) and an independent fresh-session invariant pin verifier (`siever-pin`).
 
 ## What's in this repository
 
 | Component | Status | Purpose |
 | --- | --- | --- |
-| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Periodic GitHub Actions CI & test-trustworthiness audit skill (daily, weekly, monthly, or on-demand) for Claude Code, Codex, Cursor, and Antigravity (`ci_snapshot.py` v3 + `ci_report.py` + unit tests) |
+| [`skills/siever-ci/`](skills/siever-ci/SKILL.md) | **Active** | Objective GitHub Actions CI telemetry & static-check collector (`ci_snapshot.py` v3: microsecond-reconciled job/step timings, real API job names, `actionlint`/`zizmor`, test-smell & unreferenced-test inventory) + optional headless API digest (`ci_report.py`). Designed as a data-collection complement for coding agents—not a claim to outperform direct code review on total finding count |
+| [`skills/siever-pin/`](skills/siever-pin/SKILL.md) | **Active** | Zero-code fresh-session invariant verifier: given a human-stated 1-sentence invariant and test file, checks spec-vs-code truth, verifies required CI wiring, and runs minimal 1–3 line fault injections in a disposable copy to expose fake-green tests (4 verdicts: `Pinned`, `Fake-Green`, `Pinned Locally / Not in Required CI`, `Code Violates Stated Spec`) |
 | [`mcp/siever_mcp.py`](mcp/siever_mcp.py) | **Active** | Zero-dependency thin stdio MCP server exposing `siever_ci_snapshot`, `siever_prove_gap`, and `siever_audit_diff` (`Dockerfile`, `server.json`, `glama.json` included) |
 | [`POSTMORTEM.md`](POSTMORTEM.md) | **Complete** | Honest empirical write-up of Experiments B–E ([full illustrated blog post](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html); all raw JSON archived) |
 | [`examples/fake-green-poll-dedup/`](examples/fake-green-poll-dedup/README.md) | **Complete** | Reproducible Go case study proving how an early-exit polling test stays 3/3 green when deduplication breaks, and how a deterministic barrier fails 3/3 red |
@@ -36,11 +38,14 @@
 1. **Scheduled CI triage (automated watchdog via API or zero-key snapshot):** Copy [`skills/siever-ci/examples/siever-ci-audit.yml`](skills/siever-ci/examples/siever-ci-audit.yml) into `.github/workflows/` on a daily/weekly/monthly `schedule`. It collects microsecond-reconciled job/step timings with zero API keys, and when `OPENAI_API_KEY` (including OpenAI-compatible `OPENAI_BASE_URL` such as DeepSeek, Ark, OpenRouter, Gemini, or vLLM) or `ANTHROPIC_API_KEY` is configured, runs a single read-only [`ci_report.py`](skills/siever-ci/scripts/ci_report.py) call to produce a concise digest. By default `ci_report.py` sends the snapshot (including matched test-smell lines), `.github/workflows/*.yml`, recent Git history, and PR metadata to the configured LLM; `--include-test-snippets` opts in to additionally attaching up to 5 bounded (±25-line) test code snippets around top smells. (`--offline` skips `gh` GitHub API lookups only; it does not block the LLM API call unless `--dry-run` is set.)
 2. **Deep investigation & PR execution (local coding agent):** When the scheduled digest flags real workflow waste, a suspected fake-green test, or a core hotspot, run `siever-ci` in Claude Code, Codex, Cursor, or Antigravity to trace full call chains, prove gaps with 3× Red-Green checks (or hand off E2E to [SurfaceLoom](https://github.com/LeonEvo1103/surfaceloom) / Playwright), and split fixes into clean workflow-only and test-only PRs.
 
-Install the skill for interactive local use:
+Install both skills (`siever-ci` and `siever-pin`) for interactive local use:
 
 ```bash
 npx skills add LeonEvo1103/siever
 ```
+
+- **Use `siever-ci`** when you want objective GitHub Actions runtime data (actual API job names, step durations, `actionlint`/`zizmor`, test smells) fed into your agent or periodic CI digest.
+- **Use `siever-pin` (in a fresh session)** when you have a must-not-break 1-sentence invariant and want independent proof that the current code matches it, minimal faults turn the test red, and **required CI** actually executes it.
 
 Or run the read-only snapshot directly with your preferred window (`--days 1` daily, `--days 7` weekly, `--days 30` monthly; add `--offline` for static-only audits):
 

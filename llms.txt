@@ -1,6 +1,6 @@
 # siever
 
-> Periodic GitHub Actions CI & fake-green test audit skill (`siever-ci`, daily/weekly/on-demand), empirical post-mortem on LLM mutation testing (Experiments B–E), reproducible Go fake-green case study, and frozen v0.2 zero-cgo Go `--prove` CLI. MIT licensed.
+> Two lightweight agent skills (`siever-ci` for objective GitHub Actions telemetry + static checks, and `siever-pin` for fresh-session invariant fault-injection verification), thin stdio MCP server, empirical post-mortem on LLM mutation testing (Experiments B–E), reproducible Go fake-green case study, and frozen v0.2 zero-cgo Go `--prove` CLI. MIT licensed.
 
 ```bash
 npx skills add LeonEvo1103/siever
@@ -18,7 +18,8 @@ npx skills add LeonEvo1103/siever
 - [Empirical Study Blog Post](https://leonevo1103.github.io/surfaceloom/blog/siever-mutation-testing-empirical-study.html): Illustrated write-up of Experiments B–E and why we froze the mutation CLI.
 - [Empirical Post-Mortem](https://github.com/LeonEvo1103/siever/blob/main/POSTMORTEM.md): Repository post-mortem of Experiments B, C, D, and E, including why two Experiment C Grade-A tests (`C056`, `C057`) shared the `E02` buggy requirement (`dc6d5453`).
 - [Thin Stdio MCP Server (`mcp/siever_mcp.py`)](https://github.com/LeonEvo1103/siever/blob/main/mcp/siever_mcp.py): Zero-dependency MCP server exposing `siever_ci_snapshot`, `siever_prove_gap`, and `siever_audit_diff` (`server.json`, `glama.json`, `Dockerfile`).
-- [Periodic CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Agent skill specification compatible with Claude Code, Codex, Cursor, and Antigravity.
+- [Periodic CI Governance Skill (`siever-ci`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/SKILL.md): Objective GitHub Actions snapshot collector + CI audit specification compatible with Claude Code, Codex, Cursor, and Antigravity.
+- [Independent Invariant Pin Verifier (`siever-pin`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-pin/SKILL.md): Zero-code fresh-session skill verifying human-stated 1-sentence invariants via spec check, required-CI wiring check, and minimal 1–3 line fault injection in a disposable copy.
 - [Snapshot Script (`ci_snapshot.py`)](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/scripts/ci_snapshot.py): Zero-dependency Python 3 read-only telemetry & static audit collector (`schema_version: siever-ci-snapshot-v3`, 24 unit tests).
 - [Headless API Reporter (`ci_report.py`) & CI Workflow Template](https://github.com/LeonEvo1103/siever/blob/main/skills/siever-ci/examples/siever-ci-audit.yml): Copy-paste scheduled GitHub Actions workflow supporting OpenAI/OpenAI-compatible APIs (`OPENAI_BASE_URL`), Anthropic API, Claude Code Action, or Codex CLI.
 - [Fake-Green Poll-Dedup Case Study](https://github.com/LeonEvo1103/siever/blob/main/examples/fake-green-poll-dedup/README.md): Self-contained Go example proving how an early-exit polling test stays 3/3 green when deduplication is deleted, and how a deterministic barrier catches it 3/3 red.
