@@ -78,9 +78,13 @@ Verify every workflow smell in source before recommending changes (reject false 
 
 Output one concise periodic digest:
 1. **Sampled CI time and coverage** — include sampling status, truncation, reconciliation gaps, attributed subtotals, `other/mixed` share, and sub-tag dictionary updates.
-2. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
-3. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
-4. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs).
+2. **CI Protection & Contract Map (What's Pinned, What's Pending, What's Linked):**
+   - **What CI currently pins:** which concrete behaviors/modules active CI jobs actually guard today (and which appear green only because they are skipped or filtered out).
+   - **Unpinned / contract-pending PR behaviors:** recent PRs/commits (`feat:`, `fix:`, high-churn paths) whose edge cases are not yet locked by tests—or whose intended business contract needs human confirmation *before* adding a green-on-HEAD regression lock (preventing accidentally cementing a bug).
+   - **Cross-links & coupling:** explicit links between workflows, triggers, env flags, recent PRs, and test suites (e.g., which deploy script lacks a CI path trigger, which CI env flag gates conditional skips, or which skipped/flaky test masks a recent `fix:` path).
+3. **PR 1 (CI Slimming):** verified workflow bugs/redundancies with `file:line`, plus rejected false positives.
+4. **Suspected Fake-Green / Dead Tests (Human Sign-Off):** `file:line` table (never auto-deleted).
+5. **PR 2 (Core Hardening):** 3–5 targets with 3× Red-Green proof logs (or SurfaceLoom / native E2E proof run IDs), after confirming the intended business contract.
 
 ## Recommended Operating Model (Two-Tier Pairing)
 

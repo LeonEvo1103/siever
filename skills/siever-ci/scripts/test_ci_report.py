@@ -117,8 +117,11 @@ class TestCIReport(unittest.TestCase):
         self.assertTrue(res["available"])
         self.assertEqual(res["commits_inspected"], 2)
         self.assertEqual(res["top_churn_files"][0], {"file": "server/poll.go", "touches": 2})
+        self.assertEqual(len(res["recent_commits"]), 2)
         self.assertEqual(len(res["recent_fix_commits"]), 1)
         self.assertEqual(res["recent_fix_commits"][0]["sha"], "abc123")
+        _, usr_p = rep.build_prompt("# Skill", '{"ok":true}', {}, "zh", None, res)
+        self.assertIn("CI Protection & Contract Map", usr_p)
 
     def test_sse_streaming_and_compact_snapshot(self) -> None:
         class _FakeSSE:

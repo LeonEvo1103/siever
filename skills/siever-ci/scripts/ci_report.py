@@ -191,6 +191,7 @@ def load_recent_git_hotspots(repo_dir: Path | None, limit: int = 40) -> dict:
         "commits_inspected": len(commits),
         "shallow_note": "limited git history (<10 commits; fetch-depth may be shallow)" if len(commits) < 10 else "",
         "top_churn_files": [{"file": f, "touches": n} for f, n in churn.most_common(10)],
+        "recent_commits": [{"sha": c["sha"], "subject": c["subject"][:100], "files": c["files"][:6]} for c in commits[:10]],
         "recent_fix_commits": recent_fixes,
     }
 
@@ -231,9 +232,13 @@ def build_prompt(
     user_parts.append(
         "## Task\nProduce a concise periodic CI & test-trustworthiness audit digest covering:\n"
         "1. Sampled CI time, coverage/truncation state, and Step-level bucket attribution (`e2e`, `integration`, `unit`, `build_release`, `static_policy`, `other`, using `other/mixed` whenever inseparable).\n"
-        "2. Verified workflow issues & redundancy candidates for PR 1 (CI Slimming) with exact file/line references and rejected false positives.\n"
-        "3. High-priority fake-green / skipped / sleep-based test candidates for human or local-agent verification (never claim runtime-proven, never auto-delete).\n"
-        "4. Top 3–5 concrete core hardening or E2E handoff candidates for PR 2."
+        "2. **CI Protection & Contract Map**:\n"
+        "   - What CI currently pins (concrete active checks vs. skipped/unobserved blind spots).\n"
+        "   - Recent PRs/commits with behaviors still unpinned or needing human contract sign-off *before* locking with tests.\n"
+        "   - Cross-links & coupling between workflows, path/env gates, recent PRs, and test suites.\n"
+        "3. Verified workflow issues & redundancy candidates for PR 1 (CI Slimming) with exact file/line references and rejected false positives.\n"
+        "4. High-priority fake-green / skipped / sleep-based test candidates for human or local-agent verification (never claim runtime-proven, never auto-delete).\n"
+        "5. Top 3–5 concrete core hardening or E2E handoff candidates for PR 2 (state the contract to confirm with a human before adding any regression lock)."
     )
     return system, "\n\n".join(user_parts)
 
